@@ -1,0 +1,119 @@
+commit: a5c54a6dd82ff2b445b4bfeda3c53b5402741e25
+desktop: success
+android: success
+zeit: 2026-12-18T22:46:54Z
+
+===== log-android/go.log (Ende) =====
+
+===== log-android/gradle.log (Ende) =====
+> Task :app:javaPreCompileRelease
+> Task :app:checkReleaseAarMetadata
+> Task :app:generateReleaseResValues
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:mergeReleaseResources
+> Task :app:mergeReleaseNativeLibs
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:parseReleaseLocalResources
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:desugarReleaseFileDependencies
+> Task :app:mergeReleaseStartupProfile
+> Task :app:processReleaseManifestForPackage
+> Task :app:mergeExtDexRelease
+> Task :app:stripReleaseDebugSymbols
+> Task :app:extractReleaseNativeSymbolTables
+> Task :app:mergeReleaseArtProfile
+> Task :app:mergeReleaseShaders
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:processReleaseJavaRes NO-SOURCE
+> Task :app:collectReleaseDependencies
+> Task :app:processReleaseResources
+> Task :app:mergeReleaseJavaResource
+> Task :app:sdkReleaseDependencyData
+
+> Task :app:compileReleaseJavaWithJavac
+Note: /home/runner/work/ki-launcher/ki-launcher/android/app/src/main/java/io/github/hiaselabs/kizentrale/MainActivity.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:dexBuilderRelease
+> Task :app:mergeReleaseGlobalSynthetics
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:optimizeReleaseResources
+> Task :app:mergeDexRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1797633938152.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/ki-launcher/ki-launcher/android/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 39s
+41 actionable tasks: 41 executed
+
+===== log-android/kiwix-version.txt (Ende) =====
+https://download.kiwix.org/release/kiwix-tools/kiwix-tools_linux-aarch64-musl.tar.gz
+
+===== log-android/kiwix.log (Ende) =====
+Versuche https://download.kiwix.org/release/kiwix-tools/kiwix-tools_linux-aarch64-musl.tar.gz
+./kiwix-tools_linux-aarch64-musl-3.8.2/kiwix-serve: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, stripped
+
+===== log-android/llama-version.txt (Ende) =====
+llama-b13468
+
+===== log-android/llama.log (Ende) =====
+Versuche b13468
+total 324876
+drwxr-xr-x 2 runner runner     4096 Dec 18 22:45 .
+drwxr-xr-x 3 runner runner     4096 Dec 18 22:45 ..
+-rwxr-xr-x 1 runner runner  8708960 Dec 18 22:45 libggml-base.so
+-rwxr-xr-x 1 runner runner  5819568 Dec 18 22:45 libggml-cpu-android_armv8.0_1.so
+-rwxr-xr-x 1 runner runner  6088176 Dec 18 22:45 libggml-cpu-android_armv8.2_1.so
+-rwxr-xr-x 1 runner runner  6072832 Dec 18 22:45 libggml-cpu-android_armv8.2_2.so
+-rwxr-xr-x 1 runner runner  6183048 Dec 18 22:45 libggml-cpu-android_armv8.6_1.so
+-rwxr-xr-x 1 runner runner  6294752 Dec 18 22:45 libggml-cpu-android_armv9.0_1.so
+-rwxr-xr-x 1 runner runner  6294760 Dec 18 22:45 libggml-cpu-android_armv9.2_1.so
+-rwxr-xr-x 1 runner runner  6294776 Dec 18 22:45 libggml-cpu-android_armv9.2_2.so
+-rwxr-xr-x 1 runner runner  7425656 Dec 18 22:45 libggml-rpc.so
+-rwxr-xr-x 1 runner runner  4930328 Dec 18 22:45 libggml.so
+-rwxr-xr-x 1 runner runner  8126817 Dec 18 22:45 libkizentrale.so
+-rwxr-xr-x 1 runner runner   665264 Dec 18 22:45 libllama-batched-bench-impl.so
+-rwxr-xr-x 1 runner runner  3985344 Dec 18 22:45 libllama-bench-impl.so
+-rwxr-xr-x 1 runner runner  2887208 Dec 18 22:45 libllama-cli-impl.so
+-rwxr-xr-x 1 runner runner 96594328 Dec 18 22:45 libllama-common.so
+-rwxr-xr-x 1 runner runner  1428680 Dec 18 22:45 libllama-completion-impl.so
+-rwxr-xr-x 1 runner runner   635584 Dec 18 22:45 libllama-fit-params-impl.so
+-rwxr-xr-x 1 runner runner  1697168 Dec 18 22:45 libllama-perplexity-impl.so
+-rwxr-xr-x 1 runner runner  1415288 Dec 18 22:45 libllama-quantize-impl.so
+-rwxr-xr-x 1 runner runner 78378792 Dec 18 22:45 libllama-server-impl.so
+-rwxr-xr-x 1 runner runner 47863968 Dec 18 22:45 libllama.so
+-rwxr-xr-x 1 runner runner     7192 Dec 18 22:45 libllamaserver.so
+-rwxr-xr-x 1 runner runner 24827216 Dec 18 22:45 libmtmd.so
+
+===== log-desktop/build.log (Ende) =====
+total 45488
+drwxr-xr-x 2 runner runner    4096 Dec 18 22:46 .
+drwxr-xr-x 9 runner runner    4096 Dec 18 22:45 ..
+-rwxr-xr-x 1 runner runner 7459328 Dec 18 22:45 KI-Zentrale-arm64.exe
+-rwxr-xr-x 1 runner runner 7405752 Dec 18 22:46 KI-Zentrale-linux-arm64
+-rwxr-xr-x 1 runner runner 7868708 Dec 18 22:46 KI-Zentrale-linux-x64
+-rwxr-xr-x 1 runner runner 7579666 Dec 18 22:45 KI-Zentrale-mac-apple-silicon
+-rwxr-xr-x 1 runner runner 8012544 Dec 18 22:46 KI-Zentrale-mac-intel
+-rwxr-xr-x 1 runner runner 8062976 Dec 18 22:45 KI-Zentrale.exe
+-rw-r--r-- 1 runner runner  157423 Dec 18 22:46 index.html
