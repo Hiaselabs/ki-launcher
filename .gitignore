@@ -1,2 +1,8 @@
 *.exe
 dist/
+
+# Signaturschlüssel nie einchecken
+*.jks
+*.keystore
+*.p12
+.env
