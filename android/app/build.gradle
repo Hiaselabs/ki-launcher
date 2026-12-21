@@ -15,22 +15,29 @@ android {
         ndk { abiFilters 'arm64-v8a' }
     }
 
-    // Der Schlüssel liegt bewusst im Repo, damit jede neue Fassung sich über die alte installieren lässt.
-    // Er beweist deshalb keine Herkunft: nur die APK aus den GitHub-Releases installieren.
+    // Der Signaturschlüssel liegt NICHT im Repo. Der Workflow erzeugt ihn beim ersten Lauf, legt ihn
+    // verschlüsselt im Branch "android-signing" ab (Passwort nur im Repository-Secret
+    // ANDROID_KEYSTORE_PASSWORD) und reicht ihn hier über Umgebungsvariablen durch.
     signingConfigs {
         release {
-            storeFile file('kiz-release.p12')
-            storeType 'pkcs12'
-            storePassword 'kizentrale'
-            keyAlias 'kiz'
-            keyPassword 'kizentrale'
+            if (System.getenv('ANDROID_KEYSTORE_FILE')) {
+                storeFile file(System.getenv('ANDROID_KEYSTORE_FILE'))
+                storeType 'pkcs12'
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias 'kiz'
+                keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
         }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.release
+            // Ohne Schlüssel (lokaler Test-Build) entsteht eine unsignierte APK.
+            if (System.getenv('ANDROID_KEYSTORE_FILE')) signingConfig signingConfigs.release
         }
     }
 
