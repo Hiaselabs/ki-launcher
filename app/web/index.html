@@ -77,6 +77,10 @@ main.wrap{padding-top:24px;padding-bottom:48px}
 .banner a{color:var(--coi);font-weight:600}
 </style>
 <main class="wrap">
+<div class="banner" id="updbar" hidden>
+  <span id="upd-txt" aria-live="polite"></span>
+  <span class="acts" style="margin:0"><button class="pri" id="upd-run" hidden>Jetzt aktualisieren</button><a class="btn" href="https://github.com/Hiaselabs/ki-launcher/releases/latest" target="_blank" rel="noopener">Im Browser laden</a></span>
+</div>
 <div class="banner" id="demobar" hidden>
   <span>Du nutzt die Browser-Version. Hardware kommt aus einer Vorlage, die du unter „Hardware und Einstellungen“ anpasst. Laden und Starten gehen nur im Programm. Chat und Coding-Agent kannst du hier als Vorführung ausprobieren.</span>
   <a href="https://github.com/Hiaselabs/ki-launcher/releases/latest">Programm für Windows, Mac, Linux und Android</a>
@@ -444,12 +448,18 @@ input[type=range]{width:100%;accent-color:var(--co);min-height:44px}
         <p class="small" style="margin:0 0 8px">Chats, Dateien und Befehle des Agents, Wikipedia-Suchen und deine Einstellungen bleiben auf deinem Gerät. Es gibt kein Konto und keine Statistik.</p>
         <p class="small mute" style="margin:0 0 6px">Verbindungen ins Internet gibt es nur zu diesen Diensten. Sie sehen dabei deine IP-Adresse, wie bei jedem Download:</p>
         <ul class="small mute" style="margin:0 0 10px;padding-left:18px">
-          <li>GitHub: Modellkatalog beim Start, llama.cpp höchstens einmal pro Woche</li>
+          <li>GitHub: Modellkatalog beim Start, llama.cpp höchstens einmal pro Woche, in der Android-App die Frage nach einer neuen Version</li>
           <li>Hugging Face: die Modelle, die du lädst, und die Liste beliebter Modelle</li>
           <li>Kiwix: Wikipedia-Liste und -Pakete, nur unter „Wissen“</li>
           <li>opencode.ai und npm: nur wenn du OpenCode installierst</li>
         </ul>
         <label class="check"><input type="checkbox" id="offline"> Offline-Modus: keine automatischen Verbindungen. Downloads, die du selbst startest, laufen weiter.</label>
+      </div>
+      <div id="appver" hidden>
+        <h3 style="margin-top:22px">Version und Updates</h3>
+        <p class="small" id="appver-t" style="margin:0 0 8px"></p>
+        <button id="upd-check">Nach Update suchen</button>
+        <details id="upd-logbox" hidden style="margin-top:10px"><summary class="small mute">Fehlerprotokoll</summary><pre class="log" id="upd-log"></pre><button id="upd-logcopy">Kopieren</button> <button id="upd-logclear">Leeren</button></details>
       </div>
       <div id="localm" hidden>
         <h3 style="margin-top:22px">Geladene Modelle</h3>
@@ -1484,6 +1494,40 @@ async function wikiChat(a){
   a.stat=`${AG.tps?tps(AG.tps)+' Tokens/s, ':''}${dur((performance.now()-t0)/1000)} mit Nachschlagen`;
 }
 
+/* ---------- Update der Android-App ---------- */
+const APP=window.KizApp||null,UPD={v:'',url:''};
+const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false};
+function updLog(){let l='';try{l=APP.errorLog()||''}catch(e){}$('#upd-log').textContent=l;$('#upd-logbox').hidden=!l}
+async function checkUpdate(manual){
+  if(!APP)return;
+  try{UPD.v=String(APP.version()||'')}catch(e){}
+  if(!UPD.v)return;
+  $('#appver').hidden=false;$('#appver-t').textContent='Android-App '+UPD.v+(manual?', frage GitHub …':'');updLog();
+  if(!manual&&S.status?.state?.offline)return;
+  try{
+    const r=await fetch('https://api.github.com/repos/Hiaselabs/ki-launcher/releases/latest',{headers:{Accept:'application/vnd.github+json'}});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json(),tag=String(j.tag_name||'').replace(/^v/,''),a=(j.assets||[]).find(x=>x.name==='KI-Zentrale.apk');
+    if(a&&/^[\d.]+$/.test(tag)&&newer(tag,UPD.v)){
+      UPD.url=a.browser_download_url;
+      $('#upd-txt').textContent=`Version ${tag} ist da (du hast ${UPD.v}).`;
+      $('#upd-run').hidden=!APP.canSelfUpdate;$('#updbar').hidden=false;
+      $('#appver-t').textContent=`Android-App ${UPD.v}. Version ${tag} ist da, siehe oben.`;
+      if(manual)$('#updbar').scrollIntoView({block:'center'});
+    }else $('#appver-t').textContent=`Android-App ${UPD.v}`+(manual?', das ist die neueste Version.':'');
+  }catch(e){if(manual)$('#appver-t').textContent=`Android-App ${UPD.v}. GitHub ist gerade nicht erreichbar (${e.message}).`}
+}
+window.kizUpdate=(st,msg)=>{
+  const b=$('#upd-run');$('#updbar').hidden=false;$('#upd-txt').textContent=msg;
+  b.disabled=st==='progress'||st==='confirm';
+  if(st==='error'){b.textContent='Nochmal versuchen';updLog()}
+  if(st==='done')b.hidden=true;
+};
+$('#upd-run').addEventListener('click',()=>{$('#upd-run').disabled=true;$('#upd-txt').textContent='Starte Update …';try{APP.installUpdate(UPD.url)}catch(e){window.kizUpdate('error',String(e))}});
+$('#upd-check').addEventListener('click',()=>checkUpdate(true));
+$('#upd-logcopy').addEventListener('click',async e=>{const b=e.target;try{await navigator.clipboard.writeText($('#upd-log').textContent);b.textContent='Kopiert'}catch(x){b.textContent='Markieren und kopieren'}setTimeout(()=>b.textContent='Kopieren',1800)});
+$('#upd-logclear').addEventListener('click',()=>{try{APP.clearErrorLog()}catch(e){}updLog()});
+
 /* ---------- Programm-Modus ---------- */
 let pollT=null;
 async function poll(fast){
@@ -1530,7 +1574,7 @@ async function init(){
     }catch(e){}
   }
   if(!CAT){document.body.insertAdjacentHTML('afterbegin','<p style="padding:20px">Der Modellkatalog fehlt.</p>');return}
-  render();route();footer();
+  render();route();footer();checkUpdate(false);
   const snap=snapshot();
   $('#ci-wiki').checked=S.settings.chatWiki!==false;wkLoad();
   if(S.mode==='app'){api('/api/state',{snap}).catch(()=>{});loadLocal().then(()=>{settingsTab();oneClick();autoStart()});loadAgent().then(()=>{agentTab();if(S.agent?.lastDir&&!AG.root)agOpen(S.agent.lastDir,true)});loadDisc();poll(false);peersPanel();if(st.os==='android'||!st.remote)findPeers()}

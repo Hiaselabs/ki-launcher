@@ -52,7 +52,7 @@ sh tools/build.sh
 
 Legt alle Programme und die Browser-Fassung (`dist/index.html`) in `dist/`.
 
-Ein Tag `v*` baut auf GitHub alles, auch die APK, und legt ein Release an (`.github/workflows/release.yml`). Die APK enthält das Backend für Android und `llama-server` aus dem offiziellen Android-Paket von llama.cpp. Die Browser-Fassung landet zusätzlich auf GitHub Pages, sobald unter Settings → Pages als Quelle „GitHub Actions“ gewählt ist.
+Jeder Push auf main baut auf GitHub alles, auch die APK, und legt ein Release `v1.2.<Build-Nummer>` an (`.github/workflows/release.yml`). Die Android-App fragt beim Start nach dem neuesten Release (nicht im Offline-Modus) und bietet „Jetzt aktualisieren“ an; vorher prüft sie App, Version und Signatur. Die APK enthält das Backend für Android und `llama-server` aus dem offiziellen Android-Paket von llama.cpp. Die Browser-Fassung landet zusätzlich auf GitHub Pages, sobald unter Settings → Pages als Quelle „GitHub Actions“ gewählt ist.
 
 ## Aufbau
 

@@ -4,16 +4,26 @@ name: Bauen und veröffentlichen
 # unter Settings → Secrets and variables → Actions. Beim ersten Lauf wird damit ein neuer
 # Signaturschlüssel erzeugt, verschlüsselt im Branch "android-signing" abgelegt und wiederverwendet.
 
-# Ein veröffentlichtes Release baut alles und hängt die Dateien an.
+# Jeder Push auf main baut alles und legt ein Release v1.2.<Build-Nummer> an. Danach fragt die Android-App.
+# (1.2, weil 1.2.0 schon veröffentlicht ist und neue Versionen höher sein müssen.)
+# Ein von Hand veröffentlichtes Release baut ebenfalls alles und hängt die Dateien an.
 # Ein Push auf den Zweig „build-test“ baut nur.
 on:
   release:
     types: [published]
   push:
     branches: ['build-test', 'main']
+    paths-ignore: ['README.md', 'logo.svg']
 
 permissions:
   contents: write
+
+concurrency:
+  group: bauen-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.2.{0}', github.run_number) }}
 
 jobs:
   desktop:
@@ -119,7 +129,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
-            if [ "${GITHUB_REF#refs/tags/}" != "$GITHUB_REF" ]; then
+            if [ "$GITHUB_REF_NAME" != "build-test" ]; then
               echo "::error title=Secret fehlt::Lege unter Settings → Secrets and variables → Actions das Repository-Secret ANDROID_KEYSTORE_PASSWORD an und starte den Lauf neu."
               exit 1
             fi
@@ -151,9 +161,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -o pipefail
-          V="${GITHUB_REF_NAME#v}"
-          case "$V" in [0-9]*) ;; *) V="1.0.0-test";; esac
-          export KIZ_VERSION="$V"
+          export KIZ_VERSION="${TAG#v}"
           export KIZ_VERSION_CODE=$(( $(date +%s) / 60 - 29000000 ))
           cd android && gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee /tmp/gradle.log
           cp app/build/outputs/apk/release/app-release*.apk "$GITHUB_WORKSPACE/KI-Zentrale.apk"
@@ -186,7 +194,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
     needs: [desktop, android]
     runs-on: ubuntu-24.04
     permissions:
@@ -217,14 +225,14 @@ jobs:
           set -o pipefail
           {
             ls -la out
-            if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-              gh release upload "$GITHUB_REF_NAME" out/* --clobber
-              body=$(gh release view "$GITHUB_REF_NAME" --json body --jq .body)
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              gh release upload "$TAG" out/* --clobber
+              body=$(gh release view "$TAG" --json body --jq .body)
               if [ -z "$(echo "$body" | tr -d '[:space:]')" ]; then
-                gh release edit "$GITHUB_REF_NAME" --notes-file tools/release-notes.md
+                gh release edit "$TAG" --notes-file tools/release-notes.md
               fi
             else
-              gh release create "$GITHUB_REF_NAME" out/* --title "KI-Zentrale ${GITHUB_REF_NAME#v}" --notes-file tools/release-notes.md --latest
+              gh release create "$TAG" out/* --target "$GITHUB_SHA" --title "KI-Zentrale ${TAG#v}" --notes-file tools/release-notes.md --latest
             fi
             echo "Hochgeladen: $(ls out | wc -l) Dateien"
           } 2>&1 | tee /tmp/release.log

@@ -17,6 +17,7 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -24,6 +25,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.LinearLayout;
+
+import org.json.JSONObject;
 
 import java.io.File;
 import java.io.RandomAccessFile;
@@ -43,6 +46,7 @@ public class MainActivity extends Activity {
     private View top, bottom;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private boolean loaded;
+    private Updater updater;
 
     private final BroadcastReceiver finish = new BroadcastReceiver() {
         @Override
@@ -54,6 +58,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        updater = new Updater(this, (st, msg) -> {
+            if (!isDestroyed()) web.evaluateJavascript("window.kizUpdate && window.kizUpdate("
+                    + JSONObject.quote(st) + "," + JSONObject.quote(msg) + ")", null);
+        });
+        updater.logCrashes();
+        updater.register();
         int cobalt = Color.parseColor("#1240e0");
         boolean night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
 
@@ -96,6 +106,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         CookieManager.getInstance().setAcceptCookie(true);
+        web.addJavascriptInterface(new Bridge(), "KizApp");
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -228,7 +239,39 @@ public class MainActivity extends Activity {
             unregisterReceiver(finish);
         } catch (Exception ignored) {
         }
+        updater.unregister();
         web.destroy();
         super.onDestroy();
+    }
+
+    /**
+     * Wird in der Oberfläche als window.KizApp sichtbar. installUpdate nimmt nur Adressen aus den
+     * eigenen GitHub-Releases an und prüft App, Version und Signatur, bevor etwas installiert wird.
+     */
+    private class Bridge {
+        @JavascriptInterface
+        public String version() {
+            return updater.version();
+        }
+
+        @JavascriptInterface
+        public boolean canSelfUpdate() {
+            return true;
+        }
+
+        @JavascriptInterface
+        public void installUpdate(String url) {
+            updater.installUpdate(url);
+        }
+
+        @JavascriptInterface
+        public String errorLog() {
+            return updater.readLog();
+        }
+
+        @JavascriptInterface
+        public void clearErrorLog() {
+            updater.clearLog();
+        }
     }
 }
