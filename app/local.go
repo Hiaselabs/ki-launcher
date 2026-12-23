@@ -10,10 +10,11 @@ import (
 )
 
 type LocalModel struct {
-	Key    string   `json:"key"`
-	Name   string   `json:"name"`
-	SizeGB float64  `json:"sizeGB"`
-	Files  []string `json:"files"`
+	Key     string   `json:"key"`
+	Name    string   `json:"name"`
+	SizeGB  float64  `json:"sizeGB"`
+	Files   []string `json:"files"`
+	Partial bool     `json:"partial"` // Download nicht fertig
 }
 
 var flatRe = regexp.MustCompile(`(?i)^(.+?-gguf)_`)
@@ -37,6 +38,8 @@ func localKey(rel string) (key, name string) {
 	return n, n
 }
 
+var partRe = regexp.MustCompile(`(?i)\.(downloadInProgress|incomplete|part|tmp)$`)
+
 func localModels(dir string) []LocalModel {
 	sizes := map[string]*LocalModel{}
 	filepath.Walk(dir, func(p string, fi os.FileInfo, err error) error {
@@ -52,6 +55,9 @@ func localModels(dir string) []LocalModel {
 		if strings.HasSuffix(strings.ToLower(fi.Name()), ".gguf") {
 			sizes[k].Files = append(sizes[k].Files, fi.Name())
 		}
+		if partRe.MatchString(fi.Name()) {
+			sizes[k].Partial = true
+		}
 		if fi.Mode().IsRegular() {
 			sizes[k].SizeGB += float64(fi.Size()) / 1e9
 		}
@@ -59,7 +65,7 @@ func localModels(dir string) []LocalModel {
 	})
 	out := []LocalModel{}
 	for _, m := range sizes {
-		if m.SizeGB >= 0.05 {
+		if m.SizeGB >= 0.05 || (m.Partial && m.SizeGB >= 0.001) {
 			m.SizeGB = round2(m.SizeGB)
 			out = append(out, *m)
 		}
@@ -80,6 +86,15 @@ func repoMatchesKey(repo, key string) bool {
 func deleteLocal(dir, key, running string) error {
 	if key == "" || strings.ContainsAny(key, `/\:`) || strings.Contains(key, "..") {
 		return errors.New("Ungültiger Eintrag.")
+	}
+	if key == "*" { // alles löschen
+		if running != "" {
+			return errors.New("Es läuft gerade ein Modell. Stoppe es zuerst.")
+		}
+		if err := os.RemoveAll(dir); err != nil {
+			return errors.New("Nicht alles ließ sich löschen.")
+		}
+		return os.MkdirAll(dir, 0o755)
 	}
 	if repoMatchesKey(running, key) {
 		return errors.New("Dieses Modell läuft gerade. Stoppe es zuerst.")

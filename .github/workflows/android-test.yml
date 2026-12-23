@@ -1,0 +1,70 @@
+name: Android-Test
+# Startet die App in einem echten Android (Emulator) und stellt Hänger und Abstürze nach.
+on:
+  push:
+    branches: ['build-test']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.24'
+          cache: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
+        with:
+          gradle-version: '8.14.3'
+      - name: Test-APKs bauen
+        run: |
+          set -eo pipefail
+          mkdir -p /tmp/atest
+          git worktree add /tmp/alt v1.2.17
+          { tools/android-test-apk.sh "$GITHUB_WORKSPACE" /tmp/neu.apk && tools/android-test-apk.sh /tmp/alt /tmp/alt.apk; } 2>&1 | tee /tmp/atest/bauen.log
+      - name: Emulator starten
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          SM=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1); B=$(dirname "$SM")
+          yes | "$SM" --install "system-images;android-34;google_apis;x86_64" emulator platform-tools >/dev/null
+          echo no | "$B/avdmanager" create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_6 --force
+          nohup "$ANDROID_HOME/emulator/emulator" -avd t -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 >/tmp/atest/emulator.log 2>&1 &
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          sleep 15
+      - name: Testen
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          OUT=/tmp/atest ALT=/tmp/alt.apk NEU=/tmp/neu.apk tools/android-test.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-test
+          path: /tmp/atest
+  bericht:
+    if: always()
+    needs: emulator
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-test
+          path: t
+      - name: Ergebnis in den Zweig ci-android legen
+        run: |
+          cd t && echo "commit: $GITHUB_SHA ${{ needs.emulator.result }}" > stand.txt && tail -c 3000 emulator.log > e.log 2>/dev/null; mv -f e.log emulator.log 2>/dev/null || true
+          git init -q && git add -A && git -c user.name=github-actions -c user.email=actions@users.noreply.github.com commit -qm Ergebnis
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/ci-android

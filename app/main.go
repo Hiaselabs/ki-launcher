@@ -30,7 +30,7 @@ import (
 //go:embed web/index.html web/models.json
 var webFS embed.FS
 
-const version = "1.2.1"
+const version = "1.3"
 
 type App struct {
 	port    int
@@ -41,6 +41,9 @@ type App struct {
 	srv     *Server
 	hw      *HWCache
 	disc    *Discover
+	chats   *Chats
+	last    *LastStart // letzter Modellstart vor diesem Programmstart
+	safe    bool       // sicherer Start: nichts lädt von selbst
 	ws      *Workspace
 	wiki    *Wiki
 
@@ -68,8 +71,10 @@ func main() {
 
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *port))
 	if err != nil {
+		// Kurzes Zeitlimit: Ein eingefrorener alter Prozess hält den Port, antwortet aber nie.
+		fmt.Printf("Port %d ist belegt: %v\n", *port, err)
 		u := fmt.Sprintf("http://127.0.0.1:%d/", *port)
-		if r, e := http.Get(u + "api/status"); e == nil && r.StatusCode == 200 {
+		if r, e := (&http.Client{Timeout: 3 * time.Second}).Get(u + "api/ping"); e == nil && r.StatusCode == 200 {
 			r.Body.Close()
 			fmt.Println("KI-Zentrale läuft schon:", u)
 			openBrowser(u)
@@ -82,7 +87,7 @@ func main() {
 			return
 		}
 	}
-	a := &App{dataDir: dataDir, localTok: os.Getenv("KIZ_LOCAL_TOKEN")}
+	a := &App{dataDir: dataDir, localTok: os.Getenv("KIZ_LOCAL_TOKEN"), safe: os.Getenv("KIZ_SAFE") == "1"}
 	appDataDir = dataDir
 	appRef = a
 	a.port = ln.Addr().(*net.TCPAddr).Port
@@ -94,13 +99,17 @@ func main() {
 	}
 	a.hw = NewHWCache(a)
 	a.srv = NewServer(a)
+	a.checkLastStart()
+	a.chats = NewChats(filepath.Join(dataDir, "chats"))
 	a.disc = &Discover{}
 	a.ws = NewWorkspace()
 	a.wiki = NewWiki(a, filepath.Join(dataDir, "wiki"))
 	if *kiwixFlag != "" {
 		a.wiki.SetFixed(*kiwixFlag)
 	}
-	go a.wiki.Restart()
+	if !a.safe {
+		go a.wiki.Restart()
+	}
 
 	u := fmt.Sprintf("http://127.0.0.1:%d/", a.port)
 	fmt.Println("KI-Zentrale", version)
@@ -178,6 +187,12 @@ func (a *App) handler(remote bool) http.Handler {
 	m := http.NewServeMux()
 	m.HandleFunc("/", a.index)
 	m.HandleFunc("/api/status", a.apiStatus)
+	m.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, 200, map[string]any{"app": "ki-zentrale", "version": version})
+	})
+	m.HandleFunc("/api/chats", a.apiChats)
+	m.HandleFunc("/api/chats/save", a.apiChatSave)
+	m.HandleFunc("/api/chats/delete", a.apiChatDelete)
 	m.HandleFunc("/api/hw", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, a.hw.Get(r.URL.Query().Get("refresh") == "1"))
 	})
@@ -317,7 +332,10 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{
 		"app": "ki-zentrale", "version": version, "os": platformName(), "arch": runtime.GOARCH, "remote": isRemote(r),
 		"hw":      a.hw.Get(false),
-		"state":   map[string]any{"settings": st.Settings, "calib": st.Calib, "snap": st.Snap, "recent": st.Recent, "offline": st.Offline},
+		"state":   map[string]any{"settings": st.Settings, "calib": st.Calib, "snap": st.Snap, "recent": st.Recent, "offline": st.Offline, "failed": st.Failed},
+		"last":    a.last,
+		"safe":    a.safe,
+		"uptime":  int(time.Since(started).Seconds()),
 		"runtime": a.rt.Status(),
 		"server":  a.srv.Status(),
 		"lan":     lan,
@@ -487,12 +505,20 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	json.NewEncoder(w).Encode(v)
 }
 
+// Chats dürfen Fotos enthalten, alles andere bleibt klein.
+func readLimit(r *http.Request) int64 {
+	if r.URL.Path == "/api/chats/save" {
+		return 32 << 20
+	}
+	return 1 << 20
+}
+
 func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 	if r.Method != "POST" {
 		writeJSON(w, 405, map[string]any{"error": "POST erwartet"})
 		return false
 	}
-	b, _ := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+	b, _ := io.ReadAll(io.LimitReader(r.Body, readLimit(r)))
 	if err := json.Unmarshal(b, v); err != nil {
 		writeJSON(w, 400, map[string]any{"error": "Ungültige Anfrage"})
 		return false
@@ -517,6 +543,8 @@ func atof(s string) float64 {
 func goos() string { return runtime.GOOS }
 
 var appRef *App
+
+var started = time.Now()
 
 // offline: Der Nutzer hat automatische Verbindungen ins Internet abgeschaltet.
 func offline() bool { return appRef != nil && appRef.state.Get().Offline }

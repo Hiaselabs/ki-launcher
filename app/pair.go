@@ -66,7 +66,21 @@ func (a *App) pairCode() (string, time.Time) {
 var lastSeenMu sync.Mutex
 var lastSeenAt = map[string]time.Time{}
 
-func (a *App) tokenOK(r *http.Request) bool {
+func (a *App) tokenOK(r *http.Request) bool { return a.deviceID(r) != "" }
+
+// chatOwner trennt gespeicherte Chats nach Gerät: "lokal" oder die Kennung des gekoppelten Geräts.
+func (a *App) chatOwner(r *http.Request) string {
+	if !isRemote(r) {
+		return "lokal"
+	}
+	if id := a.deviceID(r); chatIDRe.MatchString(id) {
+		return "g-" + id
+	}
+	return "g-" + hashToken(a.deviceID(r))[:24]
+}
+
+// deviceID liefert die Kennung des gekoppelten Geräts, sonst "".
+func (a *App) deviceID(r *http.Request) string {
 	t := ""
 	if c, err := r.Cookie("kiz_t"); err == nil {
 		t = c.Value
@@ -75,7 +89,7 @@ func (a *App) tokenOK(r *http.Request) bool {
 		t = strings.TrimPrefix(h, "Bearer ")
 	}
 	if len(t) < 32 {
-		return false
+		return ""
 	}
 	hash := hashToken(t)
 	for _, d := range a.state.Get().Devices {
@@ -97,10 +111,10 @@ func (a *App) tokenOK(r *http.Request) bool {
 					}
 				})
 			}
-			return true
+			return d.ID
 		}
 	}
-	return false
+	return ""
 }
 
 func deviceName(ua string) string {
@@ -203,6 +217,11 @@ func (a *App) apiPairReset(w http.ResponseWriter, r *http.Request) {
 	}
 	if !readJSON(w, r, &req) {
 		return
+	}
+	for _, d := range a.state.Get().Devices { // mit dem Gerät gehen auch seine Chats
+		if (req.ID == "" || d.ID == req.ID) && chatIDRe.MatchString(d.ID) {
+			a.chats.Delete("g-"+d.ID, "*")
+		}
 	}
 	a.state.Update(func(s *State) {
 		if req.ID == "" {

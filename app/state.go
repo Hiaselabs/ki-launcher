@@ -18,6 +18,7 @@ type State struct {
 	Devices    []PairedDevice      `json:"devices"`
 	Offline    bool                `json:"offline"`
 	Wiki       map[string]WikiMeta `json:"wiki,omitempty"`
+	Failed     map[string]string   `json:"failed,omitempty"` // Repo:Variante → warum der letzte Start scheiterte
 }
 
 type Store struct {
@@ -43,6 +44,10 @@ func (st *Store) Get() State {
 	defer st.mu.Unlock()
 	c := st.s
 	c.Calib = append([]map[string]any{}, st.s.Calib...)
+	c.Failed = map[string]string{}
+	for k, v := range st.s.Failed {
+		c.Failed[k] = v
+	}
 	return c
 }
 

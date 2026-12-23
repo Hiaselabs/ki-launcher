@@ -40,7 +40,16 @@ import java.nio.charset.StandardCharsets;
  */
 public class MainActivity extends Activity {
     static final String FINISH = "io.github.hiaselabs.kizentrale.FINISH";
-    private static final String HOME = "http://127.0.0.1:" + BackendService.PORT + "/";
+    private static final int PICK = 7;
+
+    private static String home() {
+        return "http://127.0.0.1:" + BackendService.port + "/";
+    }
+
+    /** true, solange die eigene Oberfläche oder die Startseite zu sehen ist, nicht die eines PCs im WLAN. */
+    private volatile boolean own = true;
+    private android.webkit.ValueCallback<Uri[]> picked;
+    private volatile int waitRun;
 
     private WebView web;
     private View top, bottom;
@@ -95,9 +104,9 @@ public class MainActivity extends Activity {
             WindowInsetsController c = getWindow().getInsetsController();
             if (c != null) c.setSystemBarsAppearance(night ? 0 : WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
                     WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
-        } else {
-            getWindow().setStatusBarColor(cobalt);
         }
+        getWindow().setStatusBarColor(cobalt);
+        getWindow().setNavigationBarColor(night ? Color.parseColor("#0a0d18") : Color.WHITE);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -107,7 +116,29 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         CookieManager.getInstance().setAcceptCookie(true);
         web.addJavascriptInterface(new Bridge(), "KizApp");
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (picked != null) picked.onReceiveValue(null);
+                picked = cb;
+                try {
+                    Intent i = params.createIntent();
+                    String[] types = params.getAcceptTypes();
+                    if (types != null && types.length > 1) {
+                        i.setType("*/*");
+                        java.util.List<String> mt = new java.util.ArrayList<>();
+                        for (String t : types) if (t != null && t.contains("/")) mt.add(t);
+                        if (!mt.isEmpty()) i.putExtra(Intent.EXTRA_MIME_TYPES, mt.toArray(new String[0]));
+                    }
+                    if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    startActivityForResult(i, PICK);
+                    return true;
+                } catch (Exception e) {
+                    picked = null;
+                    return false;
+                }
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
@@ -121,13 +152,18 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) {
+                own = url == null || url.startsWith(home()) || url.startsWith("about:") || url.startsWith("data:");
+            }
+
+            @Override
             public void onPageFinished(WebView v, String url) {
                 CookieManager.getInstance().flush();
             }
 
             @Override
             public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
-                if (req.isForMainFrame() && req.getUrl().toString().startsWith(HOME)) {
+                if (req.isForMainFrame() && "127.0.0.1".equals(req.getUrl().getHost())) {
                     loaded = false;
                     showStatus("Die KI-Zentrale startet neu …");
                     waitForBackend();
@@ -145,7 +181,7 @@ public class MainActivity extends Activity {
         }
 
         // Geheimnis als Cookie für die eigene Oberfläche, bevor sie geladen wird
-        CookieManager.getInstance().setCookie("http://127.0.0.1:" + BackendService.PORT, "kiz_l=" + BackendService.localToken(this) + "; Path=/; HttpOnly; SameSite=Strict");
+        CookieManager.getInstance().setCookie("http://127.0.0.1", "kiz_l=" + BackendService.localToken(this) + "; Path=/; HttpOnly; SameSite=Strict");
         CookieManager.getInstance().flush();
         startForegroundService(new Intent(this, BackendService.class));
         showStatus("Die KI-Zentrale startet …");
@@ -169,25 +205,70 @@ public class MainActivity extends Activity {
     }
 
     private void showStatus(String msg) {
-        String html = "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
-                + "<style>:root{color-scheme:light dark}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:light-dark(#fff,#0a0d18);color:light-dark(#05070d,#eef1ff)}"
-                + "header{background:#1240e0;color:#fff;padding:22px 20px}h1{margin:0;font-size:30px}p{padding:0 20px}pre{margin:0 20px;white-space:pre-wrap;font-size:12px;opacity:.75}</style></head>"
-                + "<body><header><h1>KI-Zentrale</h1></header><p>" + msg + "</p></body></html>";
-        web.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+        web.loadDataWithBaseURL(null, page("<p>" + msg + "</p>"), "text/html", "UTF-8", null);
+    }
+
+    private static String page(String body) {
+        return "<!DOCTYPE html><html lang='de'><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
+                + "<style>:root{color-scheme:light dark;--b:#fff;--t:#05070d;--l:#cfd7f5;--z:#eef2ff}@media(prefers-color-scheme:dark){:root{--b:#0a0d18;--t:#eef1ff;--l:#28325e;--z:#111833}}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--b);color:var(--t)}"
+                + "header{background:#1240e0;color:#fff;padding:18px 20px}h1{margin:0;font-size:26px}h2{font-size:20px;margin:20px 20px 0}p{margin:12px 20px}"
+                + "button{display:block;width:calc(100% - 40px);margin:10px 20px;min-height:52px;border-radius:10px;border:1px solid var(--l);background:transparent;color:inherit;font:600 16px system-ui,sans-serif}"
+                + "button.p{background:#1240e0;color:#fff;border-color:#1240e0}"
+                + "pre{margin:12px 20px 30px;padding:12px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.45;background:var(--z)}</style></head>"
+                + "<body><header><h1>KI-Zentrale</h1></header>" + body + "</body></html>";
+    }
+
+    /** Startfehler: Grund, Auswege und ein Bericht, der auf einen Screenshot passt. */
+    private void showFailure() {
+        String why = "Der Hintergrunddienst antwortet nicht.";
+        String log = tail(new File(getFilesDir(), "backend.log"), 1500);
+        if (log.contains("Start fehlgeschlagen")) why = "Android hat den Hintergrunddienst nicht starten lassen.";
+        else if (log.contains("Backend beendet")) why = "Der Hintergrunddienst ist gleich nach dem Start abgestürzt.";
+        long free = getFilesDir().getUsableSpace();
+        if (free < 200_000_000L) why = "Auf dem Handy ist fast kein Speicher mehr frei (" + free / 1_000_000 + " MB).";
+        web.loadDataWithBaseURL(null, page("<h2>Start hat nicht geklappt</h2><p>" + why + " Deine Chats und Modelle sind noch da.</p>"
+                + "<button class='p' onclick=\"KizApp.restart(false)\">Neu versuchen</button>"
+                + "<button onclick=\"KizApp.restart(true)\">Sicher starten, ohne Modell</button>"
+                + "<button onclick=\"KizApp.shareReport()\">Fehlerbericht teilen</button>"
+                + "<button id='w' onclick=\"if(this.dataset.ok){KizApp.wipeModels()}else{this.dataset.ok=1;this.textContent='Wirklich? Noch einmal tippen zum Löschen'}\">Alle geladenen Modelle löschen ("
+                + String.format(java.util.Locale.GERMANY, "%.1f GB", Report.size(new File(getFilesDir(), "models")) / 1e9) + ")</button>"
+                + "<pre>" + esc(Report.build(this)) + "</pre>"), "text/html", "UTF-8", null);
+    }
+
+    private static String esc(String s) {
+        return s.replace("&", "&amp;").replace("<", "&lt;");
+    }
+
+    private void restartBackend(boolean safe) {
+        loaded = false;
+        showStatus(safe ? "Sicherer Start ohne Modell …" : "Die KI-Zentrale startet neu …");
+        startForegroundService(new Intent(this, BackendService.class).setAction(BackendService.RESTART).putExtra(BackendService.SAFE, safe));
+        waitForBackend();
     }
 
     private void waitForBackend() {
+        final int run = ++waitRun;
         new Thread(() -> {
-            long until = System.currentTimeMillis() + 40_000;
-            while (System.currentTimeMillis() < until) {
+            long t0 = System.currentTimeMillis();
+            boolean again = false;
+            while (System.currentTimeMillis() - t0 < 32_000 && run == waitRun) {
                 if (ping(BackendService.localToken(this))) {
                     ui.post(() -> {
-                        if (!loaded) {
+                        if (!loaded && run == waitRun && !isDestroyed()) {
                             loaded = true;
-                            web.loadUrl(HOME);
+                            web.loadUrl(home());
                         }
                     });
                     return;
+                }
+                // Antwortet nach zwölf Sekunden nichts, einmal selbst aufräumen und sicher neu starten
+                if (!again && System.currentTimeMillis() - t0 > 12_000) {
+                    again = true;
+                    ui.post(() -> {
+                        if (isDestroyed()) return;
+                        showStatus("Der Dienst antwortet nicht. Ich räume auf und starte ihn neu …");
+                        startForegroundService(new Intent(this, BackendService.class).setAction(BackendService.RESTART).putExtra(BackendService.SAFE, true));
+                    });
                 }
                 try {
                     Thread.sleep(400);
@@ -195,14 +276,15 @@ public class MainActivity extends Activity {
                     return;
                 }
             }
-            String log = tail(new File(getFilesDir(), "backend.log"));
-            ui.post(() -> showStatus("Die KI-Zentrale ließ sich nicht starten. Schließ die App ganz und öffne sie erneut.</p><pre>" + log.replace("<", "&lt;") + "</pre><p>"));
+            ui.post(() -> {
+                if (run == waitRun && !loaded && !isDestroyed()) showFailure();
+            });
         }, "warten").start();
     }
 
     private static boolean ping(String tok) {
         try {
-            HttpURLConnection c = (HttpURLConnection) new URL(HOME + "api/status").openConnection();
+            HttpURLConnection c = (HttpURLConnection) new URL(home() + "api/ping").openConnection();
             c.setRequestProperty("Cookie", "kiz_l=" + tok);
             c.setConnectTimeout(800);
             c.setReadTimeout(1500);
@@ -214,16 +296,41 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static String tail(File f) {
+    static String tail(File f, int max) {
         try (RandomAccessFile r = new RandomAccessFile(f, "r")) {
             long len = r.length();
-            long from = Math.max(0, len - 3000);
+            long from = Math.max(0, len - max);
             byte[] b = new byte[(int) (len - from)];
             r.seek(from);
             r.readFully(b);
-            return new String(b, StandardCharsets.UTF_8);
+            return new String(b, StandardCharsets.UTF_8).trim();
         } catch (Exception e) {
             return "";
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != PICK || picked == null) return;
+        Uri[] uris = null;
+        if (result == RESULT_OK && data != null) {
+            if (data.getClipData() != null) {
+                uris = new Uri[data.getClipData().getItemCount()];
+                for (int i = 0; i < uris.length; i++) uris[i] = data.getClipData().getItemAt(i).getUri();
+            } else if (data.getData() != null) {
+                uris = new Uri[]{data.getData()};
+            }
+        }
+        picked.onReceiveValue(uris);
+        picked = null;
+    }
+
+    private void share(String title, String text) {
+        try {
+            startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TEXT, text), title));
+        } catch (Exception ignored) {
         }
     }
 
@@ -262,6 +369,50 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void installUpdate(String url) {
             updater.installUpdate(url);
+        }
+
+        /** {"type":"wifi|cell|other|none","metered":true} */
+        @JavascriptInterface
+        public String network() {
+            return Report.network(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String report() {
+            return own ? Report.build(MainActivity.this) : "";
+        }
+
+        @JavascriptInterface
+        public void shareReport() {
+            if (own) ui.post(() -> share("KI-Zentrale Fehlerbericht", Report.build(MainActivity.this)));
+        }
+
+        @JavascriptInterface
+        public void shareText(String title, String text) {
+            ui.post(() -> share(title, text));
+        }
+
+        @JavascriptInterface
+        public void copyText(String text) {
+            ui.post(() -> {
+                android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("KI-Zentrale", text));
+            });
+        }
+
+        @JavascriptInterface
+        public void restart(boolean safe) {
+            if (own) ui.post(() -> restartBackend(safe));
+        }
+
+        @JavascriptInterface
+        public void wipeModels() {
+            if (!own) return;
+            new Thread(() -> {
+                BackendService.killOrphans();
+                Report.delete(new File(getFilesDir(), "models"));
+                ui.post(() -> restartBackend(true));
+            }, "loeschen").start();
         }
 
         @JavascriptInterface

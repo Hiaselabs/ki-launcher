@@ -21,7 +21,8 @@ Findet das beste lokale KI-Modell für die Hardware, die du gerade hast, lädt e
 - **Vergleich mit Cloud-Modellen** (Claude Opus 5.5, Fable 5.2, GPT-6.2, Gemini 4 und andere): Intelligenz gegen Wartezeit für eine Frage, einen Bugfix, ein Feature.
 - **Ein Klick für alles**: Der große Knopf auf der Startseite lädt das empfohlene Modell, startet es und öffnet den Agent. Ab dann startet das beste schon geladene Modell bei jedem Programmstart von selbst. Wird ein besseres Modell empfohlen, als geladen ist, schlägt die KI-Zentrale es vor.
 - **Eingebauter Coding-Agent**: liest das Projekt, ändert Dateien (mit Diff-Ansicht und Rückgängig) und führt Tests aus. Er arbeitet nur im gewählten Ordner, jeder Befehl braucht deine Freigabe, außer du schaltest das ab. OpenCode, Aider und Continue lassen sich weiterhin anbinden, OpenCode wird auf Wunsch ohne Node.js installiert.
-- **Chat** im Browser, auf Wunsch mit Nachschlagen in der Offline-Wikipedia.
+- **Chat** mit gespeicherten und privaten Chats, Suche, Fotos und Textdateien, Stil und eigener Anweisung, auf Wunsch mit Nachschlagen in der Offline-Wikipedia.
+- **Diagnose und Speicher**: erklärt die Modellauswahl, hält den letzten Absturz fest, löscht Modelle. Die Android-App prüft vor Downloads, ob WLAN da ist.
 - **Offline-Wikipedia** (über Kiwix): Deutsch oder Englisch, mit Bildern, ohne Bilder oder nur Einleitungen. Die App zeigt freien und benötigten Speicher, lädt mit Pause und Fortsetzen und stellt die Wikipedia unter `/wiki/` bereit, auch fürs Handy im WLAN.
 - **Android-App**: rechnet selbst auf dem Handy (llama.cpp ist eingebaut) oder findet einen PC im WLAN und nutzt dessen Rechenleistung für Chat und Agent. Jedes Gerät koppelt sich einmal mit dem sechsstelligen Code, der am PC steht; ohne Code ist vom Netz aus nichts erreichbar.
 
@@ -53,7 +54,7 @@ sh tools/build.sh
 
 Legt alle Programme und die Browser-Fassung (`dist/index.html`) in `dist/`.
 
-Jeder Push auf main baut auf GitHub alles, auch die APK, und legt ein Release `v1.2.<Build-Nummer>` an (`.github/workflows/release.yml`). Die Android-App fragt beim Start nach dem neuesten Release (nicht im Offline-Modus) und bietet „Jetzt aktualisieren“ an; vorher prüft sie App, Version und Signatur. Die APK enthält das Backend für Android und `llama-server` aus dem offiziellen Android-Paket von llama.cpp. Die Browser-Fassung landet zusätzlich auf GitHub Pages, sobald unter Settings → Pages als Quelle „GitHub Actions“ gewählt ist.
+Jeder Push auf main baut auf GitHub alles, auch die APK, und legt ein Release `v1.3.<Build-Nummer>` an (`.github/workflows/release.yml`). Die Android-App fragt beim Start nach dem neuesten Release (nicht im Offline-Modus) und bietet „Jetzt aktualisieren“ an; vorher prüft sie App, Version und Signatur. Die APK enthält das Backend für Android und `llama-server` aus dem offiziellen Android-Paket von llama.cpp. Die Browser-Fassung landet zusätzlich auf GitHub Pages, sobald unter Settings → Pages als Quelle „GitHub Actions“ gewählt ist.
 
 ## Aufbau
 
@@ -74,3 +75,5 @@ Jeder Push auf main baut auf GitHub alles, auch die APK, und legt ein Release `v
 | `app/web/index.html` | Oberfläche, Schätzungen, Vergleich (läuft auch ohne Programm) |
 
 Schätzungen beruhen auf Speicherbandbreite und Rechenleistung. Sie sind Richtwerte, bis die erste Messung auf deinem Rechner da ist.
+
+Ein Push auf `build-test` startet zusätzlich den Android-Test im Emulator (`tools/android-test.sh`): eingefrorener alter Dienst, Hänger beim Laden, Startfehlerseite. Das Ergebnis samt Bildern liegt danach im Zweig `ci-android`.

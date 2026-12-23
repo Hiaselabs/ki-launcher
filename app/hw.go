@@ -15,6 +15,7 @@ type CPU struct {
 	Name    string `json:"name"`
 	Cores   int    `json:"cores"`
 	Threads int    `json:"threads"`
+	Fast    int    `json:"fast,omitempty"` // schnelle Kerne (Handy: ohne die Stromsparkerne)
 }
 type RAM struct {
 	TotalGB float64 `json:"totalGB"`
@@ -23,6 +24,7 @@ type RAM struct {
 	MTS     int     `json:"mts,omitempty"`
 	Modules int     `json:"modules,omitempty"`
 	BwGBs   float64 `json:"bwGBs,omitempty"`
+	SwapGB  float64 `json:"swapGB,omitempty"`
 }
 type GPU struct {
 	Name       string   `json:"name"`
@@ -92,7 +94,7 @@ var devRe = regexp.MustCompile(`^\s*([A-Za-z]+\d+):\s*(.+?)\s*\((\d+)\s*MiB,\s*(
 // (Vulkan, Metal, CUDA) und liefert auch den freien Grafikspeicher.
 func (h *HWCache) applyDevices(out *HW, refresh bool) {
 	bin := h.a.rt.Bin()
-	if bin == "" {
+	if bin == "" || runtime.GOOS == "android" { // auf dem Handy rechnet nur der Prozessor
 		return
 	}
 	h.mu.Lock()

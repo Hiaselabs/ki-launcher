@@ -9,7 +9,7 @@ import (
 )
 
 func TestPairing(t *testing.T) {
-	a := &App{state: NewStore(filepath.Join(t.TempDir(), "state.json"))}
+	a := &App{chats: NewChats(t.TempDir()), state: NewStore(filepath.Join(t.TempDir(), "state.json"))}
 	code, until := a.pairCode()
 	if len(code) != 6 || until.IsZero() {
 		t.Fatal("Code", code)
