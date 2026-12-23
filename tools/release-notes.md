@@ -12,6 +12,8 @@ Die KI-Zentrale findet das beste lokale KI-Modell für deine Hardware, lädt es 
 | Android-Handy | `KI-Zentrale.apk` |
 | Nur ansehen, ohne Installation | `KI-Zentrale-Browser.html` |
 
+**Modelle ohne Filter.** Unter „Modelle“ lassen sich neun Modelle einblenden, bei denen das Ablehnen entfernt wurde, von 0,6 GB fürs Handy bis 36 GB für den PC. Ab Werk sind sie ausgeblendet.
+
 **Neu in 1.2:** kleine Modelle fürs Handy (Qwen3.5 0.8B und 2B, LFM2.5 1.2B, Gemma 4 E2B). Auf Android rechnet die App mit dem RAM, den Android für eine App freimacht, statt nur mit dem gerade freien. Kopplungscodes gelten nur noch zehn Minuten und für ein Gerät, gekoppelte Geräte lassen sich einzeln abmelden, und es gibt einen Offline-Modus ohne automatische Verbindungen. Die Android-App heißt jetzt io.github.hiaselabs.kizentrale: Die alte Fassung einmal deinstallieren, dann die neue installieren.
 
 **Offline-Wikipedia.** Unter „Wissen“ wählst du Deutsch oder Englisch, mit Bildern (Deutsch etwa 50 GB), ohne Bilder (etwa 19 GB) oder nur die Einleitungen (etwa 5 GB). Die App zeigt vorher, wie viel Speicher frei ist und was danach übrig bleibt. Der Download lässt sich anhalten und setzt nach Abbrüchen fort. Im Chat kann das Modell dann in der Wikipedia nachschlagen und nennt die Artikel, die es gelesen hat. Die Pakete und das Leseprogramm kiwix-serve kommen von Kiwix.

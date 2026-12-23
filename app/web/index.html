@@ -216,7 +216,9 @@ tr.mrow:hover td{background:var(--zone)}
       <option value="new">Neueste zuerst</option>
     </select>
     <label><input type="checkbox" id="onlyfit"> Nur was passt</label>
+    <label><input type="checkbox" id="unc"> Auch Modelle ohne Filter</label>
   </div>
+  <p class="small mute" id="unc-note" hidden style="margin:0 0 14px">Bei Modellen ohne Filter hat jemand das Ablehnen aus dem Original entfernt. Sie antworten auch auf heikle Fragen, prüfen aber nichts und liegen mindestens so oft falsch wie das Original. Was du mit den Antworten machst, liegt bei dir. Nichts für Kinder. Privat sind sie genauso wie alle anderen Modelle hier: Alles läuft auf deinem Gerät.</p>
   <div class="scroll"><table class="stack" id="mtab">
     <thead><tr><th>Modell</th><th>Intelligenz</th><th>Variante</th><th class="r">Speicher</th><th>Passt?</th><th class="r">Tempo</th><th class="r">Bugfix</th><th class="r">Download</th></tr></thead>
     <tbody></tbody>
@@ -445,7 +447,7 @@ input[type=range]{width:100%;accent-color:var(--co);min-height:44px}
       </div>
       <div id="privacy">
         <h3 style="margin-top:22px">Datenschutz</h3>
-        <p class="small" style="margin:0 0 8px">Chats, Dateien und Befehle des Agents, Wikipedia-Suchen und deine Einstellungen bleiben auf deinem Gerät. Es gibt kein Konto und keine Statistik.</p>
+        <p class="small" style="margin:0 0 8px">Chats, Dateien und Befehle des Agents, Wikipedia-Suchen und deine Einstellungen bleiben auf deinem Gerät. Es gibt kein Konto und keine Statistik. Das gilt für jedes Modell, mit oder ohne Filter.</p>
         <p class="small mute" style="margin:0 0 6px">Verbindungen ins Internet gibt es nur zu diesen Diensten. Sie sehen dabei deine IP-Adresse, wie bei jedem Download:</p>
         <ul class="small mute" style="margin:0 0 10px;padding-left:18px">
           <li>GitHub: Modellkatalog beim Start, llama.cpp höchstens einmal pro Woche, in der Android-App die Frage nach einer neuen Version</li>
@@ -632,7 +634,11 @@ function cloudTime(c,task){
 }
 const PLACE={gpu:['Passt in die Grafikkarte','st-ok'],uni:['Passt','st-ok'],split:['Grafikkarte und RAM','st-ok'],ram:['Passt in den RAM','st-ok'],tight:['Knapp: Programme schließen','st-warn'],ssd:['Zu groß','st-bad']};
 let ALL=[],BEST={},PICKS={};
+/* Modelle ohne Filter stehen im Katalog extra und kommen nur auf Wunsch in die Liste. */
+function mergeUnc(){CAT.base=CAT.base||CAT.local;CAT.local=S.settings.uncensored?CAT.base.concat((CAT.uncensored||[]).map(m=>({...m,unc:true}))):CAT.base}
+const mById=id=>(CAT.base||CAT.local).concat(CAT.uncensored||[]).find(m=>m.id===id);
 function compute(){
+  mergeUnc();
   HW=hwNorm(curRaw());CF=calibFactors();
   ALL=[];BEST={};
   for(const m of CAT.local){
@@ -640,7 +646,7 @@ function compute(){
     const okv=es.filter(e=>e.ok&&e.gen>=2);
     BEST[m.id]=okv.length?okv.reduce((a,b)=>(b.idx*Math.min(1,b.gen/15)**0.3>a.idx*Math.min(1,a.gen/15)**0.3?b:a)):es.reduce((a,b)=>b.need<a.need?b:a);
   }
-  const ok=ALL.filter(e=>e.ok&&e.idx!=null);
+  const ok=ALL.filter(e=>e.ok&&e.idx!=null&&!e.m.unc);
   const arg=(arr,f)=>arr.length?arr.reduce((a,b)=>f(b)>f(a)?b:a):null;
   const balF=e=>e.idx*Math.min(1,e.gen/25)**0.5;
   const max=arg(ok.filter(e=>e.gen>=4),e=>e.idx+e.gen*1e-4);
@@ -651,7 +657,10 @@ function compute(){
   let bal=arg(ok.filter(e=>e.gen>=6&&!used.has(e.m.id)),balF);
   const bestBal=arg(ok.filter(e=>e.gen>=6),balF);
   if(!bal||(bestBal&&balF(bal)<0.6*balF(bestBal)))bal=bestBal&&max&&bestBal!==max?bestBal:null;
-  PICKS={max,bal,fast};
+  /* Ohne Filter: das schlauste, das noch flüssig läuft */
+  const uo=ALL.filter(e=>e.m.unc&&e.ok&&e.idx!=null);
+  const unc=arg(uo.filter(e=>e.gen>=4),e=>e.idx+Math.min(e.gen,60)*1e-3)||arg(uo,e=>e.gen);
+  PICKS={max,bal,fast};if(unc)PICKS.unc=unc;
 }
 
 /* ---------- Ansichten ---------- */
@@ -672,7 +681,7 @@ function memmap(){
   const rFree=Math.max(0,h.ram.freeGB-res);
   const uniCap=g&&g.unified&&(g.apple||/8060s|ai max/i.test(g.name))?0.75*h.ram.totalGB:Infinity;
   const budget=g&&g.unified?Math.min(rFree,uniCap):vFree+rFree;
-  const rows=CAT.local.map(m=>BEST[m.id]);
+  const rows=CAT.local.filter(m=>!m.unc).map(m=>BEST[m.id]);
   const maxNeed=Math.max(...rows.map(e=>e.need));
   const scale=Math.max(budget*1.2,Math.min(maxNeed,budget*2.2),8);
   const pc=v=>clamp(v/scale*100,0,100);
@@ -712,7 +721,7 @@ const opusMed=()=>CAT.cloud.find(c=>c.id==='opus55-medium');
 function ibar(idx){const om=opusMed()?.index||51;return `<div class="ibar" title="Strich: Opus 5.5 medium"><i style="width:${clamp((idx||0)/70*100,0,100)}%"></i><s style="left:${om/70*100}%"></s></div>`}
 function picks(){
   const bug=CAT.tasks.find(t=>t.id==='bugfix');
-  const roles=[['max','Am schlauesten','Das stärkste Modell, das bei dir noch flüssig läuft.'],['bal','Ausgewogen','Gute Antworten ohne langes Warten.'],['fast','Am schnellsten','Für kurze Fragen und Befehle.']];
+  const roles=[['max','Am schlauesten','Das stärkste Modell, das bei dir noch flüssig läuft.'],['bal','Ausgewogen','Gute Antworten ohne langes Warten.'],['fast','Am schnellsten','Für kurze Fragen und Befehle.'],['unc','Ohne Filter','Lehnt fast nichts ab.']];
   const seen={};
   $('#picks').innerHTML=roles.filter(([k])=>k==='max'||PICKS[k]).map(([k,label,why])=>{
     const e=PICKS[k];
@@ -736,7 +745,7 @@ function changes(){
     const dr=HW.ram.freeGB-p.ramFree;
     if(Math.abs(dr)>=1)li.push(`Freier Arbeitsspeicher: jetzt ${gb(HW.ram.freeGB)}, damals ${gb(p.ramFree)} (${dr>0?'+':''}${f1(dr)} GB).`);
     else li.push(`Freier Arbeitsspeicher etwa gleich wie beim letzten Mal (${gb(HW.ram.freeGB)}).`);
-    const nm=CAT.local.filter(m=>!(p.models||[]).includes(m.id));
+    const nm=CAT.local.filter(m=>!m.unc&&!(p.models||[]).includes(m.id));
     if(nm.length)li.push('Neu im Katalog: '+nm.map(m=>esc(m.name)).join(', ')+'.');
     if(p.cat!==CAT.version)li.push(`Katalog aktualisiert: Stand ${esc(CAT.version)}.`);
     const names={max:'Am schlauesten',bal:'Ausgewogen',fast:'Am schnellsten'};
@@ -748,6 +757,7 @@ function changes(){
   $('#changes').innerHTML=li.map(x=>`<li>${x}</li>`).join('');
 }
 function modelsTab(){
+  $('#unc').checked=!!S.settings.uncensored;$('#unc-note').hidden=!S.settings.uncensored;
   const qv=$('#q').value.trim().toLowerCase(),sort=$('#sort').value,only=$('#onlyfit').checked;
   const bug=CAT.tasks.find(t=>t.id==='bugfix');
   let rows=CAT.local.map(m=>BEST[m.id]).filter(e=>(!qv||(e.m.name+' '+e.m.maker).toLowerCase().includes(qv))&&(!only||e.ok));
@@ -780,7 +790,7 @@ function compare(){
   const task=CAT.tasks.find(t=>t.id===S.task);
   $('#tasks').innerHTML=CAT.tasks.map(t=>`<button aria-pressed="${t.id===S.task}" data-task="${t.id}">${esc(t.name)}</button>`).join('');
   $('#task-desc').textContent=task.desc+(task.outTok?`: etwa ${f0(task.inTok)} Tokens lesen und ${f0(task.outTok)} schreiben.`:'. Lokal mit der Token-Menge gerechnet, die das Modell im Index braucht.');
-  const loc=CAT.local.map(m=>BEST[m.id]).filter(e=>e.ok&&e.idx!=null).sort((a,b)=>b.idx-a.idx).slice(0,6);
+  const loc=CAT.local.filter(m=>!m.unc).map(m=>BEST[m.id]).filter(e=>e.ok&&e.idx!=null).sort((a,b)=>b.idx-a.idx).slice(0,6);
   const items=[...loc.map(e=>({l:e.m.name,s:vName(e)+', deine Hardware',t:taskTime(e,task),i:e.idx,loc:1,est:e.m.indexEstimated})),
     ...CAT.cloud.map(c=>({l:c.name,s:[c.effort,c.est?'geschätzt':''].filter(Boolean).join(', ')||'Cloud',t:cloudTime(c,task),i:c.index,loc:0}))].sort((a,b)=>a.t-b.t);
   const lo=Math.log10(Math.max(1,Math.min(...items.map(x=>x.t))*0.7)),hi=Math.log10(Math.max(...items.map(x=>x.t))*1.15);
@@ -876,7 +886,7 @@ function settingsTab(){
   $('#cal-sum').textContent=CF.n?`${CF.n} Messung(en) auf dieser Hardware. Tempo-Schätzungen ×${f1(CF.g)}${CF.p!==1?`, Lesen ×${f1(CF.p)}`:''}.`:(app?'Noch keine Messung. Das Programm misst automatisch, sobald ein Modell läuft.':'Noch keine Messung. Wenn du ein Modell schon einmal laufen hattest, trag hier die Tokens pro Sekunde ein.');
   const mine=S.calib.filter(c=>c.hw===hwKey());
   $('#cal-list').innerHTML=mine.length?`<table><tbody>${mine.slice(-6).reverse().map(c=>`<tr><td>${esc(c.name||c.model)}</td><td class="r num">${tps(c.gen)} statt ${tps(c.est)} t/s</td><td class="mute small">${new Date(c.date).toLocaleDateString('de-DE')}</td></tr>`).join('')}</tbody></table>`:'';
-  $('#cat-info').innerHTML=`Stand <b>${esc(CAT.version)}</b>, ${CAT.local.length} lokale und ${CAT.cloud.length} Cloud-Modelle. Quelle: ${esc(S.catSource||'in die Seite eingebaut')}.`;
+  $('#cat-info').innerHTML=`Stand <b>${esc(CAT.version)}</b>, ${CAT.base.length} lokale, ${(CAT.uncensored||[]).length} ohne Filter und ${CAT.cloud.length} Cloud-Modelle. Quelle: ${esc(S.catSource||'in die Seite eingebaut')}.`;
   $('#cat-reload').hidden=!app;
   $('#lan').hidden=!app||S.status?.remote;$('#localm').hidden=!app;$('#offline').disabled=!app||S.status?.remote;
   if(app){
@@ -917,7 +927,7 @@ addEventListener('hashchange',route);
 /* ---------- Aktionen ---------- */
 function dialog(html){$('#dlg-body').innerHTML=html+'<div class="acts"><button id="dlg-x">Schließen</button></div>';$('#dlg').showModal()}
 async function start(mid,tag){
-  const m=CAT.local.find(x=>x.id===mid);const q=m.quants.find(x=>x.tag===tag)||m.quants[0];const e=estimate(m,q);
+  const m=mById(mid);const q=m.quants.find(x=>x.tag===tag)||m.quants[0];const e=estimate(m,q);
   if(S.mode!=='app'){
     dialog(`<h3>${esc(m.name)} starten</h3><p>Im Browser kann nichts installiert werden. Mit dem Programm reicht ein Klick. Hier kannst du den Ablauf im Zeitraffer ansehen und danach im Chat erleben, wie schnell das Modell schreiben würde.</p><div class="acts" style="margin:0 0 14px"><button class="pri" data-sim="${esc(m.id)}|${esc(q.tag)}">Vorführen</button></div><p>Ohne Programm geht es so:</p><ol><li>llama.cpp installieren: <code>winget install llama.cpp</code> (Windows) oder <code>brew install llama.cpp</code> (Mac).</li><li>Diesen Befehl ausführen. Er lädt ${gb(q.diskGB)} herunter und startet einen Server:</li></ol><div class="cmd"><code>${esc(cmdFor(e))}</code><button data-copy="${esc(cmdFor(e))}">Kopieren</button></div><p class="small">Danach erreichst du den Chat unter <code>http://127.0.0.1:8080</code>. Für OpenCode siehe „Coding-Agent“.</p><p class="small"><a href="https://github.com/Hiaselabs/ki-launcher/releases/latest" style="color:var(--coi)">KI-Zentrale herunterladen</a></p>`);
     return;
@@ -973,6 +983,7 @@ document.addEventListener('click',async ev=>{
     try{await api('/api/agent/launch',{folder:dir});msg.textContent='OpenCode öffnet sich in einem neuen Fenster.';msg.className='small st-ok';if(S.agent)S.agent.lastDir=dir}catch(e){msg.textContent=e.message;msg.className='small st-bad'}return}
 });
 $('#q').addEventListener('input',modelsTab);$('#sort').addEventListener('change',modelsTab);$('#onlyfit').addEventListener('change',modelsTab);
+$('#unc').addEventListener('change',e=>{S.settings.uncensored=e.target.checked;persist();render()});
 $('#ctx').addEventListener('change',e=>{S.settings.ctx=+e.target.value;persist();renderLive()});
 $('#res').addEventListener('input',e=>{S.settings.reserve=+e.target.value;$('#resv').textContent=f1(S.settings.reserve)+' GB';persist();renderLive()});
 $('#tight').addEventListener('change',e=>{S.settings.tight=e.target.checked;persist();renderLive()});
@@ -1026,7 +1037,7 @@ new ResizeObserver(()=>{if($('#v-vergleich').classList.contains('on'))compare()}
 
 /* ---------- Vorführung (Browser-Version) ---------- */
 function simStart(mid,tag){
-  const m=CAT.local.find(x=>x.id===mid);const q=m.quants.find(x=>x.tag===tag)||m.quants[0];const e=estimate(m,q);
+  const m=mById(mid);const q=m.quants.find(x=>x.tag===tag)||m.quants[0];const e=estimate(m,q);
   clearInterval(S.simT);S.sim=true;S.chat=[];
   const gen=Math.max(e.gen||0,0.5),pp=Math.max(e.pp||0,5);
   const srv={phase:'runtime',label:m.name,repo:q.repo,tag:q.tag,alias:m.id,totalGB:q.diskGB,doneGB:0,mbps:0,runtimePct:0,log:[],sim:true,gen,pp};

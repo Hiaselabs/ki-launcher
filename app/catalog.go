@@ -100,18 +100,32 @@ func (c *CatalogSvc) JSON() []byte {
 	return b
 }
 
-// Repos liefert alle Repos aus dem Katalog (für die Entdecken-Liste).
-func (c *CatalogSvc) Repos() map[string]bool {
+// catModel sind die Felder eines Katalogmodells, die das Programm selbst braucht.
+type catModel struct {
+	ID       string `json:"id"`
+	MinBuild int    `json:"minBuild"`
+	Quants   []struct {
+		Repo string `json:"repo"`
+	} `json:"quants"`
+}
+
+// models liefert alle Katalogmodelle, auch die ohne Filter. Die stehen in einer eigenen Liste
+// (Feld uncensored), damit ältere Programmversionen sie nicht als normale Modelle empfehlen.
+func (c *CatalogSvc) models() (list []catModel, runtimeMin int) {
 	var cat struct {
-		Local []struct {
-			Quants []struct {
-				Repo string `json:"repo"`
-			} `json:"quants"`
-		} `json:"local"`
+		RuntimeMin int        `json:"runtimeMin"`
+		Local      []catModel `json:"local"`
+		Uncensored []catModel `json:"uncensored"`
 	}
 	json.Unmarshal(c.Raw(), &cat)
+	return append(cat.Local, cat.Uncensored...), cat.RuntimeMin
+}
+
+// Repos liefert alle Repos aus dem Katalog (für die Entdecken-Liste).
+func (c *CatalogSvc) Repos() map[string]bool {
+	list, _ := c.models()
 	out := map[string]bool{}
-	for _, m := range cat.Local {
+	for _, m := range list {
 		for _, q := range m.Quants {
 			out[q.Repo] = true
 		}
@@ -121,16 +135,8 @@ func (c *CatalogSvc) Repos() map[string]bool {
 
 // MinBuild liefert die llama.cpp-Fassung, die ein Modell mindestens braucht (Feld minBuild im Katalog).
 func (c *CatalogSvc) MinBuild(id string) int {
-	var cat struct {
-		RuntimeMin int `json:"runtimeMin"`
-		Local      []struct {
-			ID       string `json:"id"`
-			MinBuild int    `json:"minBuild"`
-		} `json:"local"`
-	}
-	json.Unmarshal(c.Raw(), &cat)
-	n := cat.RuntimeMin
-	for _, m := range cat.Local {
+	list, n := c.models()
+	for _, m := range list {
 		if m.ID == id && m.MinBuild > n {
 			n = m.MinBuild
 		}
