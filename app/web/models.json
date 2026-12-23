@@ -1,5 +1,5 @@
 {
- "version": "2026-12-22",
+ "version": "2026-12-23",
  "indexName": "Artificial Analysis Intelligence Index v5",
  "indexNote": "Skala von 0 bis ca. 70. Seit Version 5 (Oktober 2026) liegen kleine offene Modelle deutlich niedriger als in älteren Versionen.",
  "tasks": [
@@ -351,7 +351,8 @@
    "index": 2,
    "indexEstimated": true,
    "tags": [
-    "Schnell"
+    "Schnell",
+    "Handy"
    ],
    "summary": "Für schwache Rechner und Laptops ohne viel RAM. Chat ja, Agent nein.",
    "note": "Im Index v5 nicht bewertet, geschätzt.",
@@ -380,7 +381,7 @@
    "kvMBperK": 10,
    "outFactor": 1.3,
    "aaTokens": 150000,
-   "index": 1,
+   "index": 1.4,
    "indexEstimated": true,
    "tags": [
     "Handy",
@@ -446,7 +447,7 @@
    "kvMBperK": 6,
    "outFactor": 1.3,
    "aaTokens": 150000,
-   "index": 1,
+   "index": 0.8,
    "indexEstimated": true,
    "tags": [
     "Handy",
@@ -488,7 +489,7 @@
    "kvMBperK": 8,
    "outFactor": 1.3,
    "aaTokens": 150000,
-   "index": 1,
+   "index": 1.6,
    "indexEstimated": true,
    "tags": [
     "Handy"
@@ -507,13 +508,686 @@
      "approx": true
     }
    ]
+  },
+  {
+   "id": "gemma4-31b",
+   "name": "Gemma 4 31B",
+   "maker": "Google",
+   "released": "2026-04",
+   "license": "Apache 2.0",
+   "arch": "dense",
+   "totalB": 31,
+   "activeB": 31,
+   "kvMBperK": 45,
+   "outFactor": 1.2,
+   "aaTokens": 150000,
+   "index": 6,
+   "indexEstimated": true,
+   "tags": [
+    "Bilder"
+   ],
+   "summary": "Starkes Deutsch, braucht eine Grafikkarte mit 24 GB.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/unsloth/gemma-4-31B-it-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "unsloth/gemma-4-31B-it-GGUF",
+     "bpw": 4.9,
+     "ramGB": 18.8,
+     "diskGB": 18.8,
+     "hint": "für 24 GB",
+     "approx": true
+    },
+    {
+     "tag": "Q3_K_M",
+     "repo": "unsloth/gemma-4-31B-it-GGUF",
+     "bpw": 3.9,
+     "ramGB": 15.0,
+     "diskGB": 15.0,
+     "hint": "für 16 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "gemma4-12b",
+   "name": "Gemma 4 12B",
+   "maker": "Google",
+   "released": "2026-06",
+   "license": "Apache 2.0",
+   "arch": "dense",
+   "totalB": 12,
+   "activeB": 12,
+   "kvMBperK": 30,
+   "outFactor": 1.2,
+   "aaTokens": 150000,
+   "index": 3,
+   "indexEstimated": true,
+   "tags": [
+    "Bilder"
+   ],
+   "summary": "Gutes Deutsch für Laptops und PCs mit 16 GB RAM.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/unsloth/gemma-4-12b-it-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "unsloth/gemma-4-12b-it-GGUF",
+     "bpw": 4.9,
+     "ramGB": 7.3,
+     "diskGB": 7.3,
+     "hint": "für 12 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "gemma4-e4b",
+   "name": "Gemma 4 E4B",
+   "maker": "Google",
+   "released": "2026-04",
+   "license": "Apache 2.0",
+   "arch": "dense",
+   "totalB": 8,
+   "activeB": 4.5,
+   "kvMBperK": 12,
+   "outFactor": 1.2,
+   "aaTokens": 150000,
+   "index": 2.1,
+   "indexEstimated": true,
+   "tags": [
+    "Handy"
+   ],
+   "summary": "Sehr gutes Deutsch, für starke Handys und Laptops.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "unsloth/gemma-4-E4B-it-GGUF",
+     "bpw": 5.0,
+     "ramGB": 5.0,
+     "diskGB": 5.0,
+     "hint": "für 8 GB",
+     "approx": true
+    },
+    {
+     "tag": "Q3_K_M",
+     "repo": "unsloth/gemma-4-E4B-it-GGUF",
+     "bpw": 4.1,
+     "ramGB": 4.1,
+     "diskGB": 4.1,
+     "hint": "für 6 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "spark-x26-4b",
+   "name": "Spark X2.6 4B",
+   "maker": "iFlytek",
+   "released": "2026-10",
+   "license": "Apache 2.0",
+   "arch": "dense",
+   "totalB": 4.1,
+   "activeB": 4.1,
+   "kvMBperK": 20,
+   "outFactor": 1.6,
+   "aaTokens": 150000,
+   "index": 2,
+   "indexEstimated": true,
+   "tags": [
+    "Handy",
+    "Coding"
+   ],
+   "summary": "Klein, aber gut im Programmieren. Vor allem Englisch und Chinesisch.",
+   "note": "Bewertung geschätzt. Der Hersteller nennt bessere Werte, unabhängige Tests fehlen noch.",
+   "source": "https://huggingface.co/XHToken/Spark-X2.6-4B-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "XHToken/Spark-X2.6-4B-GGUF",
+     "bpw": 6.9,
+     "ramGB": 3.5,
+     "diskGB": 3.5,
+     "hint": "für 6 GB"
+    }
+   ],
+   "minBuild": 10828
+  },
+  {
+   "id": "qwen3-4b",
+   "name": "Qwen3 4B",
+   "maker": "Alibaba",
+   "released": "2025-08",
+   "license": "Apache 2.0",
+   "arch": "dense",
+   "totalB": 4,
+   "activeB": 4,
+   "kvMBperK": 18,
+   "outFactor": 1,
+   "aaTokens": 150000,
+   "index": 1.6,
+   "indexEstimated": true,
+   "tags": [
+    "Handy"
+   ],
+   "summary": "Antwortet direkt, ohne lange zu denken. Bewährt auf Handys.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+     "bpw": 4.9,
+     "ramGB": 2.5,
+     "diskGB": 2.5,
+     "hint": "für 4 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "phi4-mini",
+   "name": "Phi-4 mini",
+   "maker": "Microsoft",
+   "released": "2025-02",
+   "license": "MIT",
+   "arch": "dense",
+   "totalB": 3.8,
+   "activeB": 3.8,
+   "kvMBperK": 16,
+   "outFactor": 1,
+   "aaTokens": 150000,
+   "index": 1.5,
+   "indexEstimated": true,
+   "tags": [
+    "Handy"
+   ],
+   "summary": "Stark in Mathe und Logik, Deutsch ordentlich.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/unsloth/Phi-4-mini-instruct-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "unsloth/Phi-4-mini-instruct-GGUF",
+     "bpw": 4.9,
+     "ramGB": 2.5,
+     "diskGB": 2.5,
+     "hint": "für 4 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "gemma3-4b",
+   "name": "Gemma 3 4B",
+   "maker": "Google",
+   "released": "2025-03",
+   "license": "Gemma",
+   "arch": "dense",
+   "totalB": 4,
+   "activeB": 4,
+   "kvMBperK": 16,
+   "outFactor": 1,
+   "aaTokens": 150000,
+   "index": 1.5,
+   "indexEstimated": true,
+   "tags": [
+    "Handy"
+   ],
+   "summary": "Älter, aber schönes Deutsch für Texte und Briefe.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "unsloth/gemma-3-4b-it-GGUF",
+     "bpw": 4.9,
+     "ramGB": 2.5,
+     "diskGB": 2.5,
+     "hint": "für 4 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "ministral3-3b",
+   "name": "Ministral 3 3B",
+   "maker": "Mistral",
+   "released": "2025-12",
+   "license": "Apache 2.0",
+   "arch": "dense",
+   "totalB": 3.4,
+   "activeB": 3.4,
+   "kvMBperK": 16,
+   "outFactor": 1,
+   "aaTokens": 150000,
+   "index": 1.5,
+   "indexEstimated": true,
+   "tags": [
+    "Handy"
+   ],
+   "summary": "Aus Europa, kann gut Deutsch und Französisch.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/unsloth/Ministral-3-3B-Instruct-2512-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "unsloth/Ministral-3-3B-Instruct-2512-GGUF",
+     "bpw": 5.0,
+     "ramGB": 2.1,
+     "diskGB": 2.1,
+     "hint": "für 4 GB"
+    },
+    {
+     "tag": "UD-Q3_K_XL",
+     "repo": "unsloth/Ministral-3-3B-Instruct-2512-GGUF",
+     "bpw": 4.3,
+     "ramGB": 1.9,
+     "diskGB": 1.9,
+     "hint": "für 3 GB"
+    },
+    {
+     "tag": "Q6_K",
+     "repo": "unsloth/Ministral-3-3B-Instruct-2512-GGUF",
+     "bpw": 6.6,
+     "ramGB": 2.8,
+     "diskGB": 2.8,
+     "hint": "bessere Qualität"
+    }
+   ]
+  },
+  {
+   "id": "lfm3-17b",
+   "name": "LFM3 1.7B",
+   "maker": "Liquid AI",
+   "released": "2026-10",
+   "license": "LFM 1.0",
+   "arch": "dense",
+   "totalB": 1.7,
+   "activeB": 1.7,
+   "kvMBperK": 5,
+   "outFactor": 1.2,
+   "aaTokens": 150000,
+   "index": 1.3,
+   "indexEstimated": true,
+   "tags": [
+    "Handy",
+    "Schnell"
+   ],
+   "summary": "Neu und fürs Handy gebaut: sehr schnell und für die Größe schlau.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "LiquidAI/LFM3-1.7B-GGUF",
+     "bpw": 5.1,
+     "ramGB": 1.1,
+     "diskGB": 1.1,
+     "hint": "für 2 GB"
+    },
+    {
+     "tag": "Q8_0",
+     "repo": "LiquidAI/LFM3-1.7B-GGUF",
+     "bpw": 8.5,
+     "ramGB": 1.8,
+     "diskGB": 1.8,
+     "hint": "bessere Qualität"
+    }
+   ],
+   "minBuild": 11960
+  },
+  {
+   "id": "minicpm5-2b",
+   "name": "MiniCPM5 2B",
+   "maker": "OpenBMB",
+   "released": "2026",
+   "license": "siehe Hugging Face",
+   "arch": "dense",
+   "totalB": 2.5,
+   "activeB": 2.5,
+   "kvMBperK": 10,
+   "outFactor": 1.2,
+   "aaTokens": 150000,
+   "index": 1.3,
+   "indexEstimated": true,
+   "tags": [
+    "Handy"
+   ],
+   "summary": "Kleiner Allrounder, am besten auf Englisch und Chinesisch.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/openbmb/MiniCPM5-2B-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "openbmb/MiniCPM5-2B-GGUF",
+     "bpw": 5.0,
+     "ramGB": 1.6,
+     "diskGB": 1.6,
+     "hint": "für 3 GB"
+    },
+    {
+     "tag": "Q8_0",
+     "repo": "openbmb/MiniCPM5-2B-GGUF",
+     "bpw": 8.5,
+     "ramGB": 2.7,
+     "diskGB": 2.7,
+     "hint": "bessere Qualität"
+    }
+   ]
+  },
+  {
+   "id": "coder25-3b",
+   "name": "Qwen2.5 Coder 3B",
+   "maker": "Alibaba",
+   "released": "2024-11",
+   "license": "Qwen Research",
+   "arch": "dense",
+   "totalB": 3.1,
+   "activeB": 3.1,
+   "kvMBperK": 10,
+   "outFactor": 1,
+   "aaTokens": 150000,
+   "index": 1.3,
+   "indexEstimated": true,
+   "tags": [
+    "Handy",
+    "Coding"
+   ],
+   "summary": "Nur fürs Programmieren: kurze Funktionen und Erklärungen.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/bartowski/Qwen2.5-Coder-3B-Instruct-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "bartowski/Qwen2.5-Coder-3B-Instruct-GGUF",
+     "bpw": 4.9,
+     "ramGB": 1.9,
+     "diskGB": 1.9,
+     "hint": "für 3 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "llama32-3b",
+   "name": "Llama 3.2 3B",
+   "maker": "Meta",
+   "released": "2024-09",
+   "license": "Llama 3.2",
+   "arch": "dense",
+   "totalB": 3.2,
+   "activeB": 3.2,
+   "kvMBperK": 16,
+   "outFactor": 1,
+   "aaTokens": 150000,
+   "index": 1.2,
+   "indexEstimated": true,
+   "tags": [
+    "Handy"
+   ],
+   "summary": "Bewährter Klassiker, gut im Zusammenfassen.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "bartowski/Llama-3.2-3B-Instruct-GGUF",
+     "bpw": 4.9,
+     "ramGB": 2.0,
+     "diskGB": 2.0,
+     "hint": "für 4 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "smollm3-3b",
+   "name": "SmolLM3 3B",
+   "maker": "Hugging Face",
+   "released": "2025-07",
+   "license": "Apache 2.0",
+   "arch": "dense",
+   "totalB": 3.1,
+   "activeB": 3.1,
+   "kvMBperK": 12,
+   "outFactor": 1.2,
+   "aaTokens": 150000,
+   "index": 1.2,
+   "indexEstimated": true,
+   "tags": [
+    "Handy"
+   ],
+   "summary": "Komplett offen entwickelt, kann auch Deutsch.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/ggml-org/SmolLM3-3B-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "ggml-org/SmolLM3-3B-GGUF",
+     "bpw": 4.9,
+     "ramGB": 1.9,
+     "diskGB": 1.9,
+     "hint": "für 3 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "qwen3-17b",
+   "name": "Qwen3 1.7B",
+   "maker": "Alibaba",
+   "released": "2025-04",
+   "license": "Apache 2.0",
+   "arch": "dense",
+   "totalB": 1.7,
+   "activeB": 1.7,
+   "kvMBperK": 10,
+   "outFactor": 1.5,
+   "aaTokens": 150000,
+   "index": 1,
+   "indexEstimated": true,
+   "tags": [
+    "Handy"
+   ],
+   "summary": "Klein und für die Größe vielseitig.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "unsloth/Qwen3-1.7B-GGUF",
+     "bpw": 4.9,
+     "ramGB": 1.1,
+     "diskGB": 1.1,
+     "hint": "für 2 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "coder25-15b",
+   "name": "Qwen2.5 Coder 1.5B",
+   "maker": "Alibaba",
+   "released": "2024-09",
+   "license": "Apache 2.0",
+   "arch": "dense",
+   "totalB": 1.5,
+   "activeB": 1.5,
+   "kvMBperK": 7,
+   "outFactor": 1,
+   "aaTokens": 150000,
+   "index": 0.9,
+   "indexEstimated": true,
+   "tags": [
+    "Handy",
+    "Coding"
+   ],
+   "summary": "Programmierhilfe für schwache Handys.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/bartowski/Qwen2.5-Coder-1.5B-Instruct-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "bartowski/Qwen2.5-Coder-1.5B-Instruct-GGUF",
+     "bpw": 5.2,
+     "ramGB": 1.0,
+     "diskGB": 1.0,
+     "hint": "für 2 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "gemma3-1b",
+   "name": "Gemma 3 1B",
+   "maker": "Google",
+   "released": "2025-03",
+   "license": "Gemma",
+   "arch": "dense",
+   "totalB": 1,
+   "activeB": 1,
+   "kvMBperK": 4,
+   "outFactor": 1,
+   "aaTokens": 150000,
+   "index": 0.7,
+   "indexEstimated": true,
+   "tags": [
+    "Handy",
+    "Winzig"
+   ],
+   "summary": "Sehr klein, trotzdem brauchbares Deutsch.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "ggml-org/gemma-3-1b-it-GGUF",
+     "bpw": 6.4,
+     "ramGB": 0.8,
+     "diskGB": 0.8,
+     "hint": "für 2 GB",
+     "approx": true
+    },
+    {
+     "tag": "Q8_0",
+     "repo": "ggml-org/gemma-3-1b-it-GGUF",
+     "bpw": 8.5,
+     "ramGB": 1.1,
+     "diskGB": 1.1,
+     "hint": "bessere Qualität",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "llama32-1b",
+   "name": "Llama 3.2 1B",
+   "maker": "Meta",
+   "released": "2024-09",
+   "license": "Llama 3.2",
+   "arch": "dense",
+   "totalB": 1.2,
+   "activeB": 1.2,
+   "kvMBperK": 8,
+   "outFactor": 1,
+   "aaTokens": 150000,
+   "index": 0.7,
+   "indexEstimated": true,
+   "tags": [
+    "Handy",
+    "Winzig"
+   ],
+   "summary": "Für ältere Handys: kurze Antworten und Umformulieren.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "bartowski/Llama-3.2-1B-Instruct-GGUF",
+     "bpw": 5.2,
+     "ramGB": 0.8,
+     "diskGB": 0.8,
+     "hint": "für 2 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "qwen3-06b",
+   "name": "Qwen3 0.6B",
+   "maker": "Alibaba",
+   "released": "2025-04",
+   "license": "Apache 2.0",
+   "arch": "dense",
+   "totalB": 0.6,
+   "activeB": 0.6,
+   "kvMBperK": 6,
+   "outFactor": 1.5,
+   "aaTokens": 150000,
+   "index": 0.5,
+   "indexEstimated": true,
+   "tags": [
+    "Handy",
+    "Winzig"
+   ],
+   "summary": "Winzig und flott, eher zum Ausprobieren.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "unsloth/Qwen3-0.6B-GGUF",
+     "bpw": 5.3,
+     "ramGB": 0.4,
+     "diskGB": 0.4,
+     "hint": "für 1 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "gemma3-270m",
+   "name": "Gemma 3 270M",
+   "maker": "Google",
+   "released": "2025-08",
+   "license": "Gemma",
+   "arch": "dense",
+   "totalB": 0.27,
+   "activeB": 0.27,
+   "kvMBperK": 1,
+   "outFactor": 1,
+   "aaTokens": 150000,
+   "index": 0.2,
+   "indexEstimated": true,
+   "tags": [
+    "Handy",
+    "Winzig"
+   ],
+   "summary": "Das kleinste überhaupt, läuft auf jedem Handy. Nur für ganz einfache Sachen.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/unsloth/gemma-3-270m-it-GGUF",
+   "quants": [
+    {
+     "tag": "Q8_0",
+     "repo": "unsloth/gemma-3-270m-it-GGUF",
+     "bpw": 8.5,
+     "ramGB": 0.3,
+     "diskGB": 0.3,
+     "hint": "für 1 GB",
+     "approx": true
+    }
+   ]
   }
  ],
  "uncensored": [
   {
    "id": "unc-qwen4-35b",
-   "name": "Qwen4 35B-A3B ohne Filter",
-   "maker": "Alibaba, Filter entfernt von lavendercomputing",
+   "name": "Qwen4 35B-A3B unzensiert",
+   "maker": "Alibaba, angepasst von lavendercomputing",
    "released": "2026-12-04",
    "license": "Apache 2.0",
    "arch": "moe",
@@ -525,11 +1199,10 @@
    "index": 25,
    "indexEstimated": true,
    "tags": [
-    "Ohne Filter",
     "Coding",
     "Bilder"
    ],
-   "summary": "Das schlauste Modell ohne Filter. Laut Anbieter lehnt es noch 1 von 100 heiklen Fragen ab, das Original 98.",
+   "summary": "Das schlauste unzensierte Modell. Laut Anbieter lehnt es noch 1 von 100 heiklen Fragen ab, das Original 98.",
    "note": "Vom Original abgeleitet und nicht selbst gemessen. Intelligenz wie beim Original angenommen, in der Praxis eher etwas darunter.",
    "source": "https://huggingface.co/lavendercomputing/Qwen4-35B-A3B-abliterated-GGUF",
    "quants": [
@@ -570,8 +1243,8 @@
   },
   {
    "id": "unc-qwen38-27b",
-   "name": "Qwen3.8 27B ohne Filter",
-   "maker": "Alibaba, Filter entfernt von mrfakename",
+   "name": "Qwen3.8 27B unzensiert",
+   "maker": "Alibaba, angepasst von mrfakename",
    "released": "2026",
    "license": "Apache 2.0",
    "arch": "dense",
@@ -583,7 +1256,6 @@
    "index": 20,
    "indexEstimated": true,
    "tags": [
-    "Ohne Filter",
     "Coding"
    ],
    "summary": "Gründlich, denkt lange, braucht eine starke Grafikkarte. Laut Anbieter lehnt es praktisch nichts mehr ab.",
@@ -618,8 +1290,8 @@
   },
   {
    "id": "unc-gemma4-26b",
-   "name": "Gemma 4 26B-A4B ohne Filter",
-   "maker": "Google, Filter entfernt von TrevorJS",
+   "name": "Gemma 4 26B-A4B unzensiert",
+   "maker": "Google, angepasst von TrevorJS",
    "released": "2026-04",
    "license": "Apache 2.0",
    "arch": "moe",
@@ -631,7 +1303,6 @@
    "index": 4,
    "indexEstimated": true,
    "tags": [
-    "Ohne Filter",
     "Schnell",
     "Bilder"
    ],
@@ -651,8 +1322,8 @@
   },
   {
    "id": "unc-qwen35-9b",
-   "name": "Qwen3.5 9B ohne Filter",
-   "maker": "Alibaba, Filter entfernt von huihui-ai",
+   "name": "Qwen3.5 9B unzensiert",
+   "maker": "Alibaba, angepasst von huihui-ai",
    "released": "2026-03",
    "license": "Apache 2.0",
    "arch": "dense",
@@ -664,7 +1335,6 @@
    "index": 4,
    "indexEstimated": true,
    "tags": [
-    "Ohne Filter",
     "Schnell",
     "Bilder"
    ],
@@ -684,8 +1354,8 @@
   },
   {
    "id": "unc-gemma4-e4b",
-   "name": "Gemma 4 E4B ohne Filter",
-   "maker": "Google, Filter entfernt von TrevorJS",
+   "name": "Gemma 4 E4B unzensiert",
+   "maker": "Google, angepasst von TrevorJS",
    "released": "2026-04",
    "license": "Apache 2.0",
    "arch": "dense",
@@ -694,10 +1364,9 @@
    "kvMBperK": 12,
    "outFactor": 1.3,
    "aaTokens": 150000,
-   "index": 2,
+   "index": 2.1,
    "indexEstimated": true,
    "tags": [
-    "Ohne Filter",
     "Handy"
    ],
    "summary": "Gutes Deutsch, für Laptops und Handys mit 16 GB RAM. Laut Anbieter lehnt es unter 1 Prozent der Testfragen ab.",
@@ -716,8 +1385,8 @@
   },
   {
    "id": "unc-qwen35-4b",
-   "name": "Qwen3.5 4B ohne Filter",
-   "maker": "Alibaba, Filter entfernt von huihui-ai",
+   "name": "Qwen3.5 4B unzensiert",
+   "maker": "Alibaba, angepasst von huihui-ai",
    "released": "2026-03",
    "license": "Apache 2.0",
    "arch": "dense",
@@ -729,11 +1398,10 @@
    "index": 2,
    "indexEstimated": true,
    "tags": [
-    "Ohne Filter",
     "Schnell",
     "Handy"
    ],
-   "summary": "Die beste Wahl ohne Filter für die meisten Handys.",
+   "summary": "Die beste unzensierte Wahl für die meisten Handys.",
    "note": "Vom Original abgeleitet und nicht selbst gemessen. Intelligenz wie beim Original angenommen, in der Praxis eher etwas darunter.",
    "source": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF",
    "quants": [
@@ -749,8 +1417,8 @@
   },
   {
    "id": "unc-gemma4-e2b",
-   "name": "Gemma 4 E2B ohne Filter",
-   "maker": "Google, Filter entfernt von TrevorJS",
+   "name": "Gemma 4 E2B unzensiert",
+   "maker": "Google, angepasst von TrevorJS",
    "released": "2026-04",
    "license": "Apache 2.0",
    "arch": "dense",
@@ -759,10 +1427,9 @@
    "kvMBperK": 8,
    "outFactor": 1.3,
    "aaTokens": 150000,
-   "index": 1,
+   "index": 1.6,
    "indexEstimated": true,
    "tags": [
-    "Ohne Filter",
     "Handy"
    ],
    "summary": "Fürs Handy, mit gutem Deutsch.",
@@ -781,8 +1448,8 @@
   },
   {
    "id": "unc-qwen35-2b",
-   "name": "Qwen3.5 2B ohne Filter",
-   "maker": "Alibaba, Filter entfernt von huihui-ai",
+   "name": "Qwen3.5 2B unzensiert",
+   "maker": "Alibaba, angepasst von huihui-ai",
    "released": "2026-03",
    "license": "Apache 2.0",
    "arch": "dense",
@@ -791,10 +1458,9 @@
    "kvMBperK": 10,
    "outFactor": 1.3,
    "aaTokens": 150000,
-   "index": 1,
+   "index": 1.4,
    "indexEstimated": true,
    "tags": [
-    "Ohne Filter",
     "Handy",
     "Schnell"
    ],
@@ -814,8 +1480,8 @@
   },
   {
    "id": "unc-qwen35-08b",
-   "name": "Qwen3.5 0.8B ohne Filter",
-   "maker": "Alibaba, Filter entfernt von huihui-ai",
+   "name": "Qwen3.5 0.8B unzensiert",
+   "maker": "Alibaba, angepasst von huihui-ai",
    "released": "2026-03",
    "license": "Apache 2.0",
    "arch": "dense",
@@ -824,10 +1490,9 @@
    "kvMBperK": 6,
    "outFactor": 1.3,
    "aaTokens": 150000,
-   "index": 1,
+   "index": 0.8,
    "indexEstimated": true,
    "tags": [
-    "Ohne Filter",
     "Handy",
     "Winzig"
    ],
@@ -842,6 +1507,615 @@
      "ramGB": 0.6,
      "diskGB": 0.6,
      "hint": "für 1 GB"
+    }
+   ]
+  },
+  {
+   "id": "unc-inkling2-mini",
+   "name": "Inkling 2 Mini unzensiert",
+   "maker": "Thinking Machines, angepasst von AtomicChat",
+   "released": "2026-11",
+   "license": "Apache 2.0",
+   "arch": "dense",
+   "totalB": 26.4,
+   "activeB": 26.4,
+   "kvMBperK": 25,
+   "outFactor": 1.2,
+   "aaTokens": 150000,
+   "index": 20,
+   "indexEstimated": true,
+   "tags": [
+    "Coding"
+   ],
+   "summary": "Sehr schlau, für PCs mit starker Grafikkarte oder viel RAM.",
+   "note": "Vom Original abgeleitet und nicht selbst gemessen. In der Praxis meist etwas schwächer als das Original.",
+   "source": "https://huggingface.co/AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
+   "quants": [
+    {
+     "tag": "IQ4_XS",
+     "repo": "AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
+     "bpw": 4.6,
+     "ramGB": 15.5,
+     "diskGB": 15.5,
+     "hint": "für 20 GB",
+     "approx": true
+    }
+   ],
+   "minBuild": 12600
+  },
+  {
+   "id": "unc-lfm25-24b",
+   "name": "LFM2.5 24B-A2B unzensiert",
+   "maker": "Liquid AI, angepasst von AtomicChat",
+   "released": "2026-10",
+   "license": "LFM 1.0",
+   "arch": "moe",
+   "totalB": 24,
+   "activeB": 2.3,
+   "kvMBperK": 15,
+   "outFactor": 1.2,
+   "aaTokens": 150000,
+   "index": 3,
+   "indexEstimated": true,
+   "tags": [
+    "Schnell"
+   ],
+   "summary": "Groß, aber schnell: gut für Laptops mit 32 GB RAM.",
+   "note": "Vom Original abgeleitet und nicht selbst gemessen. In der Praxis meist etwas schwächer als das Original.",
+   "source": "https://huggingface.co/AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
+     "bpw": 4.9,
+     "ramGB": 14.6,
+     "diskGB": 14.6,
+     "hint": "für 20 GB",
+     "approx": true
+    },
+    {
+     "tag": "IQ3_M",
+     "repo": "AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
+     "bpw": 3.6,
+     "ramGB": 10.8,
+     "diskGB": 10.8,
+     "hint": "für 16 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "unc-gpt-oss-20b",
+   "name": "gpt-oss 20B unzensiert",
+   "maker": "OpenAI, angepasst von HauhauCS",
+   "released": "2025-08",
+   "license": "siehe Hugging Face",
+   "arch": "moe",
+   "totalB": 21,
+   "activeB": 3.6,
+   "kvMBperK": 25,
+   "outFactor": 1.2,
+   "aaTokens": 150000,
+   "index": 2,
+   "indexEstimated": true,
+   "tags": [
+    "Schnell"
+   ],
+   "summary": "Flott auf Laptops, eher auf Englisch.",
+   "note": "Vom Original abgeleitet und nicht selbst gemessen. In der Praxis meist etwas schwächer als das Original.",
+   "source": "https://huggingface.co/HauhauCS/GPT-OSS-20B-Uncensored-HauhauCS-Balanced",
+   "quants": [
+    {
+     "tag": "",
+     "repo": "HauhauCS/GPT-OSS-20B-Uncensored-HauhauCS-Balanced",
+     "bpw": 4.6,
+     "ramGB": 12.1,
+     "diskGB": 12.1,
+     "hint": "für 16 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "unc-gemma4-12b",
+   "name": "Gemma 4 12B unzensiert",
+   "maker": "Google, angepasst von HauhauCS",
+   "released": "2026-06",
+   "license": "Gemma",
+   "arch": "dense",
+   "totalB": 12,
+   "activeB": 12,
+   "kvMBperK": 30,
+   "outFactor": 1.2,
+   "aaTokens": 150000,
+   "index": 3,
+   "indexEstimated": true,
+   "tags": [
+    "Bilder"
+   ],
+   "summary": "Gutes Deutsch für Laptops und PCs mit 16 GB RAM.",
+   "note": "Vom Original abgeleitet und nicht selbst gemessen. In der Praxis meist etwas schwächer als das Original.",
+   "source": "https://huggingface.co/HauhauCS/Gemma4-12B-QAT-Uncensored-HauhauCS-Balanced",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "HauhauCS/Gemma4-12B-QAT-Uncensored-HauhauCS-Balanced",
+     "bpw": 4.9,
+     "ramGB": 7.3,
+     "diskGB": 7.3,
+     "hint": "für 12 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "unc-dsv4-qwen-9b",
+   "name": "DeepSeek-Qwen 9B unzensiert",
+   "maker": "Alibaba, mit DeepSeek V4 Pro nachtrainiert, angepasst von mradermacher",
+   "released": "2026-11",
+   "license": "siehe Hugging Face",
+   "arch": "dense",
+   "totalB": 9.7,
+   "activeB": 9.7,
+   "kvMBperK": 30,
+   "outFactor": 2,
+   "aaTokens": 150000,
+   "index": 4,
+   "indexEstimated": true,
+   "tags": [
+    "Denken"
+   ],
+   "summary": "Qwen3.5 9B, das von DeepSeek V4 Pro gelernt hat. Denkt länger nach.",
+   "note": "Vom Original abgeleitet und nicht selbst gemessen. In der Praxis meist etwas schwächer als das Original.",
+   "source": "https://huggingface.co/mradermacher/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "mradermacher/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-GGUF",
+     "bpw": 4.9,
+     "ramGB": 5.7,
+     "diskGB": 5.7,
+     "hint": "für 8 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "unc-qwen3-8b",
+   "name": "Qwen3 8B unzensiert",
+   "maker": "Alibaba, angepasst von huihui-ai",
+   "released": "2025-06",
+   "license": "Apache 2.0",
+   "arch": "dense",
+   "totalB": 8.2,
+   "activeB": 8.2,
+   "kvMBperK": 20,
+   "outFactor": 1.5,
+   "aaTokens": 150000,
+   "index": 2.5,
+   "indexEstimated": true,
+   "tags": [],
+   "summary": "Bewährt für Laptops, kann nachdenken.",
+   "note": "Vom Original abgeleitet und nicht selbst gemessen. In der Praxis meist etwas schwächer als das Original.",
+   "source": "https://huggingface.co/mradermacher/Huihui-Qwen3-8B-abliterated-v2-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "mradermacher/Huihui-Qwen3-8B-abliterated-v2-GGUF",
+     "bpw": 4.9,
+     "ramGB": 5.0,
+     "diskGB": 5.0,
+     "hint": "für 8 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "unc-dsv4-qwen-4b",
+   "name": "DeepSeek-Qwen 4B unzensiert",
+   "maker": "Alibaba, mit DeepSeek V4 Pro nachtrainiert, angepasst von mradermacher",
+   "released": "2026-11",
+   "license": "siehe Hugging Face",
+   "arch": "dense",
+   "totalB": 4,
+   "activeB": 4,
+   "kvMBperK": 20,
+   "outFactor": 2,
+   "aaTokens": 150000,
+   "index": 1.9,
+   "indexEstimated": true,
+   "tags": [
+    "Handy",
+    "Denken"
+   ],
+   "summary": "Qwen3.5 4B, das von DeepSeek V4 Pro gelernt hat. Denkt länger nach.",
+   "note": "Vom Original abgeleitet und nicht selbst gemessen. In der Praxis meist etwas schwächer als das Original.",
+   "source": "https://huggingface.co/mradermacher/DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "mradermacher/DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic-GGUF",
+     "bpw": 5.0,
+     "ramGB": 2.8,
+     "diskGB": 2.8,
+     "hint": "für 4 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "unc-nemotron3-4b",
+   "name": "Nemotron 3 Nano 4B unzensiert",
+   "maker": "NVIDIA, angepasst von HauhauCS",
+   "released": "2026",
+   "license": "siehe Hugging Face",
+   "arch": "dense",
+   "totalB": 4,
+   "activeB": 4,
+   "kvMBperK": 8,
+   "outFactor": 1.2,
+   "aaTokens": 150000,
+   "index": 1.6,
+   "indexEstimated": true,
+   "tags": [
+    "Handy"
+   ],
+   "summary": "Sparsam im Speicher, gut im Befolgen von Anweisungen.",
+   "note": "Vom Original abgeleitet und nicht selbst gemessen. In der Praxis meist etwas schwächer als das Original.",
+   "source": "https://huggingface.co/HauhauCS/Nemotron3-Nano-4B-Uncensored-HauhauCS-Aggressive",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "HauhauCS/Nemotron3-Nano-4B-Uncensored-HauhauCS-Aggressive",
+     "bpw": 5.0,
+     "ramGB": 2.8,
+     "diskGB": 2.8,
+     "hint": "für 4 GB",
+     "approx": true
+    },
+    {
+     "tag": "IQ3_M",
+     "repo": "HauhauCS/Nemotron3-Nano-4B-Uncensored-HauhauCS-Aggressive",
+     "bpw": 3.8,
+     "ramGB": 2.1,
+     "diskGB": 2.1,
+     "hint": "für 3 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "unc-qwen3-4b",
+   "name": "Qwen3 4B unzensiert",
+   "maker": "Alibaba, angepasst von HauhauCS",
+   "released": "2025-08",
+   "license": "Apache 2.0",
+   "arch": "dense",
+   "totalB": 4,
+   "activeB": 4,
+   "kvMBperK": 18,
+   "outFactor": 1,
+   "aaTokens": 150000,
+   "index": 1.6,
+   "indexEstimated": true,
+   "tags": [
+    "Handy"
+   ],
+   "summary": "Antwortet direkt, ohne lange zu denken.",
+   "note": "Vom Original abgeleitet und nicht selbst gemessen. In der Praxis meist etwas schwächer als das Original.",
+   "source": "https://huggingface.co/HauhauCS/Qwen3-4B-2507-Instruct-Uncensored-HauhauCS-Aggressive",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "HauhauCS/Qwen3-4B-2507-Instruct-Uncensored-HauhauCS-Aggressive",
+     "bpw": 4.9,
+     "ramGB": 2.5,
+     "diskGB": 2.5,
+     "hint": "für 4 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "unc-gemma3-4b",
+   "name": "Gemma 3 4B unzensiert",
+   "maker": "Google, angepasst von mlabonne",
+   "released": "2025-03",
+   "license": "Gemma",
+   "arch": "dense",
+   "totalB": 4,
+   "activeB": 4,
+   "kvMBperK": 16,
+   "outFactor": 1,
+   "aaTokens": 150000,
+   "index": 1.5,
+   "indexEstimated": true,
+   "tags": [
+    "Handy"
+   ],
+   "summary": "Schönes Deutsch für Texte und Geschichten.",
+   "note": "Vom Original abgeleitet und nicht selbst gemessen. In der Praxis meist etwas schwächer als das Original.",
+   "source": "https://huggingface.co/bartowski/mlabonne_gemma-3-4b-it-abliterated-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "bartowski/mlabonne_gemma-3-4b-it-abliterated-GGUF",
+     "bpw": 4.9,
+     "ramGB": 2.5,
+     "diskGB": 2.5,
+     "hint": "für 4 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "unc-llama32-3b",
+   "name": "Llama 3.2 3B unzensiert",
+   "maker": "Meta, angepasst von bartowski",
+   "released": "2024-09",
+   "license": "Llama 3.2",
+   "arch": "dense",
+   "totalB": 3.2,
+   "activeB": 3.2,
+   "kvMBperK": 16,
+   "outFactor": 1,
+   "aaTokens": 150000,
+   "index": 1.2,
+   "indexEstimated": true,
+   "tags": [
+    "Handy"
+   ],
+   "summary": "Bewährter Klassiker für mittlere Handys.",
+   "note": "Vom Original abgeleitet und nicht selbst gemessen. In der Praxis meist etwas schwächer als das Original.",
+   "source": "https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-uncensored-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "bartowski/Llama-3.2-3B-Instruct-uncensored-GGUF",
+     "bpw": 4.9,
+     "ramGB": 2.0,
+     "diskGB": 2.0,
+     "hint": "für 4 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "unc-dolphin3-3b",
+   "name": "Dolphin 3.0 3B unzensiert",
+   "maker": "Meta, angepasst von Dolphin",
+   "released": "2025-01",
+   "license": "Llama 3.2",
+   "arch": "dense",
+   "totalB": 3.2,
+   "activeB": 3.2,
+   "kvMBperK": 16,
+   "outFactor": 1,
+   "aaTokens": 150000,
+   "index": 1.2,
+   "indexEstimated": true,
+   "tags": [
+    "Handy"
+   ],
+   "summary": "Bekannte Reihe, von Anfang an ohne Vorgaben trainiert.",
+   "note": "Vom Original abgeleitet und nicht selbst gemessen. In der Praxis meist etwas schwächer als das Original.",
+   "source": "https://huggingface.co/bartowski/Dolphin3.0-Llama3.2-3B-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "bartowski/Dolphin3.0-Llama3.2-3B-GGUF",
+     "bpw": 4.9,
+     "ramGB": 2.0,
+     "diskGB": 2.0,
+     "hint": "für 4 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "unc-coder25-3b",
+   "name": "Qwen2.5 Coder 3B unzensiert",
+   "maker": "Alibaba, angepasst von huihui-ai",
+   "released": "2024-11",
+   "license": "Qwen Research",
+   "arch": "dense",
+   "totalB": 3.1,
+   "activeB": 3.1,
+   "kvMBperK": 10,
+   "outFactor": 1,
+   "aaTokens": 150000,
+   "index": 1.3,
+   "indexEstimated": true,
+   "tags": [
+    "Handy",
+    "Coding"
+   ],
+   "summary": "Nur fürs Programmieren.",
+   "note": "Vom Original abgeleitet und nicht selbst gemessen. In der Praxis meist etwas schwächer als das Original.",
+   "source": "https://huggingface.co/bartowski/Qwen2.5-Coder-3B-Instruct-abliterated-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "bartowski/Qwen2.5-Coder-3B-Instruct-abliterated-GGUF",
+     "bpw": 4.9,
+     "ramGB": 1.9,
+     "diskGB": 1.9,
+     "hint": "für 3 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "unc-gemma2-2b",
+   "name": "Gemma 2 2B unzensiert",
+   "maker": "Google, angepasst von IlyaGusev",
+   "released": "2024-07",
+   "license": "Gemma",
+   "arch": "dense",
+   "totalB": 2.6,
+   "activeB": 2.6,
+   "kvMBperK": 14,
+   "outFactor": 1,
+   "aaTokens": 150000,
+   "index": 1,
+   "indexEstimated": true,
+   "tags": [
+    "Handy"
+   ],
+   "summary": "Älter, aber ordentliches Deutsch.",
+   "note": "Vom Original abgeleitet und nicht selbst gemessen. In der Praxis meist etwas schwächer als das Original.",
+   "source": "https://huggingface.co/bartowski/gemma-2-2b-it-abliterated-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "bartowski/gemma-2-2b-it-abliterated-GGUF",
+     "bpw": 5.2,
+     "ramGB": 1.7,
+     "diskGB": 1.7,
+     "hint": "für 3 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "unc-lfm3-17b",
+   "name": "LFM3 1.7B unzensiert",
+   "maker": "Liquid AI, angepasst von AtomicChat",
+   "released": "2026-10",
+   "license": "LFM 1.0",
+   "arch": "dense",
+   "totalB": 1.7,
+   "activeB": 1.7,
+   "kvMBperK": 5,
+   "outFactor": 1.2,
+   "aaTokens": 150000,
+   "index": 1.3,
+   "indexEstimated": true,
+   "tags": [
+    "Handy",
+    "Schnell"
+   ],
+   "summary": "Neu und fürs Handy gebaut: sehr schnell und für die Größe schlau.",
+   "note": "Vom Original abgeleitet und nicht selbst gemessen. In der Praxis meist etwas schwächer als das Original.",
+   "source": "https://huggingface.co/AtomicChat/LFM3-1.7B-Uncensored-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "AtomicChat/LFM3-1.7B-Uncensored-GGUF",
+     "bpw": 5.1,
+     "ramGB": 1.1,
+     "diskGB": 1.1,
+     "hint": "für 2 GB",
+     "approx": true
+    },
+    {
+     "tag": "Q6_K",
+     "repo": "AtomicChat/LFM3-1.7B-Uncensored-GGUF",
+     "bpw": 6.6,
+     "ramGB": 1.4,
+     "diskGB": 1.4,
+     "hint": "bessere Qualität",
+     "approx": true
+    }
+   ],
+   "minBuild": 11960
+  },
+  {
+   "id": "unc-coder25-15b",
+   "name": "Qwen2.5 Coder 1.5B unzensiert",
+   "maker": "Alibaba, angepasst von huihui-ai",
+   "released": "2024-11",
+   "license": "Apache 2.0",
+   "arch": "dense",
+   "totalB": 1.5,
+   "activeB": 1.5,
+   "kvMBperK": 7,
+   "outFactor": 1,
+   "aaTokens": 150000,
+   "index": 0.9,
+   "indexEstimated": true,
+   "tags": [
+    "Handy",
+    "Coding"
+   ],
+   "summary": "Programmierhilfe für schwache Handys.",
+   "note": "Vom Original abgeleitet und nicht selbst gemessen. In der Praxis meist etwas schwächer als das Original.",
+   "source": "https://huggingface.co/bartowski/Qwen2.5-Coder-1.5B-Instruct-abliterated-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "bartowski/Qwen2.5-Coder-1.5B-Instruct-abliterated-GGUF",
+     "bpw": 5.2,
+     "ramGB": 1.0,
+     "diskGB": 1.0,
+     "hint": "für 2 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "unc-dolphin3-1b",
+   "name": "Dolphin 3.0 1B unzensiert",
+   "maker": "Meta, angepasst von Dolphin",
+   "released": "2025-01",
+   "license": "Llama 3.2",
+   "arch": "dense",
+   "totalB": 1.2,
+   "activeB": 1.2,
+   "kvMBperK": 8,
+   "outFactor": 1,
+   "aaTokens": 150000,
+   "index": 0.7,
+   "indexEstimated": true,
+   "tags": [
+    "Handy",
+    "Winzig"
+   ],
+   "summary": "Für ältere Handys, kurze Antworten.",
+   "note": "Vom Original abgeleitet und nicht selbst gemessen. In der Praxis meist etwas schwächer als das Original.",
+   "source": "https://huggingface.co/bartowski/Dolphin3.0-Llama3.2-1B-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "bartowski/Dolphin3.0-Llama3.2-1B-GGUF",
+     "bpw": 5.2,
+     "ramGB": 0.8,
+     "diskGB": 0.8,
+     "hint": "für 2 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "unc-qwen3-06b",
+   "name": "Qwen3 0.6B unzensiert",
+   "maker": "Alibaba, angepasst von huihui-ai",
+   "released": "2025-06",
+   "license": "Apache 2.0",
+   "arch": "dense",
+   "totalB": 0.6,
+   "activeB": 0.6,
+   "kvMBperK": 6,
+   "outFactor": 1.5,
+   "aaTokens": 150000,
+   "index": 0.5,
+   "indexEstimated": true,
+   "tags": [
+    "Handy",
+    "Winzig"
+   ],
+   "summary": "Das kleinste unzensierte Modell, läuft auf jedem Handy.",
+   "note": "Vom Original abgeleitet und nicht selbst gemessen. In der Praxis meist etwas schwächer als das Original.",
+   "source": "https://huggingface.co/mradermacher/Huihui-Qwen3-0.6B-abliterated-v2-GGUF",
+   "quants": [
+    {
+     "tag": "Q4_K_M",
+     "repo": "mradermacher/Huihui-Qwen3-0.6B-abliterated-v2-GGUF",
+     "bpw": 5.3,
+     "ramGB": 0.4,
+     "diskGB": 0.4,
+     "hint": "für 1 GB",
+     "approx": true
     }
    ]
   }

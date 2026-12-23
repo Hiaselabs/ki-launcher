@@ -13,12 +13,13 @@ Findet das beste lokale KI-Modell für die Hardware, die du gerade hast, lädt e
 ## Was sie macht
 
 - **Misst bei jedem Start** Prozessor, RAM (gesamt und gerade frei), Grafikkarte und Grafikspeicher. Ist heute weniger RAM frei, empfiehlt sie heute ein anderes Modell.
-- **Empfiehlt drei Modelle**: am schlauesten, ausgewogen, am schnellsten. Für jedes: geschätzte Tokens pro Sekunde, Intelligenz (Artificial Analysis Index v5), Zeit für typische Aufgaben und Downloadgröße.
+- **Umschalter „Normal“, „Unzensiert“, „Alle“**: Empfehlung, Liste und Suche zeigen nur die gewählte Sorte. Rund 60 geprüfte Modelle ab 0,3 GB, dazu die Suche auf Hugging Face.
+- **Empfiehlt das beste Modell** für das Gerät. Für jedes: geschätzte Tokens pro Sekunde, Intelligenz (Artificial Analysis Index v5), Zeit für typische Aufgaben und Downloadgröße.
 - **Ein Klick lädt und startet**: llama.cpp wird automatisch geholt (Vulkan- bzw. Metal-Fassung, herstellerunabhängig), das Modell kommt von Hugging Face. Fortschritt, Restzeit und Fehler auf Deutsch.
 - **Misst nach dem Start das echte Tempo** und rechnet alle Schätzungen danach mit deinen Werten.
 - **Merkt sich alles** und zeigt beim nächsten Start, was sich geändert hat: mehr oder weniger freier RAM, neue Modelle im Katalog.
 - **Vergleich mit Cloud-Modellen** (Claude Opus 5.5, Fable 5.2, GPT-6.2, Gemini 4 und andere): Intelligenz gegen Wartezeit für eine Frage, einen Bugfix, ein Feature.
-- **Ein Klick für alles**: Der große Knopf im Cockpit lädt das empfohlene Modell, startet es und öffnet den Agent. Ab dann startet das beste schon geladene Modell bei jedem Programmstart von selbst. Wird ein besseres Modell empfohlen, als geladen ist, schlägt die KI-Zentrale es vor.
+- **Ein Klick für alles**: Der große Knopf auf der Startseite lädt das empfohlene Modell, startet es und öffnet den Agent. Ab dann startet das beste schon geladene Modell bei jedem Programmstart von selbst. Wird ein besseres Modell empfohlen, als geladen ist, schlägt die KI-Zentrale es vor.
 - **Eingebauter Coding-Agent**: liest das Projekt, ändert Dateien (mit Diff-Ansicht und Rückgängig) und führt Tests aus. Er arbeitet nur im gewählten Ordner, jeder Befehl braucht deine Freigabe, außer du schaltest das ab. OpenCode, Aider und Continue lassen sich weiterhin anbinden, OpenCode wird auf Wunsch ohne Node.js installiert.
 - **Chat** im Browser, auf Wunsch mit Nachschlagen in der Offline-Wikipedia.
 - **Offline-Wikipedia** (über Kiwix): Deutsch oder Englisch, mit Bildern, ohne Bilder oder nur Einleitungen. Die App zeigt freien und benötigten Speicher, lädt mit Pause und Fortsetzen und stellt die Wikipedia unter `/wiki/` bereit, auch fürs Handy im WLAN.

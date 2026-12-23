@@ -205,7 +205,7 @@ func (a *App) handler(remote bool) http.Handler {
 	m.HandleFunc("/api/agent/install", a.apiAgentInstall)
 	m.HandleFunc("/api/agent/launch", a.apiAgentLaunch)
 	m.HandleFunc("/api/discover", func(w http.ResponseWriter, r *http.Request) {
-		list, err := a.disc.Get(a.cat)
+		list, err := a.disc.Get(a.cat, r.URL.Query().Get("q"), discKind(r.URL.Query().Get("kind")))
 		if err != nil {
 			writeJSON(w, 200, map[string]any{"models": []any{}, "error": err.Error()})
 			return

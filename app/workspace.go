@@ -634,7 +634,7 @@ func (a *App) wsRootOK(root string) bool {
 	return false
 }
 
-var errNoAgentHere = "Auf dem Handy arbeitet der Coding-Agent nicht. Verbinde dich im Cockpit mit deinem PC, dann läuft er dort."
+var errNoAgentHere = "Auf dem Handy arbeitet der Coding-Agent nicht. Verbinde dich unter „Mehr“ mit deinem PC, dann läuft er dort."
 
 func (a *App) apiWsOpen(w http.ResponseWriter, r *http.Request) {
 	if platformName() == "android" {

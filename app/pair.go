@@ -179,7 +179,7 @@ func (a *App) apiPair(w http.ResponseWriter, r *http.Request) {
 			plim.fails = nil
 		}
 		plim.mu.Unlock()
-		writeJSON(w, 403, map[string]any{"error": "Falscher oder abgelaufener Code. Der aktuelle Code steht am PC unter „Hardware und Einstellungen“."})
+		writeJSON(w, 403, map[string]any{"error": "Falscher oder abgelaufener Code. Der aktuelle Code steht am PC unter „Mehr“, „Handy und PC verbinden“."})
 		return
 	}
 	tok := newToken()
