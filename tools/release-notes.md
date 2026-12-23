@@ -12,16 +12,16 @@ Die KI-Zentrale findet das beste lokale KI-Modell für deine Hardware, lädt es 
 | Android-Handy | `KI-Zentrale.apk` |
 | Nur ansehen, ohne Installation | `KI-Zentrale-Browser.html` |
 
-**Modelle ohne Filter.** Unter „Modelle“ lassen sich neun Modelle einblenden, bei denen das Ablehnen entfernt wurde, von 0,6 GB fürs Handy bis 36 GB für den PC. Ab Werk sind sie ausgeblendet.
+**Neu: einfacher und viel mehr Modelle.** Statt sieben Bereichen gibt es vier: Modelle, Chat, Agent und Mehr. Ganz oben schaltest du zwischen „Normal“, „Unzensiert“ und „Alle“ um; Empfehlung, Liste und Suche zeigen dann nur diese Sorte. 58 geprüfte Modelle ab 0,3 GB sind dabei, 27 davon unzensiert, die meisten klein genug fürs Handy. Darunter sucht die App auf Hugging Face nach weiteren, die auf dein Gerät passen.
 
 **Neu in 1.2:** kleine Modelle fürs Handy (Qwen3.5 0.8B und 2B, LFM2.5 1.2B, Gemma 4 E2B). Auf Android rechnet die App mit dem RAM, den Android für eine App freimacht, statt nur mit dem gerade freien. Kopplungscodes gelten nur noch zehn Minuten und für ein Gerät, gekoppelte Geräte lassen sich einzeln abmelden, und es gibt einen Offline-Modus ohne automatische Verbindungen. Die Android-App heißt jetzt io.github.hiaselabs.kizentrale: Die alte Fassung einmal deinstallieren, dann die neue installieren.
 
 **Offline-Wikipedia.** Unter „Wissen“ wählst du Deutsch oder Englisch, mit Bildern (Deutsch etwa 50 GB), ohne Bilder (etwa 19 GB) oder nur die Einleitungen (etwa 5 GB). Die App zeigt vorher, wie viel Speicher frei ist und was danach übrig bleibt. Der Download lässt sich anhalten und setzt nach Abbrüchen fort. Im Chat kann das Modell dann in der Wikipedia nachschlagen und nennt die Artikel, die es gelesen hat. Die Pakete und das Leseprogramm kiwix-serve kommen von Kiwix.
 
-**Windows:** Doppelklick. Beim ersten Start meldet Windows eventuell „Der Computer wurde durch Windows geschützt“, weil das Programm nicht signiert ist: „Weitere Informationen“, dann „Trotzdem ausführen“. Im Cockpit auf „Mit einem Klick einrichten“ klicken. Danach startet das beste geladene Modell bei jedem Start von selbst.
+**Windows:** Doppelklick. Beim ersten Start meldet Windows eventuell „Der Computer wurde durch Windows geschützt“, weil das Programm nicht signiert ist: „Weitere Informationen“, dann „Trotzdem ausführen“. Unter „Modelle“ auf „Laden und starten“ klicken. Danach startet das beste geladene Modell bei jedem Start von selbst.
 
 **Mac und Linux:** Datei ausführbar machen (`chmod +x`) und starten. Auf dem Mac beim ersten Mal per Rechtsklick „Öffnen“.
 
-**Android:** APK öffnen und Installation aus dieser Quelle erlauben. Die App rechnet entweder selbst auf dem Handy oder nutzt einen PC im WLAN: Am PC unter „Hardware und Einstellungen“ die Freigabe im Heimnetz einschalten, die App findet den PC dann von selbst. Beim ersten Verbinden den Code eingeben, der am PC steht.
+**Android:** APK öffnen und Installation aus dieser Quelle erlauben. Die App rechnet entweder selbst auf dem Handy oder nutzt einen PC im WLAN: Am PC unter „Mehr“, „Handy und PC verbinden“ die Freigabe im Heimnetz einschalten, die App findet den PC dann von selbst. Beim ersten Verbinden den Code eingeben, der am PC steht.
 
 Der Signierschlüssel liegt nicht mehr im Repository, sondern verschlüsselt beim Build. **Seit Dezember 2026 gibt es einen neuen Schlüssel:** Wer die App vorher installiert hat, deinstalliert sie einmal und installiert diese Version neu. Danach klappen Updates wieder über die installierte App. Prüfsummen stehen in `SHA256SUMS.txt`, die Herkunft lässt sich mit `gh attestation verify <Datei> -R Hiaselabs/ki-launcher` prüfen.

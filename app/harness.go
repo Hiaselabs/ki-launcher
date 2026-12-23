@@ -195,7 +195,7 @@ func (a *App) apiAgentLaunch(w http.ResponseWriter, r *http.Request) {
 	}
 	alias, label, ctx, ok := a.srv.Ready()
 	if !ok {
-		writeJSON(w, 400, map[string]any{"error": "Starte zuerst ein Modell im Cockpit."})
+		writeJSON(w, 400, map[string]any{"error": "Starte zuerst ein Modell unter „Modelle“."})
 		return
 	}
 	oc := opencodePath()
