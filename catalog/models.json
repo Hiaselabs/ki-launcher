@@ -1606,7 +1606,7 @@
    "source": "https://huggingface.co/HauhauCS/GPT-OSS-20B-Uncensored-HauhauCS-Balanced",
    "quants": [
     {
-     "tag": "",
+     "tag": "MXFP4",
      "repo": "HauhauCS/GPT-OSS-20B-Uncensored-HauhauCS-Balanced",
      "bpw": 4.6,
      "ramGB": 12.1,

@@ -8,6 +8,7 @@ mkdir -p dist
 cd app
 gofmt -l . | (! grep .) || { echo "gofmt meldet Abweichungen"; exit 1; }
 go vet ./...
+go test -count=1 ./...
 L="-s -w"
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "$L" -o ../dist/KI-Zentrale.exe .
 GOOS=windows GOARCH=arm64 go build -trimpath -ldflags "$L" -o ../dist/KI-Zentrale-arm64.exe .
