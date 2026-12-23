@@ -30,7 +30,7 @@ import (
 //go:embed web/index.html web/models.json
 var webFS embed.FS
 
-const version = "1.3.0"
+const version = "1.3"
 
 type App struct {
 	port    int

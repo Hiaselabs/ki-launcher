@@ -4,8 +4,7 @@ name: Bauen und veröffentlichen
 # unter Settings → Secrets and variables → Actions. Beim ersten Lauf wird damit ein neuer
 # Signaturschlüssel erzeugt, verschlüsselt im Branch "android-signing" abgelegt und wiederverwendet.
 
-# Jeder Push auf main baut alles und legt ein Release v1.2.<Build-Nummer> an. Danach fragt die Android-App.
-# (1.2, weil 1.2.0 schon veröffentlicht ist und neue Versionen höher sein müssen.)
+# Jeder Push auf main baut alles und legt ein Release v1.3.<Build-Nummer> an. Danach fragt die Android-App.
 # Ein von Hand veröffentlichtes Release baut ebenfalls alles und hängt die Dateien an.
 # Ein Push auf den Zweig „build-test“ baut nur.
 on:
@@ -23,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.2.{0}', github.run_number) }}
+  TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.3.{0}', github.run_number) }}
 
 jobs:
   desktop:
