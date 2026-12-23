@@ -97,6 +97,8 @@ func platformHW(hw *HW) {
 		hw.CPU.Name = name
 	}
 	hw.CPU.Cores = hw.CPU.Threads
+	hw.CPU.Fast = fastCores(cpuMaxFreqs())
+	hw.RAM.SwapGB = swapTotal()
 	hw.RAM.Type = "LPDDR5X"
 	hw.RAM.BwGBs = 51.2
 	for _, s := range socBW {
@@ -106,6 +108,30 @@ func platformHW(hw *HW) {
 		}
 	}
 	hw.GPUs = nil
+}
+
+// cpuMaxFreqs liest den Höchsttakt jedes Kerns.
+func cpuMaxFreqs() []float64 {
+	var out []float64
+	files, _ := filepath.Glob("/sys/devices/system/cpu/cpu[0-9]*/cpufreq/cpuinfo_max_freq")
+	for _, f := range files {
+		if b, err := os.ReadFile(f); err == nil {
+			if v := atof(string(b)); v > 0 {
+				out = append(out, v)
+			}
+		}
+	}
+	return out
+}
+
+func swapTotal() float64 {
+	b, _ := os.ReadFile("/proc/meminfo")
+	for _, l := range strings.Split(string(b), "\n") {
+		if f := strings.Fields(l); len(f) > 1 && f[0] == "SwapTotal:" {
+			return atof(f[1]) / (1 << 20)
+		}
+	}
+	return 0
 }
 
 func socName(model string) string {

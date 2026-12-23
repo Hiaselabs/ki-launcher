@@ -29,11 +29,16 @@ import java.util.Map;
  * Bibliotheksordner der App und startet bei Bedarf llama-server (libllamaserver.so).
  */
 public class BackendService extends Service {
-    static final int PORT = 7777;
+    /** Wunschport. Hält ihn ein alter, nicht beendbarer Prozess, weicht start() auf einen freien aus. */
+    private static final int PORT = 7777;
+    static volatile int port = PORT;
+    static final String RESTART = "io.github.hiaselabs.kizentrale.RESTART";
+    static final String SAFE = "safe";
     static final String STOP = "io.github.hiaselabs.kizentrale.STOP";
     private static final String CHANNEL = "laufend";
 
-    private static Process proc;
+    private static volatile Process proc;
+    private static final String[] OWN = {"/libkizentrale.so", "/libllamaserver.so", "/libkiwixserve.so"};
     private PowerManager.WakeLock lock;
 
     /** Geheimnis dieser Installation: Nur die eigene Oberfläche darf das Backend auf 127.0.0.1 ansprechen, andere Apps nicht. */
@@ -52,9 +57,10 @@ public class BackendService extends Service {
     }
 
     static boolean running() {
-        if (proc == null) return false;
+        Process p = proc;
+        if (p == null) return false;
         try {
-            proc.exitValue();
+            p.exitValue();
             return false;
         } catch (IllegalThreadStateException e) {
             return true;
@@ -99,24 +105,103 @@ public class BackendService extends Service {
             lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "kizentrale:backend");
             lock.acquire();
         }
-        if (!running()) {
-            try {
-                start();
-            } catch (Exception e) {
-                writeLog("Start fehlgeschlagen: " + e);
-            }
+        boolean again = intent != null && RESTART.equals(intent.getAction());
+        boolean safe = intent != null && intent.getBooleanExtra(SAFE, false);
+        if (again || !running()) {
+            // Nicht im UI-Thread: Aufräumen kann ein, zwei Sekunden dauern
+            new Thread(() -> restart(safe, again), "backend-start").start();
         }
         return START_STICKY;
     }
 
-    private void start() throws Exception {
+    /** Beendet alles Alte und startet das Backend frisch. */
+    private synchronized void restart(boolean safe, boolean force) {
+        if (!force && running()) return;
+        try {
+            Process p = proc;
+            proc = null;
+            if (p != null) p.destroyForcibly();
+            File log = new File(getFilesDir(), "backend.log");
+            File old = new File(getFilesDir(), "backend.old.log");
+            if (log.length() > 0) {
+                old.delete();
+                log.renameTo(old);
+            }
+            int killed = killOrphans();
+            port = choosePort();
+            writeLog("Start " + new java.text.SimpleDateFormat("dd.MM. HH:mm:ss", java.util.Locale.GERMANY).format(new java.util.Date())
+                    + ", Port " + port + ", alte Prozesse beendet: " + killed + (safe ? ", sicherer Start" : ""));
+            start(safe);
+        } catch (Exception e) {
+            writeLog("Start fehlgeschlagen: " + e);
+        }
+    }
+
+    /**
+     * Wird die App abgeschossen, können Backend und Modellserver weiterleben. Eingefroren halten sie dann
+     * den Port und mehrere GB RAM. Eigene Prozesse darf die App sehen und beenden, fremde nicht.
+     */
+    static int killOrphans() {
+        int n = 0;
+        File[] ps = new File("/proc").listFiles();
+        if (ps == null) return 0;
+        for (File d : ps) {
+            int pid;
+            try {
+                pid = Integer.parseInt(d.getName());
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            if (pid == android.os.Process.myPid()) continue;
+            String cmd = "";
+            try (java.io.FileInputStream in = new java.io.FileInputStream(new File(d, "cmdline"))) {
+                byte[] b = new byte[512];
+                int len = in.read(b);
+                if (len > 0) cmd = new String(b, 0, len, "UTF-8");
+            } catch (Exception e) {
+                continue;
+            }
+            int end = cmd.indexOf(0);
+            String exe = end >= 0 ? cmd.substring(0, end) : cmd;
+            for (String o : OWN) {
+                if (exe.endsWith(o)) {
+                    android.os.Process.killProcess(pid);
+                    n++;
+                    break;
+                }
+            }
+        }
+        return n;
+    }
+
+    private static int choosePort() {
+        java.net.InetAddress lo = java.net.InetAddress.getLoopbackAddress();
+        for (int i = 0; i < 10; i++) {
+            try (java.net.ServerSocket s = new java.net.ServerSocket(PORT, 1, lo)) {
+                return PORT;
+            } catch (Exception e) {
+                try {
+                    Thread.sleep(200);
+                } catch (InterruptedException x) {
+                    break;
+                }
+            }
+        }
+        try (java.net.ServerSocket s = new java.net.ServerSocket(0, 1, lo)) {
+            return s.getLocalPort();
+        } catch (Exception e) {
+            return PORT;
+        }
+    }
+
+    private void start(boolean safe) throws Exception {
         String lib = getApplicationInfo().nativeLibraryDir;
         File data = getFilesDir();
         List<String> cmd = new ArrayList<>();
         cmd.add(lib + "/libkizentrale.so");
         cmd.add("--no-browser");
         cmd.add("--port");
-        cmd.add(String.valueOf(PORT));
+        cmd.add(String.valueOf(port));
         cmd.add("--data");
         cmd.add(data.getAbsolutePath());
         cmd.add("--llama");
@@ -135,9 +220,18 @@ public class BackendService extends Service {
         else env.put("KIZ_SOC", Build.HARDWARE);
         env.put("KIZ_DNS", dnsServers());
         env.put("KIZ_LOCAL_TOKEN", localToken(this));
+        if (safe) env.put("KIZ_SAFE", "1");
         proc = pb.start();
         final Process p = proc;
-        Thread t = new Thread(() -> drain(p.getInputStream()), "backend-log");
+        Thread t = new Thread(() -> {
+            drain(p.getInputStream());
+            int code = -1;
+            try {
+                code = p.waitFor();
+            } catch (InterruptedException ignored) {
+            }
+            if (proc == p) writeLog("Backend beendet, Code " + code);
+        }, "backend-log");
         t.setDaemon(true);
         t.start();
     }
@@ -161,7 +255,7 @@ public class BackendService extends Service {
     private void drain(InputStream in) {
         File f = new File(getFilesDir(), "backend.log");
         byte[] buf = new byte[8192];
-        try (FileOutputStream out = new FileOutputStream(f, false)) {
+        try (FileOutputStream out = new FileOutputStream(f, true)) {
             long written = 0;
             int n;
             while ((n = in.read(buf)) > 0) {
@@ -182,10 +276,9 @@ public class BackendService extends Service {
     }
 
     private void stopEverything() {
-        if (proc != null) {
-            proc.destroy();
-            proc = null;
-        }
+        Process p = proc;
+        proc = null;
+        if (p != null) p.destroy();
         if (lock != null && lock.isHeld()) lock.release();
         lock = null;
         stopForeground(STOP_FOREGROUND_REMOVE);
@@ -195,11 +288,11 @@ public class BackendService extends Service {
 
     @Override
     public void onDestroy() {
-        if (proc != null) {
-            proc.destroy();
-            proc = null;
-        }
+        Process p = proc;
+        proc = null;
+        if (p != null) p.destroy();
         if (lock != null && lock.isHeld()) lock.release();
+        lock = null;
         super.onDestroy();
     }
 

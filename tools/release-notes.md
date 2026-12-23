@@ -12,7 +12,15 @@ Die KI-Zentrale findet das beste lokale KI-Modell für deine Hardware, lädt es 
 | Android-Handy | `KI-Zentrale.apk` |
 | Nur ansehen, ohne Installation | `KI-Zentrale-Browser.html` |
 
-**Neu: einfacher und viel mehr Modelle.** Statt sieben Bereichen gibt es vier: Modelle, Chat, Agent und Mehr. Ganz oben schaltest du zwischen „Normal“, „Unzensiert“ und „Alle“ um; Empfehlung, Liste und Suche zeigen dann nur diese Sorte. 58 geprüfte Modelle ab 0,3 GB sind dabei, 27 davon unzensiert, die meisten klein genug fürs Handy. Darunter sucht die App auf Hugging Face nach weiteren, die auf dein Gerät passen.
+**Neu in 1.3**
+
+- **Startet wieder nach einem Hänger.** Blieb beim Laden eines Modells ein alter Prozess hängen, kam die Android-App nicht mehr hoch. Sie räumt jetzt vor jedem Start auf. Klappt der Start trotzdem nicht, zeigt sie den Grund, einen Bericht und Auswege: neu versuchen, sicher starten, Modelle löschen.
+- **Mehr und bessere Modelle auf dem Handy.** Die App hat vom RAM zu viel abgezogen. Mit 12 GB RAM laufen jetzt auch Modelle mit 8 und 9 Milliarden Parametern. Bei jedem Modell stehen Speicherbedarf, erwartetes Tempo und eine ehrliche Einschätzung.
+- **Neuer Chat.** Gespeicherte Chats mit Suche und Löschen, private Chats, die nirgends gespeichert werden, Fotos und Textdateien, Antworten stoppen, bearbeiten und neu erzeugen, Stil und eigene Anweisung.
+- **WLAN-Prüfung.** Über mobile Daten fragt die Android-App vor dem Laden nach oder wartet auf WLAN. Bricht das WLAN beim Laden weg, hält sie an.
+- **Speicher und Diagnose** unter „Mehr“: Modelle löschen, angefangene Downloads aufräumen, und eine Übersicht, die auf einen Screenshot passt.
+
+**In 1.2.17: einfacher und viel mehr Modelle.** Statt sieben Bereichen gibt es vier: Modelle, Chat, Agent und Mehr. Ganz oben schaltest du zwischen „Normal“, „Unzensiert“ und „Alle“ um; Empfehlung, Liste und Suche zeigen dann nur diese Sorte. 58 geprüfte Modelle ab 0,3 GB sind dabei, 27 davon unzensiert, die meisten klein genug fürs Handy. Darunter sucht die App auf Hugging Face nach weiteren, die auf dein Gerät passen.
 
 **Neu in 1.2:** kleine Modelle fürs Handy (Qwen3.5 0.8B und 2B, LFM2.5 1.2B, Gemma 4 E2B). Auf Android rechnet die App mit dem RAM, den Android für eine App freimacht, statt nur mit dem gerade freien. Kopplungscodes gelten nur noch zehn Minuten und für ein Gerät, gekoppelte Geräte lassen sich einzeln abmelden, und es gibt einen Offline-Modus ohne automatische Verbindungen. Die Android-App heißt jetzt io.github.hiaselabs.kizentrale: Die alte Fassung einmal deinstallieren, dann die neue installieren.
 

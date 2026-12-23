@@ -28,7 +28,12 @@ type StartReq struct {
 	EstGen   float64 `json:"estGen"`
 	EstPp    float64 `json:"estPp"`
 	HW       string  `json:"hw"`
+	Vision   bool    `json:"vision"`  // Bildteil mitladen
+	Tight    bool    `json:"tight"`   // knapp: Gewichte in der Datei lassen statt umzupacken
+	NoFetch  bool    `json:"noFetch"` // nur starten, wenn alles schon geladen ist (mobile Daten)
 }
+
+func (r StartReq) key() string { return strings.ToLower(r.Repo) + ":" + strings.ToLower(r.Tag) }
 
 type Bench struct {
 	Gen  float64 `json:"gen"`
@@ -56,6 +61,10 @@ type Server struct {
 	err        string
 	log        []string
 	sawLoad    bool
+	vision     bool
+	exit       string
+	t0         time.Time
+	args       []string
 }
 
 func NewServer(a *App) *Server { return &Server{a: a, phase: "idle", key: newToken()} }
@@ -70,7 +79,11 @@ func (s *Server) Status() map[string]any {
 		"phase": s.phase, "label": s.req.Label, "repo": s.req.Repo, "tag": s.req.Tag, "alias": s.req.Alias,
 		"ctx": s.req.Ctx, "modelId": s.req.ModelID,
 		"totalGB": round2(s.totalGB), "doneGB": round2(s.doneGB), "mbps": round2(s.mbps), "runtimePct": round2(s.runtimePct),
-		"error": s.err, "log": append([]string{}, s.log...),
+		"error": s.err, "log": append([]string{}, s.log...), "vision": s.vision, "exit": s.exit, "args": append([]string{}, s.args...),
+		"wantVision": s.req.Vision,
+	}
+	if !s.t0.IsZero() {
+		m["sec"] = int(time.Since(s.t0).Seconds())
 	}
 	if s.bench != nil {
 		m["bench"] = s.bench
@@ -158,6 +171,7 @@ func (s *Server) Stop() {
 	if c != nil && c.Process != nil {
 		c.Process.Kill()
 	}
+	s.remember("stopped", "")
 }
 
 func (s *Server) Start(req StartReq) {
@@ -168,20 +182,24 @@ func (s *Server) Start(req StartReq) {
 	s.req = req
 	s.phase = "starting"
 	s.totalGB, s.doneGB, s.mbps, s.runtimePct = req.ExpectGB, 0, 0, 0
-	s.bench, s.err, s.log, s.sawLoad = nil, "", nil, false
+	s.bench, s.err, s.log, s.sawLoad, s.vision, s.exit, s.t0 = nil, "", nil, false, false, "", time.Now()
 	s.mu.Unlock()
-	go s.run(gen, req, false)
+	s.remember("starting", "")
+	go s.run(gen, req, false, isLocal(filepath.Join(s.a.dataDir, "models"), req.Repo, req.Tag, req.Vision))
 }
 
 func (s *Server) fail(gen int, msg string) {
-	s.set(gen, func() {
+	if s.set(gen, func() {
 		s.phase = "error"
 		s.err = msg
 		s.cmd = nil
-	})
+	}) {
+		s.remember("error", msg)
+	}
 }
 
-func (s *Server) run(gen int, req StartReq, plain bool) {
+// run startet llama-server. plain: ohne Zusatzoptionen (ältere Fassungen). cached: Modell liegt schon komplett hier.
+func (s *Server) run(gen int, req StartReq, plain, cached bool) {
 	a := s.a
 	// 1. llama.cpp bereitstellen
 	if a.rt.Bin() == "" || !plain {
@@ -202,7 +220,7 @@ func (s *Server) run(gen int, req StartReq, plain bool) {
 	a.hw.Get(true) // Geräteliste mit der (neuen) Laufzeit auffrischen
 
 	// 2. erwartete Größe, falls unbekannt (z. B. aus der Entdecken-Liste)
-	if req.ExpectGB <= 0 {
+	if req.ExpectGB <= 0 && !cached {
 		if gb := hfSize(req.Repo, req.Tag); gb > 0 {
 			s.set(gen, func() { s.totalGB = gb })
 		}
@@ -224,8 +242,16 @@ func (s *Server) run(gen int, req StartReq, plain bool) {
 		if alias == "" {
 			alias = "lokal"
 		}
-		args = append(args, "--alias", alias, "--jinja", "--no-mmproj")
+		args = append(args, "--alias", alias, "--jinja")
+		if !req.Vision {
+			args = append(args, "--no-mmproj")
+		}
+		args = append(args, tuneArgs(runtime.GOOS, a.hw.Get(false), req)...)
+		if cached {
+			args = append(args, "--offline") // nichts nachladen, auch nicht, wenn das Modell im Netz neuer ist
+		}
 	}
+	s.set(gen, func() { s.args = hideKey(args) })
 	modelsDir := filepath.Join(a.dataDir, "models")
 	c := exec.Command(bin, args...)
 	c.Dir = filepath.Dir(bin)
@@ -268,7 +294,7 @@ func (s *Server) run(gen int, req StartReq, plain bool) {
 	for {
 		select {
 		case err := <-exited:
-			s.exited(gen, req, err, plain)
+			s.exited(gen, req, err, plain, cached)
 			return
 		case <-tick.C:
 		}
@@ -316,10 +342,18 @@ func (s *Server) run(gen int, req StartReq, plain bool) {
 					s.phase = "loading"
 				}
 			})
+			s.mu.Lock()
+			now2 := s.phase
+			s.mu.Unlock()
+			if now2 != ph {
+				s.remember(now2, "")
+			}
 			if resp, err := cl.Get(fmt.Sprintf("http://127.0.0.1:%d/health", port)); err == nil {
 				resp.Body.Close()
 				if resp.StatusCode == 200 {
-					s.set(gen, func() { s.phase = "ready"; s.mbps = 0 })
+					vis := s.hasVision(port)
+					s.set(gen, func() { s.phase = "ready"; s.mbps = 0; s.vision = vis })
+					s.remember("ready", "")
 					go s.benchmark(gen, req, port)
 				} else if resp.StatusCode == 503 {
 					s.set(gen, func() {
@@ -333,21 +367,39 @@ func (s *Server) run(gen int, req StartReq, plain bool) {
 	}
 }
 
-func (s *Server) exited(gen int, req StartReq, err error, plain bool) {
+func (s *Server) exited(gen int, req StartReq, err error, plain, cached bool) {
 	s.mu.Lock()
 	cur := s.gen == gen
 	ph := s.phase
 	logs := strings.Join(s.log, "\n")
+	load := s.sawLoad
 	s.mu.Unlock()
 	if !cur {
 		return
 	}
+	how := "Code 0"
+	if err != nil {
+		how = err.Error()
+	}
+	s.set(gen, func() { s.exit = how })
+	if ph != "ready" && cached && !plain && !load && !strings.Contains(how, "killed") {
+		if req.NoFetch {
+			s.fail(gen, "Vom Modell fehlt noch ein Teil. Geh ins WLAN und starte es noch einmal, dann lädt der Rest nach.")
+			return
+		}
+		s.set(gen, func() { s.log = append(s.log, "— Neuer Versuch mit Internet, es fehlt noch etwas —") })
+		s.run(gen, req, false, false)
+		return
+	}
 	if ph != "ready" && !plain && regexp.MustCompile(`(?i)(unknown|invalid|unrecognized) (argument|option)|error: unknown`).MatchString(logs) {
 		s.set(gen, func() { s.log = append(s.log, "— Neuer Versuch ohne Zusatzoptionen —") })
-		s.run(gen, req, true)
+		s.run(gen, req, true, false)
 		return
 	}
 	msg := explain(logs)
+	if strings.Contains(how, "killed") {
+		msg = "Das System hat das Modell beendet, weil der Arbeitsspeicher nicht gereicht hat. Nimm ein kleineres Modell oder schließ andere Apps und versuch es noch einmal."
+	}
 	if ph == "ready" {
 		msg = "Das Modell hat sich beendet. " + msg
 	}
@@ -386,9 +438,16 @@ func explain(logs string) string {
 // benchmark misst nach dem Start einmal Lese- und Schreibtempo und speichert es als Kalibrierung.
 func (s *Server) benchmark(gen int, req StartReq, port int) {
 	time.Sleep(500 * time.Millisecond)
+	if req.HW != "" && s.a.measuredRecently(req) {
+		return
+	}
+	rep, n := 18, 128
+	if runtime.GOOS == "android" { // kürzer messen, damit der Chat nicht warten muss
+		rep, n = 4, 48
+	}
 	para := "Die KI-Zentrale misst hier kurz, wie schnell das Modell auf diesem Rechner liest und schreibt. Dafür liest es diesen Absatz mehrmals und schreibt danach einen kurzen Text. "
-	prompt := strings.Repeat(para, 18) + "\nFasse den Text oben in eigenen Worten zusammen:\n"
-	body, _ := json.Marshal(map[string]any{"prompt": prompt, "n_predict": 128, "temperature": 0, "cache_prompt": false, "ignore_eos": true})
+	prompt := strings.Repeat(para, rep) + "\nFasse den Text oben in eigenen Worten zusammen:\n"
+	body, _ := json.Marshal(map[string]any{"prompt": prompt, "n_predict": n, "temperature": 0, "cache_prompt": false, "ignore_eos": true})
 	cl := &http.Client{Timeout: 10 * time.Minute}
 	breq, _ := http.NewRequest("POST", fmt.Sprintf("http://127.0.0.1:%d/completion", port), bytes.NewReader(body))
 	breq.Header.Set("Content-Type", "application/json")

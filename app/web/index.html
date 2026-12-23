@@ -134,7 +134,9 @@ td.r,th.r{text-align:right}
   </div>
   <p class="small mute kind-n" id="unc-note" hidden>Unzensierte Modelle lehnen fast nichts ab. Sie prüfen aber auch nichts und liegen oft falsch. Nichts für Kinder.</p>
   <div class="pan" id="runner" hidden><div id="run-body" aria-live="polite"></div></div>
+  <div class="note" id="crash" hidden style="margin-top:18px;border-color:var(--bad)"></div>
   <div class="one" id="one"></div>
+  <p class="small mute" id="store-line" style="margin:12px 0 0"></p>
   <div class="find">
     <input type="text" id="q" placeholder="Modell suchen" aria-label="Modell suchen" autocomplete="off">
     <select id="sort" aria-label="Sortieren">
@@ -155,26 +157,97 @@ td.r,th.r{text-align:right}
 </section>
 
 <style>
-.chatbox{display:grid;gap:12px;margin-top:14px}
-.msgs{display:grid;gap:10px;align-content:start;min-height:200px;max-height:60vh;overflow:auto;padding:4px}
-.msg{padding:10px 14px;border-radius:10px;max-width:85%;white-space:pre-wrap;line-height:1.5}
-.msg.u{background:var(--co);color:#fff;justify-self:end}
-.msg.a{background:var(--zone)}
-.msg details{font-size:13px;color:var(--mute);margin-bottom:6px}
-.compose{display:flex;gap:8px}
-.compose textarea{flex:1;min-height:52px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif;resize:vertical}
+.ch{display:grid;height:calc(100dvh - var(--hh,120px));min-height:360px}
+.chatting main.wrap{padding-top:0;padding-bottom:0}
+.chatting footer{display:none}
+.ch-main{display:grid;grid-template-rows:auto auto 1fr auto;min-height:0}
+.ch-bar{display:flex;align-items:center;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ib{width:44px;height:44px;padding:0;display:grid;place-items:center;border-color:transparent;background:transparent;flex:none}
+.ib:hover{background:var(--zone)}
+.ch-t{flex:1;padding:0 4px;line-height:1.3}
+.ch-t b,.ch-t span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-top>*{margin-top:10px}
+.msgs{overflow-y:auto;overscroll-behavior:contain;padding:14px 0;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:100%;line-height:1.55;overflow-wrap:anywhere}
+.msg.u{align-self:flex-end;max-width:86%;background:var(--co);color:#fff;border-radius:16px 16px 4px 16px;padding:10px 14px;white-space:pre-wrap}
+.msg.a>*:first-child{margin-top:0}
+.msg.a p,.msg.a ul,.msg.a ol{margin:8px 0}.msg.a ul,.msg.a ol{padding-left:22px}
+.msg.a h4{margin:14px 0 4px;font:600 17px/1.3 var(--hd)}
+.msg.a :not(pre)>code{background:var(--zone);border-radius:4px;padding:1px 5px}
+.msg .cb{background:var(--zone);border-radius:10px;margin:10px 0;overflow:hidden}
+.msg .cb div{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 2px 12px;font-size:13px;color:var(--mute)}
+.msg .cb button{min-height:34px;border:0;background:transparent;font-size:13px}
+.msg .cb pre{margin:0;padding:4px 12px 12px;white-space:pre}
+.msg details{font-size:14px;color:var(--mute);margin-bottom:8px}.msg details>div{white-space:pre-wrap;border-left:2px solid var(--line);padding-left:10px;margin-top:6px}
+.msg details summary{cursor:pointer}
+.ma{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin:-10px 0 0 -10px;font-size:13px;color:var(--mute)}
+.ma button{min-height:36px;border:0;background:transparent;font-size:13px;padding:0 10px;color:var(--mute)}
+.ma button:hover{color:var(--ink)}.ma span{padding:0 10px}
+.ma.r{justify-content:flex-end;margin:-10px -10px 0 0}
+.pics{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.pics img{max-height:180px;max-width:100%;border-radius:10px;display:block}
+.fchip{display:inline-flex;align-items:center;gap:6px;border:1px solid currentColor;border-radius:8px;padding:3px 9px;font-size:13px;max-width:100%}
+.wait{display:inline-flex;gap:5px;padding:8px 0}.wait i{width:8px;height:8px;border-radius:50%;background:var(--coi);animation:wb 1.1s infinite}.wait i:nth-child(2){animation-delay:.15s}.wait i:nth-child(3){animation-delay:.3s}
+@keyframes wb{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.compose{border-top:1px solid var(--line);padding:10px 0 12px}
+.att{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.att>span{position:relative;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 10px;font-size:14px;max-width:100%}
+.att img{height:48px;border-radius:6px;margin-left:-6px}.att button{min-height:36px;width:36px;padding:0;border:0;background:transparent;display:grid;place-items:center}
+.cbox{display:flex;align-items:flex-end;gap:2px;border:1px solid var(--line);border-radius:16px;padding:4px;background:var(--bg)}
+.cbox:focus-within{border-color:var(--coi)}
+.cbox textarea{flex:1;border:0;background:transparent;color:var(--ink);resize:none;font:16px/1.45 Inter,system-ui,sans-serif;padding:10px 6px;max-height:34dvh;min-height:44px;height:44px;outline:none}
+.cbox .go{background:var(--co);color:#fff;border-radius:12px}.cbox .go:disabled{opacity:.4}
+.empty{margin:auto 0;padding:10px 0}
+.empty h2{font-size:24px}
+.sug{display:grid;gap:8px;margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.sug button{text-align:left;padding:12px 14px;line-height:1.35;border-radius:12px}
+.ch-side{background:var(--bg);display:flex;flex-direction:column;min-height:0}
+.ch-sh{display:grid;grid-template-columns:1fr 1fr 44px;gap:8px;padding:10px 0}
+.ch-sh button{padding:0 8px}
+.ch-l{overflow-y:auto;flex:1;margin-top:8px;padding-bottom:16px}
+.ch-l h3{font:600 13px/1.4 Inter,system-ui,sans-serif;color:var(--mute);margin:14px 0 4px}
+.ci{display:flex;align-items:center;border-radius:10px}
+.ci[aria-current=true]{background:var(--zone)}
+.ci .o{flex:1;text-align:left;border:0;background:transparent;padding:6px 10px;line-height:1.3}
+.ci .o span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scrim{display:none}
+@media(max-width:859px){
+ .chatting .top .brand{display:none}.chatting .top .wrap{padding-top:0}
+ .ch-side{position:fixed;inset:0 auto 0 0;width:min(340px,88vw);z-index:30;padding:0 14px;transform:translateX(-102%);visibility:hidden;transition:transform .18s ease-out,visibility .18s}
+ .ch.side .ch-side{transform:none;visibility:visible}
+ .ch.side .scrim{display:block;position:fixed;inset:0;background:rgba(5,8,20,.55);z-index:29;border:0;border-radius:0}
+}
+@media(min-width:860px){.ch{grid-template-columns:270px 1fr;gap:24px}.ch-side{border-right:1px solid var(--line);padding-right:16px}#ch-open,#ch-close{display:none}.ch-sh{grid-template-columns:1fr 1fr}.chatting main.wrap,.chatting .top .wrap{max-width:1180px}}
+.optl{display:grid;gap:14px}.optl textarea{width:100%;min-height:90px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif}
 </style>
 <section class="view" id="v-chat">
-  <p class="mute" id="chat-state" style="margin:0"></p>
-  <div class="acts" id="chat-go" style="margin-top:10px"></div>
-  <div class="chatbox">
+ <div class="ch" id="ch">
+  <button class="scrim" id="ch-scrim" aria-label="Chatliste schließen" tabindex="-1"></button>
+  <aside class="ch-side" id="ch-side" aria-label="Chats">
+    <div class="ch-sh"><button class="pri" data-chnew="0">Neuer Chat</button><button data-chnew="1">Privat</button><button class="ib" id="ch-close" aria-label="Chatliste schließen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <input type="text" id="ch-q" placeholder="Chats durchsuchen" aria-label="Chats durchsuchen" autocomplete="off">
+    <div class="ch-l" id="ch-list"></div>
+  </aside>
+  <div class="ch-main">
+    <div class="ch-bar">
+      <button class="ib" id="ch-open" aria-label="Alle Chats"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+      <div class="ch-t"><b id="ch-title"></b><span class="small mute" id="chat-state"></span></div>
+      <button class="ib" id="ch-opt" aria-label="Chat einstellen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+      <button class="ib" data-chnew="0" aria-label="Neuer Chat"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+    <div class="ch-top"><p class="note" id="ch-pn" style="margin-bottom:0" hidden>Privater Chat: Er wird nirgends gespeichert und ist weg, sobald du ihn verlässt.</p><div class="acts" id="chat-go"></div></div>
     <div class="msgs" id="msgs" aria-live="polite"></div>
     <form class="compose" id="compose">
-      <textarea id="ci" placeholder="Schreib etwas …" aria-label="Nachricht"></textarea>
-      <button class="pri" id="csend">Senden</button>
+      <div class="att" id="att" hidden></div>
+      <div class="cbox">
+        <button type="button" class="ib" id="ch-add" aria-label="Foto oder Datei anhängen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-8.2 8.2a5 5 0 01-7-7l8.5-8.5a3.3 3.3 0 014.7 4.7l-8.5 8.5a1.7 1.7 0 01-2.4-2.4l7.8-7.8"/></svg></button>
+        <textarea id="ci" rows="1" placeholder="Schreib etwas …" aria-label="Nachricht"></textarea>
+        <button class="ib go" id="csend" aria-label="Senden"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+      </div>
+      <input type="file" id="ch-file" multiple hidden accept="image/*,text/*,application/json,.md,.csv,.log,.py,.js,.ts,.java,.go,.html,.css,.xml,.yml,.yaml">
     </form>
-    <label class="check small" id="ci-wiki-l" hidden style="margin-top:10px"><input type="checkbox" id="ci-wiki"> In der Offline-Wikipedia nachschlagen</label>
   </div>
+ </div>
 </section>
 
 <style>
@@ -297,6 +370,8 @@ input[type=range]{width:100%;accent-color:var(--co);min-height:44px}
 .acc>summary::after{content:"";grid-column:2;grid-row:1/3;width:10px;height:10px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin-right:6px}
 .acc[open]>summary::after{transform:rotate(-135deg)}
 .acc-b{padding:2px 0 24px}
+.sbar{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden;background:var(--zone)}.sbar i{display:block}
+.dg th,.dg td{padding:7px 0;font-size:14px;text-align:left;overflow-wrap:anywhere}.dg th{width:37%;padding-right:12px;color:var(--mute);font-weight:500}
 .acc-b h3{margin-top:22px}.acc-b .pan h3{margin-top:0}
 .vs{display:grid;gap:16px;background:var(--zone);border-radius:10px;padding:16px}
 .vs h3{font-size:15px}
@@ -329,7 +404,7 @@ dialog::backdrop{background:rgba(5,7,13,.5)}
         <div id="lan-url" class="small" style="margin-top:8px"></div>
     </div>
   </div></details>
-  <details class="acc" id="localm"><summary><h2>Geladene Modelle</h2><p class="mute small" id="localm-n"></p></summary><div class="acc-b"><div id="localm-list"></div></div></details>
+  <details class="acc" id="localm"><summary><h2>Speicher und geladene Modelle</h2><p class="mute small" id="localm-n"></p></summary><div class="acc-b"><div id="localm-list"></div></div></details>
   <details class="acc" id="d-vergleich"><summary><h2>Vergleich mit Claude und GPT</h2><p class="mute small">Wie schlau und wie schnell sind bezahlte Modelle?</p></summary><div class="acc-b">
   <div class="seg" id="tasks" role="group" aria-label="Aufgabe"></div>
   <p class="small" id="task-desc"></p>
@@ -355,13 +430,13 @@ dialog::backdrop{background:rgba(5,7,13,.5)}
     <div class="facts" id="facts"></div>
       <div class="form">
         <label>Wie viel Text das Modell auf einmal sieht
-          <select id="ctx"><option value="8192">8.000 Tokens, nur Chat</option><option value="16384">16.000 Tokens</option><option value="32768">32.000 Tokens, Coding-Agent</option><option value="65536">64.000 Tokens, große Projekte</option><option value="131072">128.000 Tokens</option></select>
+          <select id="ctx"><option value="4096">4.000 Tokens, kurz</option><option value="8192">8.000 Tokens, Chat</option><option value="16384">16.000 Tokens</option><option value="32768">32.000 Tokens, Coding-Agent</option><option value="65536">64.000 Tokens, große Projekte</option><option value="131072">128.000 Tokens</option></select>
         </label>
-        <label>Reserve für Windows und Programme: <span id="resv" class="num"></span>
+        <label id="res-l">Reserve für das System und andere Programme: <span id="resv" class="num"></span>
           <input type="range" id="res" min="1" max="10" step="0.5">
         </label>
       </div>
-      <label class="check" style="margin-top:16px"><input type="checkbox" id="tight"> Modelle einrechnen, die nur passen, wenn ich andere Programme schließe</label>
+      <label class="check" style="margin-top:16px" id="tight-l"><input type="checkbox" id="tight"> Modelle einrechnen, die nur passen, wenn ich andere Programme schließe</label>
       <label class="check" style="margin-top:10px" id="auto-l"><input type="checkbox" id="autostart"> Beim Start automatisch das beste schon geladene Modell starten</label>
       <h3>Gemessenes Tempo</h3>
       <p class="mute small" id="cal-sum"></p>
@@ -386,8 +461,13 @@ dialog::backdrop{background:rgba(5,7,13,.5)}
     <h3>Seit dem letzten Start</h3>
     <ul class="changes" id="changes"></ul>
   </div></details>
+  <details class="acc" id="d-diag"><summary><h2>Diagnose</h2><p class="mute small">Warum diese Auswahl? Was ist schiefgegangen?</p></summary><div class="acc-b">
+    <div id="dg-body"></div>
+    <div class="acts" style="margin-top:14px"><button class="pri" id="dg-share">Bericht teilen</button><button id="dg-copy">Bericht kopieren</button><button id="dg-restart">Dienst neu starten</button><button id="dg-safe">Sicher starten, ohne Modell</button></div>
+    <p class="small mute">Ein Screenshot der Tabelle reicht meistens schon. Im Bericht stehen keine Chats und keine Kennungen.</p>
+  </div></details>
   <details class="acc" id="d-privat"><summary><h2>Datenschutz und Offline-Modus</h2><p class="mute small">Alles bleibt auf deinem Gerät</p></summary><div class="acc-b" id="privacy">
-        <p class="small" style="margin:0 0 8px">Chats, Dateien und Befehle des Agents, Wikipedia-Suchen und deine Einstellungen bleiben auf deinem Gerät. Es gibt kein Konto und keine Statistik. Das gilt für jedes Modell, auch für unzensierte.</p>
+        <p class="small" style="margin:0 0 8px">Chats, Fotos, Dateien und Befehle des Agents, Wikipedia-Suchen und deine Einstellungen bleiben auf deinem Gerät. Chats werden dort gespeichert, bis du sie löschst, private Chats nie. Es gibt kein Konto und keine Statistik. Das gilt für jedes Modell, auch für unzensierte.</p>
         <p class="small mute" style="margin:0 0 6px">Verbindungen ins Internet gibt es nur zu diesen Diensten. Sie sehen dabei deine IP-Adresse, wie bei jedem Download:</p>
         <ul class="small mute" style="margin:0 0 10px;padding-left:18px">
           <li>GitHub: Modellkatalog beim Start, llama.cpp höchstens einmal pro Woche, in der Android-App die Frage nach einer neuen Version</li>
@@ -419,6 +499,7 @@ dialog::backdrop{background:rgba(5,7,13,.5)}
 <script>
 {
 const $=s=>document.querySelector(s);
+const ICO={send:`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>`,stop:`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>`,x:`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`,del:`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>`};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n0=new Intl.NumberFormat('de-DE',{maximumFractionDigits:0});
 const n1=new Intl.NumberFormat('de-DE',{maximumFractionDigits:1,minimumFractionDigits:1});
@@ -431,7 +512,7 @@ const median=a=>{const b=[...a].sort((x,y)=>x-y);const m=b.length>>1;return b.le
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
 let CAT; try{CAT=JSON.parse($('#catalog-data').textContent)}catch(e){CAT=null}
-const S={mode:'demo',settings:{ctx:32768,reserve:3,tight:false},calib:[],snap:null,prevSnap:null,hwRaw:null,preset:'laptop',custom:null,status:null,task:'bugfix',open:{},disc:[],local:[],agent:null,chat:[],chatBusy:false};
+const S={mode:'demo',settings:{ctx:32768,reserve:3,tight:false},calib:[],snap:null,prevSnap:null,hwRaw:null,preset:'laptop',custom:null,status:null,task:'bugfix',open:{},disc:[],local:[],agent:null};
 
 const PRESETS={
   handy:{short:'Handy, 12 GB',label:'Handy: Snapdragon 8 Gen 3, 12 GB, 512 GB Speicher',os:'android',cpu:{name:'Snapdragon 8 Gen 3',cores:8},ram:{totalGB:12,freeGB:5,type:'LPDDR5X',bwGBs:76.8},gpus:[],diskFreeGB:190,diskTotalGB:512},
@@ -488,8 +569,9 @@ function hwNorm(raw){
   // Android hält absichtlich wenig RAM frei und beendet Hintergrund-Apps erst, wenn eine App Platz braucht.
   // Nutzbar ist deshalb mehr als „frei“: alles außer dem, was System und Vordergrund brauchen.
   const tot=ram.totalGB||16,measured=ram.freeGB??tot*0.6,android=(r.os||'')==='android';
-  const free=android?Math.max(measured,tot-Math.max(3.5,tot*0.4)):measured;
-  return {cpu:{name:cpu.name||'Unbekannter Prozessor',cores:cpu.cores||4},ram:{totalGB:tot,freeGB:free,availGB:measured,android,type:type||'DDR4',bw},gpu,diskFreeGB:r.diskFreeGB,diskTotalGB:r.diskTotalGB,os:r.os||''};
+  // Gemessen auf 12-GB-Handys: Ein 8B-Modell mit 5 GB läuft stabil, obwohl vorher nur 3 bis 4 GB als frei gemeldet waren.
+  const free=android?Math.max(measured,tot-Math.max(2.4,tot*0.36)):measured,limit=android?tot-Math.max(1.8,tot*0.24):0;
+  return {cpu:{name:cpu.name||'Unbekannter Prozessor',cores:cpu.cores||4,fast:cpu.fast||0},ram:{totalGB:tot,freeGB:free,limitGB:limit,availGB:measured,swapGB:ram.swapGB||0,android,type:type||'DDR4',bw},gpu,diskFreeGB:r.diskFreeGB,diskTotalGB:r.diskTotalGB,os:r.os||''};
 }
 function curRaw(){
   if(S.mode==='app'&&S.hwRaw&&!S.whatIf)return S.hwRaw;
@@ -497,6 +579,11 @@ function curRaw(){
   return PRESETS[S.preset]||PRESETS.laptop;
 }
 let HW=null;
+/* Auf dem Handy gelten eigene Werte: kürzere Gespräche, keine zusätzliche Reserve (steckt schon in „nutzbar“). */
+const ctxNow=()=>HW.ram.android?(+S.settings.ctxPhone||8192):(+S.settings.ctx||32768);
+const resNow=()=>HW.ram.android?0:(Number.isFinite(+S.settings.reserve)?+S.settings.reserve:3);
+const visOn=m=>!!(m.vision&&S.settings.vision?.[m.id]);
+const failKey=q=>(q.repo+':'+(q.tag||'')).toLowerCase();
 const hwKey=()=>[HW.cpu.name,HW.gpu?.name||'-',Math.round(HW.ram.totalGB)].join('|');
 
 /* ---------- Schätzung ---------- */
@@ -511,9 +598,9 @@ function calibFactors(){
 }
 let CF={g:1,p:1,n:0};
 function estimate(m,q,raw){
-  const h=HW,ctx=S.settings.ctx,res=S.settings.reserve,g=h.gpu;
-  const W=q.ramGB,kv=m.kvMBperK*ctx/1e6,ovh=0.5+0.04*W,need=W+kv+ovh;
-  const free=h.ram.freeGB-res,tightCap=h.ram.totalGB-res-4;
+  const h=HW,ph=h.ram.android,ctx=ctxNow(),res=resNow(),g=h.gpu;
+  const W=q.ramGB+(visOn(m)?m.vision:0),kv=m.kvMBperK*ctx/1e6,ovh=(ph?0.4:0.5)+0.04*W,need=W+kv+ovh;
+  const free=h.ram.freeGB-res,tightCap=ph?h.ram.limitGB:h.ram.totalGB-res-4;
   let place,aGpu=0,over=0,cpuW=W,gw=0;
   if(g&&g.unified){
     const cap=g.apple||/8060s|ai max/i.test(g.name)?0.75*h.ram.totalGB:h.ram.totalGB;
@@ -532,11 +619,11 @@ function estimate(m,q,raw){
     }
   }else{place=need<=free?'ram':need<=tightCap?'tight':'ssd';if(place==='ssd')over=(need-tightCap)/W}
   const B=m.activeB*q.bpw/8*1.05+kv*0.3;
-  const rb=h.ram.bw*0.32,gb_=g?g.bw*g.eff:1;
+  const rb=h.ram.bw*(ph?0.36:0.32),gb_=g?g.bw*g.eff:1;
   let t=(aGpu>0?B*aGpu/gb_:0)+B*(1-aGpu)/rb;
   if(over>0)t+=B*Math.min(1,over)/1.2;
   let gen=1/t;
-  const cpuPP=h.cpu.cores*50/(2*m.activeB);
+  const cpuPP=ph?150*h.ram.bw/76.8/m.activeB:h.cpu.cores*50/(2*m.activeB);
   const gpuPP=g?g.tf*1000/(2*m.activeB):0;
   let pp;
   if(place==='gpu'||place==='uni')pp=Math.max(gpuPP,g&&g.unified?cpuPP:0);
@@ -544,11 +631,14 @@ function estimate(m,q,raw){
   else if(g&&!g.unified&&gpuPP>0)pp=Math.max(cpuPP,512/(cpuW/12+512/gpuPP));
   else pp=cpuPP;
   if(place==='ssd')pp*=0.3;
-  gen*=CF.g;pp*=CF.p;
+  const raw0=gen,rawP=pp;gen*=CF.g;pp*=CF.p;
+  const me=S.calib.length?S.calib.findLast(c=>c.model===m.id&&c.tag===q.tag&&c.gen>0&&c.hw===hwKey()):null;
+  if(me){gen=me.gen;if(me.pp>0)pp=me.pp}
+  const bad=S.status?.state?.failed?.[failKey(q)]||'';
   const fits=['gpu','uni','split','ram'].includes(place);
-  const ok=fits||(place==='tight'&&S.settings.tight);
+  const ok=!bad&&(fits||(place==='tight'&&!ph&&S.settings.tight));
   const idx=m.index==null?null:m.index*qf(q.bpw);
-  return {m,q,place,need,W,kv,aGpu,gen,pp,fits,ok,idx,rawGen:gen/CF.g,rawPp:pp/CF.p};
+  return {m,q,place,need,W,kv,ovh,aGpu,gen,pp,fits,ok,idx,bad,meas:!!me,rawGen:raw0,rawPp:rawP};
 }
 function taskTime(e,task){
   const out=task.outTok==null?e.m.aaTokens:task.outTok*e.m.outFactor;
@@ -559,7 +649,7 @@ function cloudTime(c,task){
   if(task.id==='bugfix'&&c.bugfixSec)return c.bugfixSec;
   return c.ttft+task.outTok*c.outF/c.tps;
 }
-const PLACE={gpu:['Passt in die Grafikkarte','st-ok'],uni:['Passt','st-ok'],split:['Grafikkarte und RAM','st-ok'],ram:['Passt in den RAM','st-ok'],tight:['Knapp: Programme schließen','st-warn'],ssd:['Zu groß','st-bad']};
+const PLACE={gpu:['Passt in die Grafikkarte','st-ok'],uni:['Passt','st-ok'],split:['Grafikkarte und RAM','st-ok'],ram:['Passt in den RAM','st-ok'],tight:['Grenzwertig','st-warn'],ssd:['Zu groß','st-bad']};
 let ALL=[],BEST={},PICKS={};
 /* Umschalter: normal, unc (nur unzensierte) oder all. Alles auf der Seite richtet sich danach. */
 const kind=()=>S.settings.kind||(S.settings.uncensored?'all':'normal');
@@ -581,7 +671,10 @@ function compute(){
   const ok=ALL.filter(e=>e.ok&&e.idx!=null&&(!e.m.unc||kind()==='unc'));
   const arg=(arr,f)=>arr.length?arr.reduce((a,b)=>f(b)>f(a)?b:a):null;
   const balF=e=>e.idx*Math.min(1,e.gen/25)**0.5;
-  const max=arg(ok.filter(e=>e.gen>=4),e=>e.idx+e.gen*1e-4);
+  /* Handy: lieber etwas Luft lassen und flüssig bleiben, die größeren stehen trotzdem in der Liste */
+  const died=Math.min(...ALL.filter(e=>e.bad).map(e=>e.need));
+  const safe=ok.filter(e=>e.need<=HW.ram.freeGB*0.75&&e.need<died*0.95&&e.gen>=6);
+  const max=arg(HW.ram.android&&safe.length?safe:ok.filter(e=>e.gen>=4),e=>e.idx+e.gen*1e-4);
   const used=new Set(max?[max.m.id]:[]);
   let fast=arg(ok.filter(e=>!used.has(e.m.id)&&e.idx>=0.6&&(!max||e.gen>=max.gen*1.3)),e=>Math.min(e.gen,60)+e.idx*0.5);
   if(!fast&&max){const alt=arg(ok.filter(e=>e.m.id===max.m.id&&e.gen>=max.gen*1.25),e=>e.gen);fast=alt||null}
@@ -602,7 +695,7 @@ function mach(){
     S.status?.lan?.on&&!S.status?.remote?'<span class="chip">Im Heimnetz freigegeben</span>':'',
     S.status?.remote?'<span class="chip">Verbunden mit dem PC</span>':''
   ].join('');
-  $('#nav-agent').hidden=phoneOnly();
+  $('#nav-agent').hidden=phoneOnly();if(document.body.classList.contains('chatting'))fitChat();
 }
 function facts(){
   const h=HW,g=h.gpu;
@@ -639,6 +732,14 @@ function changes(){
   $('#changes').innerHTML=li.map(x=>`<li>${x}</li>`).join('');
 }
 /* ---------- Modellliste ---------- */
+const localOf=q=>(S.local||[]).find(l=>(l.name||'').toLowerCase()===q.repo.toLowerCase());
+/* Ein Satz, der die Entscheidung nachrechenbar macht */
+function why(e){
+  const h=HW,a=h.ram.android,cap=h.ram.freeGB-resNow();
+  const sum=`Braucht etwa <b>${gb(e.need)}</b>: Modell ${f1(e.W)}, Gesprächsverlauf ${f1(e.kv)}, Programm ${f1(e.ovh)}.`;
+  if(h.gpu&&!h.gpu.unified)return `${sum} Frei sind ${gb(h.gpu.vramFreeGB)} auf der Grafikkarte und ${gb(Math.max(0,cap))} im RAM. Ergebnis: ${PLACE[e.place][0]}.`;
+  return `${sum} ${a?`Nutzbar sind <b>${gb(cap)}</b>, mit Risiko ${gb(h.ram.limitGB)}.`:`Nach Abzug der Reserve sind ${gb(Math.max(0,cap))} frei.`} Ergebnis: ${PLACE[e.place][0]}.`;
+}
 const phoneOnly=()=>S.mode==='app'&&S.status?.os==='android'&&!S.status?.remote;
 const smart=i=>i==null?'':i<0.6?'Sehr einfach':i<1.7?'Einfach':i<3.5?'Ordentlich':i<10?'Gut':'Sehr gut';
 const speed=g=>g<3?'Sehr langsam':g<7?'Gemütlich':g<15?'Flott':'Schnell';
@@ -651,9 +752,11 @@ function moRow(e,tag){
   const vs=open?m.quants.map(q=>estimate(m,q)):[];
   return `<li><div class="mo"><div><h3>${esc(m.unc?m.name.replace(' unzensiert',''):m.name)}${tag?`<span class="badge b-r">${tag}</span>`:''}${m.unc&&kind()==='all'?'<span class="badge b-u">Unzensiert</span>':''}${have&&!on?'<span class="badge st-ok">Geladen</span>':''}</h3>
     ${m.summary?`<p class="small">${esc(m.summary)}</p>`:''}
-    <p class="mo-f num"><b>${m.approxSize?'ca. ':''}${gb(e.q.diskGB)}</b>${m.index==null?'':`<span>${smart(m.index)}</span>`}${bad?'<span class="st-bad">Zu groß für dieses Gerät</span>':`<span>${speed(e.gen)}, ${tps(e.gen)} Tokens/s</span>`}${e.place==='tight'?'<span class="st-warn">Knapp: vorher Programme schließen</span>':''}</p></div>${bt}</div>
+    <p class="mo-f num"><b>${m.approxSize?'ca. ':''}${gb(e.q.diskGB)}</b>${m.index==null?'':`<span>${smart(m.index)}</span>`}${bad?'<span class="st-bad">Zu groß für dieses Gerät</span>':`<span>${speed(e.gen)}, ${e.meas?'gemessen':'etwa'} ${tps(e.gen)} Tokens/s</span>`}${e.place==='tight'?`<span class="st-warn">${HW.ram.android?'Grenzwertig, einen Versuch wert':'Knapp: vorher Programme schließen'}</span>`:''}${m.vision?'<span>Versteht Fotos</span>':''}${e.bad?`<span class="st-bad">Letztes Mal gescheitert: ${esc(e.bad)}</span>`:''}</p></div>${bt}</div>
     <details class="mo-d" data-mo="${esc(m.id)}"${open?' open':''}><summary>Details</summary>${open?`<div class="pan"><p class="small" style="margin:0 0 8px">${m.note?esc(m.note)+' ':''}Von ${esc(m.maker)}${m.released?', '+esc(m.released):''}. ${f1(m.totalB)} Mrd. Parameter${m.index==null?'':`, Intelligenz ${f1(m.index)} von 70`}. Lizenz: ${esc(m.license||'siehe Hugging Face')}. <a href="${esc(m.source)}" target="_blank" rel="noopener" style="color:var(--coi)">Auf Hugging Face</a></p>
       <table><thead><tr><th>Variante</th><th class="r">Braucht</th><th class="r">Tokens/s</th><th></th></tr></thead><tbody>${vs.map(x=>`<tr><td>${esc(vName(x))}<br><span class="mute small">${esc(x.q.hint||'')}</span></td><td class="r num">${gb(x.need)}<br><span class="small ${PLACE[x.place][1]}">${PLACE[x.place][0]}</span></td><td class="r num">${runs(x)?tps(x.gen):'–'}</td><td class="r"><button style="min-height:36px" data-start="${esc(m.id)}|${esc(x.q.tag)}">${S.mode==='app'&&isDownloaded(m,x.q)?'Starten':'Laden'}</button></td></tr>`).join('')}</tbody></table>
+      <p class="small" style="margin:10px 0 0">${why(e)}</p>
+      ${have&&!on?`<button style="margin-top:10px" data-del="${esc(localOf(e.q)?.key||'')}">Vom Gerät löschen</button>`:''}
       <div class="cmd"><code>${esc(cmdFor(e))}</code><button data-copy="${esc(cmdFor(e))}">Kopieren</button></div></div>`:''}</details></li>`;
 }
 const SORT={idx:e=>-((e.m.index??-1)*1000+Math.min(e.gen,99)),tps:e=>-e.gen,ram:e=>e.q.diskGB,new:e=>-(Date.parse(e.m.released)||0)};
@@ -670,7 +773,7 @@ function modelsTab(){
   if(big.length===1&&!showBig)b.textContent='1 größeres Modell passt hier nicht. Trotzdem zeigen';
   discTab();
 }
-function cmdFor(e){return `llama-server -hf ${e.q.repo}${e.q.tag?':'+e.q.tag:''} -c ${S.settings.ctx} --jinja`}
+function cmdFor(e){return `llama-server -hf ${e.q.repo}${e.q.tag?':'+e.q.tag:''} -c ${ctxNow()} --jinja`}
 function discTab(){
   const n=$('#disc-n'),l=$('#dlist'),more=$('#disc-more');
   if(S.mode!=='app'){n.textContent='In der App durchsuchst du hier zusätzlich ganz Hugging Face, mit derselben Auswahl und demselben Suchfeld.';l.innerHTML='';more.hidden=true;return}
@@ -723,28 +826,229 @@ function drawScatter(items){
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
 }
 function runner(){
-  const st=S.status?.server;const box=$('#run-body');
+  const st=S.status?.server;const box=$('#run-body');crashNote();storeLine();
+  if(S.wait){$('#runner').hidden=false;const e=S.wait;box.innerHTML=`<p style="margin-top:0"><b>${esc(e.name)}</b></p><p>Wartet auf WLAN. Sobald du verbunden bist, lädt das Modell von selbst${e.paused?' an der gleichen Stelle weiter':''}. Lass die App dafür offen.</p><div class="acts"><button data-cell="${esc(e.mid)}|${esc(e.tag)}">Jetzt über mobile Daten (${gb(e.gb)})</button><button id="wait-x">Abbrechen</button></div>`;return}
   const show=(S.mode==='app'||S.sim)&&st&&!['idle','stopped'].includes(st.phase);$('#runner').hidden=!show;if(!show)return;
-  const ph={starting:'Startet',runtime:'Lädt llama.cpp',downloading:'Lädt das Modell herunter',loading:'Lädt das Modell in den Speicher',ready:'Bereit',error:'Fehler',stopped:'Gestoppt'}[st.phase]||st.phase;
-  const pct=st.totalGB>0?clamp(st.doneGB/st.totalGB*100,0,100):0;
-  let h=`${st.sim?'<p class="badge" style="margin:0 0 8px">Vorführung im Zeitraffer, nichts wird geladen</p>':''}<p><b>${esc(st.label||st.repo)}</b> <span class="mute">${esc(st.tag||'')}</span></p><p class="${st.phase==='error'?'st-bad':st.phase==='ready'?'st-ok':''}">${ph}${st.phase==='downloading'&&st.totalGB?`: ${f1(st.doneGB)} von ${f1(st.totalGB)} GB${st.mbps?`, ${f1(st.mbps)} MB/s, noch ${dur((st.totalGB-st.doneGB)*1000/st.mbps)}`:''}`:''}</p>`;
+  const ph={starting:'Startet',runtime:'Lädt llama.cpp',downloading:'Lädt das Modell herunter',loading:'Lädt das Modell in den Speicher',ready:'Bereit',error:'Hat nicht geklappt',stopped:'Gestoppt'}[st.phase]||st.phase;
+  const pct=st.totalGB>0?clamp(st.doneGB/st.totalGB*100,0,100):0,app=S.mode==='app';
+  const logOpen=box.querySelector('details')?.open,mid=st.modelId||'',tg=st.tag||'';
+  let h=`${st.sim?'<p class="badge" style="margin:0 0 8px">Vorführung im Zeitraffer, nichts wird geladen</p>':''}<p style="margin-top:0"><b>${esc(st.label||st.repo)}</b> <span class="mute">${esc(tg)}</span></p><p class="${st.phase==='error'?'st-bad':st.phase==='ready'?'st-ok':''}">${ph}${st.phase==='downloading'&&st.totalGB?`: ${f1(st.doneGB)} von ${f1(st.totalGB)} GB${st.mbps?`, ${f1(st.mbps)} MB/s, noch ${dur((st.totalGB-st.doneGB)*1000/st.mbps)}`:''}`:''}${st.phase==='loading'&&st.sec>5?`, seit ${dur(st.sec)}`:''}</p>`;
   if(['downloading','runtime'].includes(st.phase))h+=`<div class="prog"><i style="width:${st.phase==='runtime'?st.runtimePct||0:pct}%"></i></div>`;
+  if(st.phase==='loading'&&st.sec>90)h+='<p class="small st-warn">Das dauert ungewöhnlich lange. Wahrscheinlich ist der RAM zu knapp. Du kannst stoppen und ein kleineres Modell nehmen.</p>';
   if(st.bench)h+=`<p class="num">${st.bench.sim?'Beispielmessung':'Gemessen'}: <b>${tps(st.bench.gen)} Tokens/s</b> schreiben, ${tps(st.bench.pp)} Tokens/s lesen${st.bench.est?` (geschätzt waren ${tps(st.bench.est)})`:''}.</p>`;
   if(st.error)h+=`<p class="st-bad small">${esc(st.error)}</p>`;
-  if(st.log&&st.log.length)h+=`<details${st.phase==='error'?' open':''}><summary class="small mute">Protokoll</summary><pre class="log">${esc(st.log.slice(-14).join('\n'))}</pre></details>`;
-  h+=`<div class="acts" style="margin-top:10px">${['ready','loading','downloading','starting','runtime'].includes(st.phase)?'<button id="stop">Stoppen</button>':''}${st.phase==='ready'?'<a class="btn pri" href="#chat">Chatten</a>'+(phoneOnly()?'':'<a class="btn" href="#agent">Agent</a>'):''}</div>`;
+  if(st.log&&st.log.length)h+=`<details${logOpen||(st.phase==='error'&&logOpen===undefined)?' open':''}><summary class="small mute">Protokoll</summary><pre class="log">${esc(st.log.slice(-14).join('\n'))}</pre></details>`;
+  const up=['ready','loading','downloading','starting','runtime'].includes(st.phase);
+  h+=`<div class="acts" style="margin-top:10px">${st.phase==='ready'?'<a class="btn pri" href="#chat">Chatten</a>'+(phoneOnly()?'':'<a class="btn" href="#agent">Agent</a>'):''}${up?'<button id="stop">Stoppen</button>':''}${st.phase==='error'&&app?`${mById(mid)?`<button class="pri" data-start="${esc(mid)}|${esc(tg)}">Nochmal versuchen</button>`:''}${localOf(st)?`<button data-del="${esc(localOf(st).key)}">Modell löschen</button>`:''}<a class="btn" href="#d-diag">Diagnose</a>`:''}</div>`;
   const an=S.autoNote;
   if(an&&st.phase==='ready')h+=`<p class="note" style="margin:12px 0 0;background:var(--bg)">Gestartet, weil es schon geladen war. Besser wäre ${esc(an.better.m.name)} (${gb(an.better.q.diskGB)}). <button data-start="${esc(an.better.m.id)}|${esc(an.better.q.tag)}" style="min-height:36px;margin-left:6px">Laden</button></p>`;
   box.innerHTML=h;
 }
+/* Nach einem Absturz: sagen, was war, und nichts von selbst starten */
+function crashNote(){
+  const l=S.status?.last,el=$('#crash'),st=S.status?.server,safe=S.status?.safe;
+  const show=S.mode==='app'&&!S.crashSeen&&(l?.crashed||safe)&&(!st||['idle','stopped','error'].includes(st.phase));
+  el.hidden=!show;if(!show)return;
+  const lo=l?.crashed&&localOf(l);
+  el.innerHTML=(l?.crashed?`<p style="margin:0"><b>Beim letzten Mal ist die App beim Laden von ${esc(l.label||l.repo)} abgebrochen.</b> Meistens reicht dann der RAM nicht. Ich starte deshalb nichts von selbst.</p>`:'<p style="margin:0"><b>Sicherer Start.</b> Es wurde kein Modell geladen. Du kannst ganz normal eins auswählen.</p>')+
+    `<div class="acts" style="margin-top:10px">${lo?`<button data-del="${esc(lo.key)}">Dieses Modell löschen (${gb(lo.sizeGB)})</button>`:''}<a class="btn" href="#d-diag">Diagnose</a><button id="crash-x">Verstanden</button></div>`;
+}
+function storeLine(){
+  const el=$('#store-line');if(S.mode!=='app'){el.innerHTML='<a href="#d-diag" style="color:var(--coi)">Warum genau diese Auswahl?</a>';return}
+  const n=S.local.length,sum=S.local.reduce((a,l)=>a+(l.sizeGB||0),0),w=net();
+  el.innerHTML=`${w.type==='cell'?'<b class="st-warn">Du bist nicht im WLAN.</b> ':w.type==='none'?'<b class="st-warn">Kein Internet.</b> ':''}${n?`${n===1?'Ein Modell':n+' Modelle'} geladen, ${gb(sum)} belegt`:'Noch kein Modell geladen'}${HW.diskFreeGB?`, ${gb(HW.diskFreeGB)} Speicher frei`:''}. <a href="#localm" style="color:var(--coi)">Verwalten</a>, <a href="#d-diag" style="color:var(--coi)">warum diese Auswahl?</a>`;
+}
+/* ---------- Chat ---------- */
+const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');
+const CH={list:[],cur:{id:rid(),title:'',msgs:[]},att:[],busy:false,ctl:null,store:{}};
+Object.defineProperty(S,'chat',{get:()=>CH.cur.msgs});
+const chatUp=()=>{const st=S.status?.server;return (S.mode==='app'||S.sim)&&st?.phase==='ready'};
+const curModel=()=>mById(S.status?.server?.modelId||S.status?.server?.alias||'');
+const seesPics=()=>S.sim?!!curModel()?.vision:!!S.status?.server?.vision;
+/* Markdown ohne fremdes HTML: Text wird zuerst maskiert, dann werden nur bekannte Zeichen übersetzt */
+function mdInline(t){return esc(t).replace(/`([^`\n]+)`/g,(m,c)=>'<code>'+c.replace(/[*_]/g,x=>'&#'+x.charCodeAt(0)+';')+'</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])\*([^*\s][^*\n]*)\*(?=[\s).,;:!?]|$)/g,'$1<i>$2</i>').replace(/\[([^\]\n]+)\]\((https?:&#x2F;&#x2F;[^\s)]+|https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer" style="color:var(--coi)">$1</a>')}
+function mdChat(t){
+  let out='';
+  String(t||'').split(/^```/m).forEach((part,i)=>{
+    if(i%2){const nl=part.indexOf('\n'),lang=nl<0?'':part.slice(0,nl).trim(),code=(nl<0?part:part.slice(nl+1)).replace(/\n$/,'');out+=`<div class="cb"><div><span>${esc(lang.slice(0,20)||'Code')}</span><button type="button" data-cpcode>Kopieren</button></div><pre><code>${esc(code)}</code></pre></div>`;return}
+    let list='',para=[];const flush=()=>{if(para.length){out+='<p>'+para.map(mdInline).join('<br>')+'</p>';para=[]}},end=()=>{if(list){out+=`</${list}>`;list=''}};
+    for(const l of part.split('\n')){let m;
+      if(!l.trim()){flush();end();continue}
+      if(m=l.match(/^#{1,6}\s+(.*)/)){flush();end();out+='<h4>'+mdInline(m[1])+'</h4>';continue}
+      if(m=l.match(/^\s*[-*•]\s+(.*)/)){flush();if(list!=='ul'){end();out+='<ul>';list='ul'}out+='<li>'+mdInline(m[1])+'</li>';continue}
+      if(m=l.match(/^\s*(\d+)[.)]\s+(.*)/)){flush();if(list!=='ol'){end();out+=`<ol start="${+m[1]}">`;list='ol'}out+='<li>'+mdInline(m[2])+'</li>';continue}
+      if(/^\s*([-*_])\1{2,}\s*$/.test(l)){flush();end();continue}
+      end();para.push(l)}
+    flush();end()});
+  return out;
+}
+const SUGG=['Erklär mir einfach, wie ein Wärmepumpen-Kreislauf funktioniert','Schreib eine freundliche Absage für eine Einladung','Mach mir eine Packliste für ein Wochenende in den Bergen','Schreib mir ein Python-Skript, das doppelte Dateien findet'];
+function msgHtml(m,i,last){
+  const live=CH.busy&&last;
+  if(m.r==='user')return `<div class="msg u">${m.img?.length?`<div class="pics">${m.img.map(u=>`<img src="${esc(u)}" alt="Angehängtes Foto">`).join('')}</div>`:''}${(m.files||[]).map(f=>`<span class="fchip">${esc(f.n)}</span> `).join('')}${esc(m.c)}</div>${!CH.busy?`<div class="ma r"><button data-cm="edit|${i}">Bearbeiten</button><button data-cm="copy|${i}">Kopieren</button></div>`:''}`;
+  return `<div class="msg a">${m.notes?.length?`<div class="notes">${m.notes.map(n=>n.href?`<a href="${esc(n.href)}" target="_blank" rel="noopener">${esc(n.t)}</a>`:`<span>${esc(n.t)}</span>`).join('')}</div>`:''}${m.think?`<details${m.tOpen?' open':''} data-th="${i}"><summary>${live&&!m.c?'Denkt nach …':'Gedanken'}</summary><div>${esc(m.think)}</div></details>`:''}${mdChat(m.c)}${live&&!m.c&&!m.think?'<span class="wait" aria-label="Antwort kommt"><i></i><i></i><i></i></span>':''}${m.err?`<p class="st-bad">${esc(m.err)}</p>`:''}</div>${!live?`<div class="ma"><button data-cm="copy|${i}">Kopieren</button>${last?`<button data-cm="again|${i}">Neu antworten</button>`:''}${m.stat?`<span>${esc(m.stat)}</span>`:''}</div>`:''}`;
+}
+let chRaf=0;
+function chatTick(){if(chRaf)return;chRaf=requestAnimationFrame(()=>{chRaf=0;const box=$('#msgs'),i=S.chat.length-1,el=box.lastElementChild;if(!el||i<0||!CH.busy){chatMsgs();return}
+  const near=box.scrollHeight-box.scrollTop-box.clientHeight<90;el.innerHTML=msgHtml(S.chat[i],i,true);if(near)box.scrollTop=box.scrollHeight})}
+function chatMsgs(){
+  const box=$('#msgs');
+  if(!S.chat.length){box.innerHTML=`<div class="empty"><h2>${CH.cur.priv?'Privater Chat':'Was willst du wissen?'}</h2><p class="mute" style="margin:6px 0 0">Alles bleibt auf ${S.status?.remote?'deinem PC':'diesem Gerät'}.</p><div class="sug">${SUGG.map((x,i)=>`<button type="button" data-sug="${i}">${esc(x)}</button>`).join('')}</div></div>`;return}
+  box.innerHTML=S.chat.map((m,i)=>`<div style="display:contents">${msgHtml(m,i,i===S.chat.length-1)}</div>`).join('');
+  box.scrollTop=box.scrollHeight;
+}
 function chatState(){
-  const st=S.status?.server;const ready=(S.mode==='app'||S.sim)&&st&&st.phase==='ready';
-  $('#chat-state').textContent=ready?(S.sim?`Vorführung: ${st.label} schreibt so schnell wie auf dem gewählten Gerät geschätzt. Die Antworten sind Beispiele.`:`${st.label||st.repo} läuft. Alles bleibt auf ${S.status?.remote?'dem PC':'diesem Gerät'}.`):st&&['starting','runtime','downloading','loading'].includes(st.phase)?`${st.label||'Das Modell'} wird vorbereitet …`:'Zum Chatten muss ein Modell laufen.';
-  const e=oneBest(),idle=!st||['idle','stopped','error'].includes(st.phase);
-  $('#chat-go').innerHTML=!ready&&idle&&e?`<button class="pri" data-one="chat">${esc(e.m.name)} ${S.mode==='app'&&isDownloaded(e.m,e.q)?'starten':'laden'}</button><a class="btn" href="#modelle">Anderes wählen</a>`:'';
-  $('#ci').disabled=!ready;$('#csend').disabled=!ready||S.chatBusy;
-  $('#msgs').innerHTML=S.chat.map(m=>`<div class="msg ${m.r==='user'?'u':'a'}">${m.notes?.length?`<div class="notes">${m.notes.map(n=>n.href?`<a href="${esc(n.href)}" target="_blank" rel="noopener">${esc(n.t)}</a>`:`<span>${esc(n.t)}</span>`).join('')}</div>`:''}${m.think?`<details><summary>Gedanken</summary>${esc(m.think)}</details>`:''}${esc(m.c)}${m.stat?`<div class="mute small" style="margin-top:6px">${esc(m.stat)}</div>`:''}</div>`).join('');
-  $('#msgs').scrollTop=1e9;
+  const st=S.status?.server,ready=chatUp(),e=oneBest(),idle=!st||['idle','stopped','error'].includes(st.phase);
+  $('#ch-title').textContent=CH.cur.priv?'Privater Chat':CH.cur.title||'Neuer Chat';$('#ch-pn').hidden=!CH.cur.priv;
+  $('#chat-state').textContent=ready?(S.sim?`Vorführung mit ${st.label}, Beispielantworten`:st.label||st.repo):st&&['starting','runtime','downloading','loading'].includes(st.phase)?`${st.label||'Modell'} wird vorbereitet${st.phase==='downloading'&&st.totalGB?`, ${f0(st.doneGB/st.totalGB*100)} %`:' …'}`:'Kein Modell gestartet';
+  const have=e&&S.mode==='app'&&isDownloaded(e.m,e.q),html=!ready&&idle?(e?`<button class="pri" data-one="chat">${esc(e.m.name)} ${have?'starten':S.mode==='app'?'laden':'vorführen'}</button>`:'')+'<a class="btn" href="#modelle">Modell wählen</a>':'';
+  if($('#chat-go').dataset.h!==html){$('#chat-go').dataset.h=html;$('#chat-go').innerHTML=html}
+  const b=$('#csend'),busy=CH.busy;b.disabled=!busy&&(!ready||(!$('#ci').value.trim()&&!CH.att.length));
+  if(b.dataset.s!==String(busy)){b.dataset.s=String(busy);b.innerHTML=busy?ICO.stop:ICO.send;b.setAttribute('aria-label',busy?'Antwort stoppen':'Senden')}
+}
+function chatAll(){chatState();chatMsgs();chatList();attRender()}
+function chatList(){
+  const q=$('#ch-q').value.trim().toLowerCase(),now=new Date(),day=d=>Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+  const l=CH.list.filter(c=>!q||(c.title||'').toLowerCase().includes(q));let g='',h='';
+  for(const c of l){const n=day(new Date(c.updated)),t=n<=0?'Heute':n===1?'Gestern':n<7?'Letzte 7 Tage':n<31?'Letzte 30 Tage':'Älter';if(t!==g){g=t;h+=`<h3>${t}</h3>`}
+    h+=`<div class="ci" aria-current="${c.id===CH.cur.id}"><button class="o" data-chopen="${esc(c.id)}"><span>${esc(c.title||'Ohne Titel')}</span></button><button class="ib" data-chdel="${esc(c.id)}" aria-label="${esc(c.title||'Chat')} löschen">${ICO.del}</button></div>`}
+  $('#ch-list').innerHTML=(h||`<p class="mute small">${q?'Nichts gefunden.':'Noch keine Chats. Gespräche erscheinen hier von selbst, private nicht.'}</p>`)+(CH.list.length>1&&!q?'<button data-chdel="*" style="margin-top:16px;width:100%">Alle Chats löschen</button>':'');
+}
+const side=on=>$('#ch').classList.toggle('side',on);
+async function chatInit(){
+  if(S.mode==='app'){try{CH.list=(await api('/api/chats')).chats||[]}catch(e){CH.list=[]}}
+  else{
+    const ago=h=>new Date(Date.now()-h*36e5).toISOString();
+    for(const[id,title,h,msgs]of DEMO_CHATS){CH.store[id]={id,title,updated:ago(h),msgs};CH.list.push({id,title,updated:ago(h)})}
+    S.local=[{key:'d1',name:'unsloth/Qwen3.5-4B-GGUF',sizeGB:2.7,files:[]},{key:'d2',name:'LiquidAI/LFM3-1.7B-GGUF',sizeGB:1.1,files:[]},{key:'d3',name:'unsloth/gemma-4-E4B-it-GGUF',sizeGB:1.9,files:[],partial:true}];
+  }
+  chatAll();
+}
+async function chatSave(){
+  const c=CH.cur;if(c.priv||!c.msgs.length)return;
+  if(!c.title){const f=c.msgs.find(m=>m.r==='user'),t=(f?.c||f?.files?.[0]?.n||'Foto').replace(/\s+/g,' ').trim();c.title=t.length>52?t.slice(0,50).replace(/\s\S*$/,'')+' …':t}
+  const msgs=c.msgs.map(({tOpen,...m})=>m),meta={id:c.id,title:c.title,updated:new Date().toISOString()};
+  CH.list=[meta,...CH.list.filter(x=>x.id!==c.id)];chatList();$('#ch-title').textContent=c.title;
+  if(S.mode!=='app'){CH.store[c.id]={...meta,msgs};return}
+  try{await api('/api/chats/save',{id:c.id,title:c.title,model:S.status?.server?.label||'',msgs})}catch(e){S.errs.push('Chat speichern: '+e.message)}
+}
+function chatStop(){CH.ctl?.abort()}
+function chatNew(priv){if(CH.busy)chatStop();CH.cur={id:rid(),title:'',msgs:[],priv:!!priv};CH.att=[];side(false);chatAll();if(matchMedia('(min-width:860px)').matches)$('#ci').focus()}
+async function chatOpen(id){
+  if(CH.busy)chatStop();
+  try{const c=S.mode==='app'?await api('/api/chats?id='+encodeURIComponent(id)):CH.store[id];CH.cur={id:c.id,title:c.title,msgs:JSON.parse(JSON.stringify(c.msgs||[]))}}
+  catch(e){dialog(`<p>${esc(e.message)}</p>`);CH.list=CH.list.filter(x=>x.id!==id)}
+  CH.att=[];side(false);chatAll();
+}
+/* ---- Anhänge ---- */
+function attRender(){const a=$('#att');a.hidden=!CH.att.length;a.innerHTML=CH.att.map((x,i)=>`<span>${x.url?`<img src="${esc(x.url)}" alt="">`:`<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.n)}</span>`}<button type="button" data-attx="${i}" aria-label="${esc(x.n)} entfernen">${ICO.x}</button></span>`).join('');chatState()}
+async function attAdd(files){
+  const errs=[];
+  for(const f of [...files].slice(0,6)){
+    try{
+      if(/^image\//.test(f.type)){
+        const b=await createImageBitmap(f),mx=HW.ram.android?768:1280,k=Math.min(1,mx/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(b.width*k));c.height=Math.max(1,Math.round(b.height*k));
+        const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);CH.att.push({n:f.name||'Foto',url:c.toDataURL('image/jpeg',.82)});
+      }else{
+        if(/\.(pdf|docx?|xlsx?|pptx?|zip|apk|mp[34]|epub)$/i.test(f.name)||f.size>4e6)throw new Error(`${f.name}: Dieses Format geht nicht. Fotos und Textdateien gehen, PDF und Word noch nicht.`);
+        const t=await f.text();if(t.includes('\0'))throw new Error(`${f.name} ist keine Textdatei.`);
+        const mx=Math.floor(ctxNow()*1.5);CH.att.push({n:f.name,t:t.length>mx?t.slice(0,mx):t,cut:t.length>mx});if(t.length>mx)errs.push(`${f.name} ist zu lang. Das Modell sieht nur den Anfang.`);
+      }
+    }catch(e){errs.push(e.message&&/:|ist /.test(e.message)?e.message:`${f.name||'Das Bild'} lässt sich nicht öffnen.`)}
+  }
+  attRender();
+  if(errs.length)dialog(`<p>${errs.map(esc).join('<br>')}</p>`);
+  else if(CH.att.some(a=>a.url)&&chatUp()&&!seesPics())needVision();
+}
+/* Fotos brauchen den Bildteil des Modells. Den laden wir erst, wenn ihn jemand benutzt. */
+function needVision(){
+  const m=curModel();
+  if(m?.vision&&!S.sim&&!S.status?.server?.wantVision){dialog(`<h3>Fotos einschalten</h3><p>${esc(m.name)} kann Fotos verstehen, dafür braucht es einmal ein Zusatzpaket (${gb(m.vision)}). Danach startet das Modell neu, dein Chat bleibt.</p><div class="acts"><button class="pri" id="vis-on">Laden und neu starten</button></div>`);return}
+  const l=CAT.local.filter(x=>x.vision&&runs(BEST[x.id])).sort((a,b)=>SORT.idx(BEST[a.id])-SORT.idx(BEST[b.id])).slice(0,3);
+  dialog(`<h3>Dieses Modell sieht keine Fotos</h3><p>${l.length?'Diese Modelle können es und laufen auf deinem Gerät:':'Auf diesem Gerät passt gerade kein Modell, das Fotos versteht.'}</p><div class="acts">${l.map(x=>`<button data-visgo="${esc(x.id)}">${esc(x.name)} (${gb(BEST[x.id].q.diskGB+x.vision)})</button>`).join('')}</div>`);
+}
+const STYLES={normal:['Normal',''],kurz:['Kurz und knapp','Answer briefly, in a few sentences, without introductions.'],lang:['Ausführlich','Answer in depth, with structure and examples.'],einfach:['Einfach erklärt','Explain in very simple words, as for someone without prior knowledge, with everyday examples.'],kreativ:['Kreativ','Be imaginative, vivid and original.']};
+const thinkOn=()=>S.settings.chatThink??!HW.ram.android;
+function chatOptions(){
+  const w=S.mode==='app'?WK.inst.length>0:true;
+  dialog(`<h3>Chat einstellen</h3><div class="optl" style="margin-top:12px">
+    <label>Titel<input type="text" id="co-title" value="${esc(CH.cur.title||'')}" ${CH.cur.priv||!S.chat.length?'disabled placeholder="Kommt mit der ersten Nachricht"':''} style="width:100%"></label>
+    <label>Stil der Antworten<select id="co-style" style="width:100%">${Object.entries(STYLES).map(([k,v])=>`<option value="${k}"${(S.settings.chatStyle||'normal')===k?' selected':''}>${v[0]}</option>`).join('')}</select></label>
+    <label>Eigene Anweisung für alle Chats<textarea id="co-sys" placeholder="Zum Beispiel: Antworte immer auf Deutsch und duz mich.">${esc(S.settings.chatSys||'')}</textarea></label>
+    <label class="check"><input type="checkbox" id="co-think" ${thinkOn()?'checked':''}> Vor der Antwort nachdenken (besser, aber langsamer)</label>
+    <label class="check"><input type="checkbox" id="co-wiki" ${S.settings.chatWiki!==false&&w?'checked':''} ${w?'':'disabled'}> In der Offline-Wikipedia nachschlagen${w?'':' (erst unter „Mehr“ laden)'}</label>
+    <div class="acts"><button class="pri" id="co-ok">Speichern</button>${S.chat.length?`<button id="co-share">${APP?.shareText?'Chat teilen':'Chat kopieren'}</button>${CH.cur.priv?'':`<button data-chdel="${esc(CH.cur.id)}">Chat löschen</button>`}`:''}</div></div>`);
+}
+const chatText=()=>S.chat.map(m=>(m.r==='user'?'Ich: ':'KI: ')+[...(m.files||[]).map(f=>`[Datei ${f.n}]`),...(m.img||[]).map(()=>'[Foto]'),m.c].join(' ')).join('\n\n');
+/* Baut die Nachrichten fürs Modell und lässt vorne Altes weg, wenn das Gespräch zu lang wird */
+function chatApi(skip){
+  const sys=[STYLES[S.settings.chatStyle||'normal']?.[1],S.settings.chatSys].filter(Boolean).join('\n'),pics=seesPics();let left=(S.status?.server?.ctx||ctxNow())*2.1-sys.length;const out=[];
+  const l=S.chat.filter(m=>m!==skip&&!m.err);
+  for(let i=l.length-1;i>=0;i--){const m=l[i];
+    const t=(m.files||[]).map(f=>`File "${f.n}":\n"""\n${f.t}\n"""\n\n`).join('')+(m.img?.length&&!pics?'[Photo attached, but this model cannot see images]\n':'')+(m.c||(m.img?.length?'Beschreibe das Foto.':''));
+    left-=t.length+(pics?(m.img?.length||0)*2500:0);if(left<0&&out.length)break;
+    out.unshift({role:m.r,content:m.img?.length&&pics?[...m.img.map(u=>({type:'image_url',image_url:{url:u}})),{type:'text',text:t}]:t})}
+  while(out.length&&out[0].role==='assistant')out.shift();
+  return sys?[{role:'system',content:sys},...out]:out;
+}
+async function chatSend(){
+  const txt=$('#ci').value.trim();if(CH.busy||!chatUp()||(!txt&&!CH.att.length))return;
+  if(CH.att.some(a=>a.url)&&!seesPics()){needVision();return}
+  const m={r:'user',c:txt};const im=CH.att.filter(a=>a.url).map(a=>a.url),fl=CH.att.filter(a=>a.t!=null).map(a=>({n:a.n,t:a.t}));if(im.length)m.img=im;if(fl.length)m.files=fl;
+  S.chat.push(m);$('#ci').value='';ciGrow();CH.att=[];attRender();await chatRun();
+}
+async function chatRun(){
+  const cur=CH.cur,a={r:'assistant',c:'',think:''};cur.msgs.push(a);CH.busy=true;const ctl=CH.ctl=new AbortController();
+  chatSave();chatState();chatMsgs();
+  const q=cur.msgs[cur.msgs.length-2],t0=performance.now();
+  try{
+    if(S.sim)await simReply(q.img?.length?'__foto':q.files?.length?'__datei':q.c,a,ctl.signal);
+    else if(S.settings.chatWiki!==false&&WK.inst.length&&!q.img?.length)await wikiChat(a,ctl.signal);
+    else{
+      const ai={text:'',think:''},body={model:S.status?.server?.alias||'lokal',stream:true,messages:chatApi(a),chat_template_kwargs:{enable_thinking:thinkOn()}};
+      if(S.settings.chatStyle==='kreativ')body.temperature=1;
+      const x=await agStream(body,ai,ctl.signal,()=>{a.c=ai.text;a.think=ai.think;if(cur===CH.cur)chatTick()});
+      a.c=ai.text;a.think=ai.think;const sec=(performance.now()-t0)/1000;
+      a.stat=x.tim?.predicted_per_second?`${tps(x.tim.predicted_per_second)} Tokens/s`:`${tps(x.toks/Math.max(sec,.1))} Tokens/s`;
+    }
+    if(!a.c.trim()&&!a.err)a.err=a.think?'Das Modell hat nur nachgedacht und nichts geantwortet. Schalte unter „Chat einstellen“ das Nachdenken aus.':'Das Modell hat nichts geantwortet. Versuch es noch einmal.';
+  }catch(e){if(e.name==='AbortError')a.stat='Gestoppt';else{a.err=chatErr(e.message)}}
+  CH.busy=false;CH.ctl=null;
+  if(cur===CH.cur){chatSave();chatState();chatMsgs()}
+}
+function chatErr(m){
+  if(/context|exceed|too long|too large/i.test(m))return 'Das Gespräch ist zu lang für dieses Modell. Fang einen neuen Chat an oder stell unter „Mehr“, „Gerät und Feineinstellungen“ mehr Text ein.';
+  if(/Failed to fetch|NetworkError|network|EOF|502|bad gateway/i.test(m))return 'Die Verbindung zum Modell ist abgerissen. Wahrscheinlich hat das System es beendet, weil der RAM knapp war. Unter „Modelle“ kannst du es neu starten.';
+  return 'Fehler: '+m;
+}
+function chatReady(){if($('#v-chat').classList.contains('on'))chatAll();if(CH.att.some(a=>a.url)&&!seesPics()&&S.status?.server?.wantVision)dialog('<p>Das Zusatzpaket für Fotos ließ sich nicht nutzen. Nimm ein anderes Modell, bei dem „Versteht Fotos“ steht.</p>')}
+const ciGrow=()=>{const t=$('#ci');t.style.height='44px';t.style.height=Math.min(t.scrollHeight,innerHeight*.34)+'px'};
+async function chatClick(t){
+  const d=t.dataset;
+  if(t.id==='ch-open'){side(true);return true}
+  if(t.id==='ch-close'||t.id==='ch-scrim'){side(false);return true}
+  if(d.chnew!==undefined){chatNew(d.chnew==='1');return true}
+  if(d.chopen){await chatOpen(d.chopen);return true}
+  if(d.chdel){const all=d.chdel==='*',c=CH.list.find(x=>x.id===d.chdel);dialog(`<h3>${all?'Alle Chats löschen?':'Chat löschen?'}</h3><p>${all?`${CH.list.length} Chats werden`:`„${esc(c?.title||'Dieser Chat')}“ wird`} endgültig gelöscht.</p><div class="acts"><button class="pri" data-chdelok="${esc(d.chdel)}">Löschen</button></div>`);return true}
+  if(d.chdelok){const id=d.chdelok;$('#dlg').close();if(S.mode==='app'){try{await api('/api/chats/delete',{id})}catch(e){dialog(`<p>${esc(e.message)}</p>`);return true}}
+    CH.list=id==='*'?[]:CH.list.filter(x=>x.id!==id);if(id==='*')CH.store={};else delete CH.store[id];
+    if((id==='*'&&!CH.cur.priv)||id===CH.cur.id){if(CH.busy)chatStop();CH.cur={id:rid(),title:'',msgs:[]}}chatAll();return true}
+  if(d.sug!==undefined){$('#ci').value=SUGG[+d.sug];ciGrow();chatState();if(chatUp())await chatSend();else $('#ci').focus();return true}
+  if(d.cm){const[k,i]=d.cm.split('|'),m=S.chat[+i];
+    if(k==='copy')copyText(m.c,t);
+    if(k==='again'&&!CH.busy&&chatUp()){S.chat.splice(+i);await chatRun()}
+    if(k==='edit'&&!CH.busy){$('#ci').value=m.c;CH.att=[...(m.img||[]).map(url=>({n:'Foto',url})),...(m.files||[])];S.chat.splice(+i);attRender();chatMsgs();ciGrow();$('#ci').focus()}
+    return true}
+  if(d.cpcode!==undefined){copyText(t.closest('.cb').querySelector('code').textContent,t);return true}
+  if(d.attx!==undefined){CH.att.splice(+d.attx,1);attRender();return true}
+  if(t.id==='ch-add'){$('#ch-file').click();return true}
+  if(t.id==='csend'&&CH.busy){chatStop();return true}
+  if(t.id==='ch-opt'){chatOptions();return true}
+  if(t.id==='co-ok'){S.settings.chatStyle=$('#co-style').value;S.settings.chatSys=$('#co-sys').value.trim();S.settings.chatThink=$('#co-think').checked;if(!$('#co-wiki').disabled)S.settings.chatWiki=$('#co-wiki').checked;const n=$('#co-title').value.trim();if(n&&!$('#co-title').disabled&&n!==CH.cur.title){CH.cur.title=n;chatSave()}persist();$('#dlg').close();chatState();return true}
+  if(t.id==='co-share'){if(APP?.shareText)APP.shareText(CH.cur.title||'Chat',chatText());else copyText(chatText(),t);return true}
+  if(t.id==='vis-on'){const m=curModel(),st=S.status.server;$('#dlg').close();S.settings.vision={...(S.settings.vision||{}),[m.id]:true};persist();S.oneclick='chat';await start(m.id,st.tag||'',{});return true}
+  if(d.visgo){$('#dlg').close();S.settings.vision={...(S.settings.vision||{}),[d.visgo]:true};persist();compute();S.oneclick='chat';await start(d.visgo,BEST[d.visgo].q.tag,{});return true}
+  return false;
 }
 function agentTab(){
   const base=S.mode==='app'?location.origin+'/v1':'http://127.0.0.1:7777/v1';
@@ -766,7 +1070,7 @@ function agentTab(){
 }
 function settingsTab(){
   $('#autostart').checked=!!S.settings.autostart;$('#auto-l').hidden=S.mode!=='app';
-  $('#ctx').value=String(S.settings.ctx);$('#res').value=S.settings.reserve;$('#resv').textContent=f1(S.settings.reserve)+' GB';$('#tight').checked=!!S.settings.tight;
+  $('#ctx').value=String(ctxNow());$('#res').value=S.settings.reserve;$('#resv').textContent=f1(S.settings.reserve)+' GB';$('#res-l').hidden=$('#tight-l').hidden=HW.ram.android;$('#tight').checked=!!S.settings.tight;
   const app=S.mode==='app';
   $('#hw-src').textContent=app?(S.whatIf?'Was-wäre-wenn: Die Empfehlungen rechnen mit der gewählten Vorlage statt mit deiner echten Hardware.':'Von diesem Rechner gemessen. Freier Speicher wird alle 10 Sekunden aktualisiert.'):'Wähle eine Vorlage oder trag deine Werte ein. Die Browser-Version kann deine Hardware nicht genau auslesen.';
   const opts=(app?[['real','Dieser Rechner (gemessen)']]:[]).concat(Object.entries(PRESETS).map(([k,p])=>[k,p.label]));
@@ -790,8 +1094,8 @@ function settingsTab(){
   $('#cal-list').innerHTML=mine.length?`<table><tbody>${mine.slice(-6).reverse().map(c=>`<tr><td>${esc(c.name||c.model)}</td><td class="r num">${tps(c.gen)} statt ${tps(c.est)} t/s</td><td class="mute small">${new Date(c.date).toLocaleDateString('de-DE')}</td></tr>`).join('')}</tbody></table>`:'';
   $('#cat-info').innerHTML=`Stand <b>${esc(CAT.version)}</b>, ${CAT.base.length} normale, ${CAT.unc.length} unzensierte und ${CAT.cloud.length} Cloud-Modelle. Quelle: ${esc(S.catSource||'in die Seite eingebaut')}.`;
   $('#cat-reload').hidden=!app;
-  $('#lan').hidden=!app||S.status?.remote||S.status?.os==='android';$('#localm').hidden=!app;$('#d-verbinden').hidden=!app||!!S.status?.remote;
-  $('#info-n').textContent=`Katalog vom ${CAT.version.split('-').reverse().join('.')}`;$('#localm-n').textContent=S.local.length?`${S.local.length} auf dem Gerät, ${gb(S.local.reduce((a,l)=>a+(l.sizeGB||0),0))}`:'Noch nichts geladen';$('#offline').disabled=!app||S.status?.remote;
+  $('#lan').hidden=!app||S.status?.remote||S.status?.os==='android';$('#d-verbinden').hidden=!app||!!S.status?.remote;
+  $('#info-n').textContent=`Katalog vom ${CAT.version.split('-').reverse().join('.')}`;storage();diag();$('#offline').disabled=!app||S.status?.remote;
   if(app){
     $('#lan-on').checked=!!S.status?.lan?.on;
     $('#offline').checked=!!S.status?.state?.offline;
@@ -803,9 +1107,62 @@ function settingsTab(){
       <p class="mute" style="margin:4px 0 0">Adresse im Browser: <b>${esc(ln.url||'')}</b>. Zugriff nur aus dem eigenen Netz.</p>
       <h3 style="margin:16px 0 6px;font-size:15px">Gekoppelte Geräte</h3>
       ${devs.length?`<table><tbody>${devs.map(d=>`<tr><td>${esc(d.name)}</td><td class="mute">zuletzt ${esc(when(d.lastSeen))}</td><td class="r"><button style="min-height:36px" data-unpair="${esc(d.id)}">Abmelden</button></td></tr>`).join('')}</tbody></table><button id="pair-reset" style="margin-top:8px;min-height:36px">Alle abmelden</button>`:'<p class="mute" style="margin:0">Noch keins.</p>'}`:'';
-    $('#localm-list').innerHTML=S.local.length?`<table><tbody>${S.local.map(l=>`<tr><td>${esc(l.name)}</td><td class="r num">${gb(l.sizeGB)}</td><td><button style="min-height:36px" data-del="${esc(l.key)}">Löschen</button></td></tr>`).join('')}</tbody></table>`:'<p class="mute small">Noch nichts geladen.</p>';
   }
 }
+/* Was liegt auf dem Gerät, wie viel ist frei, was kann weg */
+function storage(){
+  const l=S.local||[],sum=l.reduce((a,x)=>a+(x.sizeGB||0),0),wk=(WK.inst||[]).reduce((a,x)=>a+(x.size||0)/1e9,0),free=HW.diskFreeGB||0,tot=HW.diskTotalGB||0;
+  $('#localm-n').textContent=l.length?`${l.length===1?'Ein Modell':l.length+' Modelle'}, ${gb(sum)} belegt${free?`, ${gb(free)} frei`:''}`:`Noch nichts geladen${free?`, ${gb(free)} frei`:''}`;
+  const pc=v=>tot?clamp(v/tot*100,0.6,100):0;
+  $('#localm-list').innerHTML=`<p class="small mute" style="margin-top:0">Modelle bleiben nach dem Laden auf dem Gerät, damit sie ohne Internet starten. Was du nicht brauchst, kannst du hier löschen.</p>
+    ${tot?`<div class="sbar" role="img" aria-label="Modelle ${gb(sum)}, frei ${gb(free)} von ${gb(tot)}"><i style="width:${pc(sum)}%;background:var(--co)"></i><i style="width:${pc(wk)}%;background:var(--cos)"></i><i style="width:${pc(Math.max(0,tot-free-sum-wk))}%;background:var(--mute);opacity:.45"></i></div>
+    <p class="legend" style="margin:8px 0 14px"><span><b style="background:var(--co)"></b>Modelle ${gb(sum)}</span>${wk?`<span><b style="background:var(--cos)"></b>Wikipedia ${gb(wk)}</span>`:''}<span><b style="background:var(--mute);opacity:.45"></b>Anderes ${gb(Math.max(0,tot-free-sum-wk))}</span><span>Frei ${gb(free)}</span></p>`:''}
+    ${l.length?`<ul class="ml">${l.map(x=>`<li class="mo"><div><b style="overflow-wrap:anywhere">${esc((mByRepo(x.name)?.name)||x.name)}</b><p class="small mute">${gb(x.sizeGB)}${x.partial?', <span class="st-warn">Download nicht fertig</span>':''}</p></div><button data-del="${esc(x.key)}">Löschen</button></li>`).join('')}</ul>${l.length>1?'<button data-del="*" style="margin-top:14px">Alle Modelle löschen</button>':''}`:'<p class="mute small">Noch kein Modell geladen.</p>'}`;
+}
+const mByRepo=n=>(CAT.base||CAT.local).concat(CAT.unc||[]).find(m=>m.quants.some(q=>q.repo.toLowerCase()===String(n).toLowerCase()));
+
+/* ---------- Diagnose: alles Wichtige auf einen Screenshot ---------- */
+S.errs=[];
+addEventListener('error',e=>{S.errs.push(`${e.message} (${e.lineno}:${e.colno})`);S.errs=S.errs.slice(-5)});
+addEventListener('unhandledrejection',e=>{S.errs.push(String(e.reason?.message||e.reason));S.errs=S.errs.slice(-5)});
+const PH={idle:'keins',starting:'startet',runtime:'lädt llama.cpp',downloading:'lädt herunter',loading:'lädt in den RAM',ready:'läuft',error:'Fehler',stopped:'gestoppt',crashed:'beim Laden abgestürzt'};
+function diagRows(){
+  const h=HW,a=h.ram.android,bs=CAT.local.map(m=>BEST[m.id]),cnt=f=>bs.filter(f).length,st=S.status?.server,l=S.status?.last,n=net(),b=oneBest();
+  const nm={normal:'Normal',unc:'Unzensiert',all:'Alle'}[kind()];
+  return [
+    ['Version',`${S.status?.version||'Vorführung'}${UPD.v?`, App ${UPD.v}`:''}, Katalog ${CAT.version}`],
+    ['Gerät',`${h.cpu.name}, ${h.cpu.cores} Kerne${h.cpu.fast?`, davon ${h.cpu.fast} schnelle`:''}`],
+    ['RAM',`${f1(h.ram.totalGB)} GB gesamt, ${f1(h.ram.availGB)} GB meldet das System als frei`],
+    ['Für Modelle nutzbar',a?`${f1(h.ram.freeGB)} GB, mit Risiko ${f1(h.ram.limitGB)} GB`:`${f1(Math.max(0,h.ram.freeGB-resNow()))} GB nach ${f1(resNow())} GB Reserve`],
+    ...(h.gpu?[['Grafik',`${h.gpu.name}${h.gpu.vramGB?`, ${f1(h.gpu.vramFreeGB)} von ${f1(h.gpu.vramGB)} GB frei`:''}`]]:[]),
+    ['Gesprächslänge',`${f0(ctxNow())} Tokens`],
+    ['Speicher',h.diskFreeGB?`${gb(h.diskFreeGB)} frei von ${gb(h.diskTotalGB||0)}, ${S.local.length===1?'ein Modell':S.local.length+' Modelle'} geladen`:'unbekannt'],
+    ['Netz',{wifi:'WLAN',cell:'Mobile Daten',none:'Kein Internet',other:'Andere Verbindung'}[n.type]||'unbekannt'],
+    ['Auswahl',`${nm}: ${cnt(e=>e.fits)} passen, ${cnt(e=>e.place==='tight')} grenzwertig, ${cnt(e=>e.place==='ssd')} zu groß`],
+    ['Empfehlung',b?`${b.m.name} ${b.q.tag}: braucht ${f1(b.need)} GB, ${b.meas?'gemessen':'geschätzt'} ${tps(b.gen)} Tokens/s`:'keine'],
+    ['Messungen',CF.n?`${CF.n}, Tempo ×${f1(CF.g)}`:'noch keine'],
+    ['Modell gerade',st&&st.phase!=='idle'?`${st.label||st.repo||''}: ${PH[st.phase]||st.phase}${st.sec?` seit ${dur(st.sec)}`:''}${st.exit?`, Ende: ${st.exit}`:''}`:'keins'],
+    ...(st?.error?[['Fehler',st.error]]:[]),
+    ...(l?[['Start davor',`${l.label||l.repo} ${l.tag||''}: ${PH[l.phase]||l.phase}${l.exit?', '+l.exit:''}${l.error?', '+l.error:''} (${l.at?new Date(l.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''})`]]:[]),
+    ...(Object.keys(S.status?.state?.failed||{}).length?[['Zuletzt gescheitert',Object.entries(S.status.state.failed).map(([k,v])=>`${k}: ${v}`).join('; ')]]:[]),
+    ...(S.errs.length?[['Fehler auf der Seite',S.errs.join(' | ')]]:[])
+  ];
+}
+function diagTop(){return CAT.local.map(m=>BEST[m.id]).sort((a,b)=>SORT.idx(a)-SORT.idx(b)).slice(0,14).map(e=>`${e.m.name} ${e.q.tag}: ${f1(e.need)} GB, ${PLACE[e.place][0]}, ${tps(e.gen)} t/s${e.bad?', gescheitert':''}`)}
+function diagText(){
+  let r='';try{r=APP.report()||''}catch(e){}
+  const st=S.status?.server;
+  return ['KI-Zentrale Diagnose, '+new Date().toLocaleString('de-DE'),...diagRows().map(([k,v])=>k+': '+v),'','Modelle:',...diagTop(),
+    ...(st?.args?.length?['','Aufruf: '+st.args.join(' ')]:[]),...(st?.log?.length?['','Modellprotokoll:',...st.log.slice(-25)]:[]),...(r?['','App:',r]:[])].join('\n');
+}
+function diag(){
+  if(!$('#d-diag').open)return;
+  $('#dg-body').innerHTML=`<table class="dg"><tbody>${diagRows().map(([k,v])=>`<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
+    <details style="margin-top:12px"><summary class="small">Modelle im Einzelnen</summary><pre class="log" style="max-height:none">${esc(diagTop().join('\n'))}</pre></details>
+    <details style="margin-top:8px"><summary class="small">Ganzer Bericht mit Protokoll</summary><pre class="log" style="max-height:none">${esc(diagText())}</pre></details>`;
+  $('#dg-restart').hidden=$('#dg-safe').hidden=!(APP&&APP.restart&&!S.status?.remote);$('#dg-share').hidden=!(APP&&APP.shareText);
+}
+async function copyText(x,b){let ok=true;try{if(APP?.copyText)APP.copyText(x);else await navigator.clipboard.writeText(x)}catch(e){ok=false}if(b){const o=b.dataset.l||(b.dataset.l=b.textContent);b.textContent=ok?'Kopiert':'Geht hier nicht';setTimeout(()=>b.textContent=o,1600)}}
 function footer(){
   $('#foot-idx').textContent=`Intelligenz: ${CAT.indexName}, Katalog-Stand ${CAT.version}. ${CAT.indexNote}`;
   $('#srcs').innerHTML=CAT.sources.map(s=>`<li><a href="${esc(s.url)}">${esc(s.name)}</a></li>`).join('');
@@ -816,39 +1173,69 @@ function render(){
 function renderLive(){compute();mach();oneClick();facts();modelsTab();compare();runner();chatState();agSide()}
 
 /* ---------- Navigation ---------- */
+const fitChat=()=>document.documentElement.style.setProperty('--hh',$('header.top').offsetHeight+'px');
 const VIEWS=['modelle','chat','agent','mehr'];
 const OLD={cockpit:'modelle',einstellungen:'mehr',wissen:'d-wissen',vergleich:'d-vergleich'};
 function route(){
   let v=location.hash.slice(1);v=OLD[v]||v;let sub=null;
   if(/^(d-[a-z]+|localm)$/.test(v)&&$('#'+v)){sub=$('#'+v);v='mehr'}
   if(!VIEWS.includes(v))v='modelle';
+  if($('#dlg').open)$('#dlg').close();
   for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);
+  document.body.classList.toggle('chatting',v==='chat');side(false);if(v==='chat'){fitChat();chatAll()}
   for(const a of document.querySelectorAll('nav.tabs a')){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
-  if(sub){sub.open=true;sub.scrollIntoView({block:'start'})}else scrollTo(0,0);
+  if(sub){sub.open=true;if(sub.id==='d-diag')diag();sub.scrollIntoView({block:'start'})}else scrollTo(0,0);
   if(v==='agent')agRender();
 }
 addEventListener('hashchange',route);
 
 /* ---------- Aktionen ---------- */
 function dialog(html){$('#dlg-body').innerHTML=html+'<div class="acts"><button id="dlg-x">Schließen</button></div>';$('#dlg').showModal()}
-async function start(mid,tag){
-  const m=mById(mid);const q=m.quants.find(x=>x.tag===tag)||m.quants[0];const e=estimate(m,q);
+/* Netz: Die Android-App sagt, ob WLAN oder Mobilfunk. Im Browser am PC ist das unbekannt ('?'). */
+function net(){if(S.netTest)return S.netTest;if(S.status?.remote)return {type:'?'};try{return JSON.parse(APP.network())}catch(e){return {type:'?'}}}
+const onCell=n=>n.type==='cell'||(n.metered&&n.type!=='?'&&n.type!=='none');
+const hasProj=q=>(localOf(q)?.files||[]).some(f=>/mmproj/i.test(f));
+async function start(mid,tag,o={}){
+  const m=mById(mid);if(!m)return;const q=m.quants.find(x=>x.tag===tag)||m.quants[0];const e=estimate(m,q);
   if(S.mode!=='app'){
     dialog(`<h3>${esc(m.name)}</h3><p>Im Browser kann nichts geladen werden. In der App reicht ein Tipp. Hier siehst du den Ablauf im Zeitraffer und kannst danach im Chat erleben, wie schnell das Modell schreibt.</p><div class="acts"><button class="pri" data-sim="${esc(m.id)}|${esc(q.tag)}">Vorführen</button><a class="btn" href="https://github.com/Hiaselabs/ki-launcher/releases/latest">App laden</a></div>`);
     return;
   }
-  if(!e.fits&&!confirm2(e))return;
-  try{await api('/api/model/start',{repo:q.repo,tag:q.tag,alias:m.hf?'hf-modell':m.id,label:m.name,ctx:S.settings.ctx,expectGB:m.hf?0:q.diskGB,modelId:m.id,estGen:e.rawGen,estPp:e.rawPp,hw:hwKey()});location.hash='#modelle';scrollTo(0,0);poll(true)}
+  const ph=HW.ram.android,vis=visOn(m);
+  if(!o.force&&(e.place==='ssd'||(e.place==='tight'&&!ph))){confirm2(e);return}
+  const have=isDownloaded(m,q)&&(!vis||hasProj(q)),size=isDownloaded(m,q)?(m.vision||0):q.diskGB+(vis?m.vision:0),n=net();
+  if(!have){
+    if(HW.diskFreeGB&&HW.diskFreeGB<size+0.7){dialog(`<h3>Zu wenig Speicherplatz</h3><p>${esc(m.name)} braucht ${gb(size)}, frei sind ${gb(HW.diskFreeGB)}.</p><div class="acts"><a class="btn pri" href="#localm" data-dlgx>Modelle löschen</a></div>`);return}
+    if(n.type==='none'){dialog(`<h3>Kein Internet</h3><p>${esc(m.name)} ist noch nicht auf dem Gerät. Verbinde dich mit dem WLAN und versuch es noch einmal.</p>`);return}
+    if(onCell(n)&&!o.cell){dialog(`<h3>Du bist nicht im WLAN</h3><p>${esc(m.name)} ist ${gb(size)} groß. Über mobile Daten kann das dein Datenvolumen aufbrauchen.</p><div class="acts"><button class="pri" data-wait="${esc(m.id)}|${esc(q.tag)}">Auf WLAN warten</button><button data-cell="${esc(m.id)}|${esc(q.tag)}">Trotzdem laden</button></div>`);return}
+  }
+  S.wait=null;S.cellOK=!!o.cell;S.crashSeen=true;S.last={mid,tag:q.tag,gb:size,name:m.name};
+  try{await api('/api/model/start',{repo:q.repo,tag:q.tag,alias:m.hf?'hf-modell':m.id,label:m.name,ctx:ctxNow(),expectGB:m.hf?0:q.diskGB+(vis?m.vision:0),modelId:m.id,estGen:e.rawGen,estPp:e.rawPp,hw:hwKey(),vision:vis,tight:ph&&!e.fits,noFetch:have&&onCell(n)});if(!o.stay){location.hash='#modelle';scrollTo(0,0)}poll(true)}
   catch(err){dialog(`<h3>Start fehlgeschlagen</h3><p>${esc(err.message)}</p>`)}
 }
-function confirm2(e){return window.__force||(dialog(`<h3>Passt eigentlich nicht</h3><p>${esc(e.m.name)} braucht etwa ${gb(e.need)}, frei sind gerade weniger. Schließ andere Programme oder nimm eine kleinere Variante. Wenn du es trotzdem versuchst, wird es sehr langsam.</p><div class="acts"><button class="pri" id="force" data-start="${esc(e.m.id)}|${esc(e.q.tag)}">Trotzdem starten</button></div>`),false)}
+function confirm2(e){dialog(`<h3>Vermutlich zu groß</h3><p>${why(e)} ${HW.ram.android?'Android beendet die App dann wahrscheinlich beim Laden. Kaputt gehen kann nichts.':'Wenn du es trotzdem versuchst, wird es sehr langsam.'}</p><div class="acts"><button class="pri" id="force" data-start="${esc(e.m.id)}|${esc(e.q.tag)}">Trotzdem versuchen</button></div>`)}
+/* Bei jedem Abfragen: WLAN weg während des Ladens? Dann anhalten. WLAN wieder da? Dann weiter. */
+async function netWatch(){
+  const n=net(),st=S.status?.server;if(n.type==='?')return;
+  if(st?.phase==='downloading'&&onCell(n)&&!S.cellOK&&S.last){S.wait={...S.last,paused:true};await api('/api/model/stop',{}).catch(()=>{});runner();return}
+  if(S.wait&&n.type!=='none'&&!onCell(n)){const w=S.wait;S.wait=null;await loadLocal();start(w.mid,w.tag,{stay:true,force:true})}
+}
 document.addEventListener('toggle',ev=>{const d=ev.target;
   if(d.dataset?.mo){const id=d.dataset.mo;if(!!S.open[id]!==d.open){S.open[id]=d.open;modelsTab()}return}
-  if(d.id==='d-wissen'&&d.open)wkLoad();if(d.id==='d-vergleich'&&d.open)compare();
-  if(d.classList?.contains('tc')&&d.dataset.i!=null){const it=AG.items[+d.dataset.i];if(it)it.uOpen=d.open}},true);
+  if(d.id==='d-wissen'&&d.open)wkLoad();if(d.id==='d-vergleich'&&d.open)compare();if(d.id==='d-diag'&&d.open)diag();
+  if(d.classList?.contains('tc')&&d.dataset.i!=null){const it=AG.items[+d.dataset.i];if(it)it.uOpen=d.open}
+  if(d.dataset?.th!=null&&S.chat[+d.dataset.th])S.chat[+d.dataset.th].tOpen=d.open;},true);
 document.addEventListener('click',async ev=>{
   const t=ev.target.closest('button');if(!t)return;
   if(t.id==='dlg-x'){$('#dlg').close();return}
+  if(t.dataset.wait){const[m,q]=t.dataset.wait.split('|'),x=mById(m),y=x.quants.find(z=>z.tag===q)||x.quants[0];$('#dlg').close();S.wait={mid:m,tag:y.tag,gb:y.diskGB,name:x.name};location.hash='#modelle';runner();poll(true);return}
+  if(t.dataset.cell){const[m,q]=t.dataset.cell.split('|');if($('#dlg').open)$('#dlg').close();await start(m,q,{cell:true,force:true});return}
+  if(t.id==='wait-x'){S.wait=null;runner();oneClick();return}
+  if(t.id==='crash-x'){S.crashSeen=true;crashNote();return}
+  if(await chatClick(t))return;
+  if(t.id==='dg-copy'){copyText(diagText(),t);return}
+  if(t.id==='dg-share'){try{APP.shareText('KI-Zentrale Diagnose',diagText())}catch(e){copyText(diagText(),t)}return}
+  if(t.id==='dg-restart'||t.id==='dg-safe'){try{APP.restart(t.id==='dg-safe')}catch(e){location.reload()}return}
   if(t.dataset.one){await oneGo(t.dataset.one);return}
   if(t.dataset.kind){S.settings.kind=t.dataset.kind;delete S.settings.uncensored;showBig=false;S.autoNote=null;persist();render();loadDisc();return}
   if(t.id==='showbig'){showBig=!showBig;modelsTab();return}
@@ -878,10 +1265,16 @@ document.addEventListener('click',async ev=>{
   if(t.id==='ag-new'){AG.items=[];AG.msgs=[];AG.stats=null;agRender();$('#ag-in').focus();return}
   if(t.id==='ag-close'){AG.root=null;AG.items=[];AG.msgs=[];AG.changed=[];agRender();return}
   if(t.dataset.copy!==undefined){try{await navigator.clipboard.writeText(t.dataset.copy);t.textContent='Kopiert'}catch(e){t.textContent='Markieren und kopieren'}setTimeout(()=>t.textContent='Kopieren',1800);return}
-  if(t.dataset.start){const[m,q]=t.dataset.start.split('|');if(t.id==='force'){window.__force=true;$('#dlg').close()}await start(m,q);window.__force=false;return}
+  if(t.dataset.start){const[m,q]=t.dataset.start.split('|');const f=t.id==='force';if(f)$('#dlg').close();await start(m,q,{force:f});return}
   if(t.dataset.sim){const[m,q]=t.dataset.sim.split('|');$('#dlg').close();simStart(m,q);return}
   if(t.dataset.task){S.task=t.dataset.task;compare();return}
-  if(t.dataset.del){try{await api('/api/local/delete',{key:t.dataset.del});await loadLocal();settingsTab()}catch(e){dialog(`<p>${esc(e.message)}</p>`)}return}
+  if(t.dataset.del){const k=t.dataset.del,all=k==='*',l=S.local.find(x=>x.key===k),g=all?S.local.reduce((a,x)=>a+x.sizeGB,0):l?.sizeGB||0;
+    dialog(`<h3>${all?'Alle Modelle löschen?':'Modell löschen?'}</h3><p>${all?'':`${esc(l?.name||k)}. `}Das gibt ${gb(g)} frei. Du kannst es jederzeit neu laden. Deine Chats bleiben.</p><div class="acts"><button class="pri" data-delok="${esc(k)}">Löschen</button></div>`);return}
+  if(t.dataset.delok){const k=t.dataset.delok;$('#dlg').close();
+    if(S.mode!=='app'){S.local=k==='*'?[]:S.local.filter(x=>x.key!==k);settingsTab();return}
+    const st=S.status?.server;if(st&&['ready','loading','starting','downloading'].includes(st.phase)&&(k==='*'||localOf(st)?.key===k)){await api('/api/model/stop',{}).catch(()=>{});await new Promise(r=>setTimeout(r,400))}
+    try{await api('/api/local/delete',{key:k})}catch(e){dialog(`<p>${esc(e.message)}</p>`)}
+    S.crashSeen=true;await loadLocal();await poll(true);renderLive();settingsTab();return}
   if(t.id==='stop'){if(S.sim){clearInterval(S.simT);S.status.server.phase='stopped';runner();chatState();oneClick();return}await api('/api/model/stop',{}).catch(()=>{});poll(true);return}
   if(t.id==='hwref'){await refreshHw();return}
   if(t.id==='cal-reset'){const k=hwKey();S.calib=S.calib.filter(c=>c.hw!==k);persist({calibReset:k});render();return}
@@ -895,7 +1288,7 @@ let qT=null;
 $('#q').addEventListener('input',()=>{modelsTab();clearTimeout(qT);qT=setTimeout(loadDisc,700)});
 $('#sort').addEventListener('change',modelsTab);
 $('#demo-dev').addEventListener('change',e=>{S.preset=e.target.value;clearInterval(S.simT);S.sim=false;if(S.status)S.status.server=null;showBig=false;persist();render();wkLoad()});
-$('#ctx').addEventListener('change',e=>{S.settings.ctx=+e.target.value;persist();renderLive()});
+$('#ctx').addEventListener('change',e=>{S.settings[HW.ram.android?'ctxPhone':'ctx']=+e.target.value;persist();renderLive()});
 $('#res').addEventListener('input',e=>{S.settings.reserve=+e.target.value;$('#resv').textContent=f1(S.settings.reserve)+' GB';persist();renderLive()});
 $('#tight').addEventListener('change',e=>{S.settings.tight=e.target.checked;persist();renderLive()});
 $('#preset').addEventListener('change',e=>{
@@ -920,36 +1313,24 @@ $('#calform').addEventListener('submit',ev=>{
 });
 $('#offline').addEventListener('change',async e=>{try{await api('/api/settings',{offline:e.target.checked});await poll(true)}catch(x){dialog(`<p>${esc(x.message)}</p>`)}settingsTab()});
 $('#lan-on')?.addEventListener('change',async e=>{try{await api('/api/settings',{lan:e.target.checked});await poll(true)}catch(x){dialog(`<p>${esc(x.message)}</p>`)}settingsTab()});
-$('#compose').addEventListener('submit',async ev=>{
-  ev.preventDefault();const txt=$('#ci').value.trim();if(!txt||S.chatBusy)return;
-  S.chat.push({r:'user',c:txt});$('#ci').value='';const a={r:'assistant',c:'',think:''};S.chat.push(a);S.chatBusy=true;chatState();
-  if(S.sim){await simReply(txt,a);S.chatBusy=false;chatState();return}
-  if(S.mode==='app'&&$('#ci-wiki').checked&&WK.inst.length){try{await wikiChat(a)}catch(e){a.c=a.c||('Fehler: '+e.message)}S.chatBusy=false;chatState();return}
-  const t0=performance.now();let first=0,toks=0;
-  try{
-    const r=await fetch('/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:S.status?.server?.alias||'lokal',stream:true,messages:S.chat.filter(m=>m!==a).map(m=>({role:m.r,content:m.c}))})});
-    if(!r.ok)throw new Error('Modell antwortet nicht ('+r.status+')');
-    const rd=r.body.getReader();const dec=new TextDecoder();let buf='';let tim=null;
-    for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
-      while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(d==='[DONE]')continue;
-        try{const j=JSON.parse(d);const dl=j.choices?.[0]?.delta||{};if(dl.content){a.c+=dl.content;toks++}if(dl.reasoning_content){a.think+=dl.reasoning_content;toks++}if(!first&&toks)first=performance.now();if(j.timings)tim=j.timings}catch(e){}}
-      chatState();}
-    const sec=(performance.now()-(first||t0))/1000;
-    a.stat=tim?`${tps(tim.predicted_per_second)} Tokens/s, ${tim.predicted_n} Tokens`:`${tps(toks/Math.max(sec,0.1))} Tokens/s`;
-  }catch(e){a.c=a.c||('Fehler: '+e.message)}
-  S.chatBusy=false;chatState();
-});
-$('#ci').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#compose').requestSubmit()}});
+$('#compose').addEventListener('submit',ev=>{ev.preventDefault();chatSend()});
+$('#ci').addEventListener('input',()=>{ciGrow();chatState()});
+$('#ci').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();chatSend()}});
+$('#ci').addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])];if(f.length){e.preventDefault();attAdd(f)}});
+$('#ch-file').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';if(f.length)attAdd(f)});
+$('#ch').addEventListener('dragover',e=>e.preventDefault());
+$('#ch').addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length)attAdd(e.dataTransfer.files)});
+$('#ch-q').addEventListener('input',chatList);
+addEventListener('resize',()=>fitChat());
 $('#ag-form').addEventListener('submit',ev=>{ev.preventDefault();if(AG.busy){agStop();return}const v=$('#ag-in').value.trim();if(!v)return;$('#ag-in').value='';agRun(v)});
 $('#ag-in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#ag-form').requestSubmit()}});
 $('#autostart').addEventListener('change',e=>{S.settings.autostart=e.target.checked;persist()});
-$('#ci-wiki').addEventListener('change',e=>{S.settings.chatWiki=e.target.checked;persist()});
 new ResizeObserver(()=>{if($('#sc').clientWidth>0)compare()}).observe($('#sc'));
 
 /* ---------- Vorführung (Browser-Version) ---------- */
 function simStart(mid,tag){
   const m=mById(mid);const q=m.quants.find(x=>x.tag===tag)||m.quants[0];const e=estimate(m,q);
-  clearInterval(S.simT);S.sim=true;S.chat=[];
+  clearInterval(S.simT);S.sim=true;
   const gen=Math.max(e.gen||0,0.5),pp=Math.max(e.pp||0,5);
   const srv={phase:'runtime',label:m.name,repo:q.repo,tag:q.tag,alias:m.id,totalGB:q.diskGB,doneGB:0,mbps:0,runtimePct:0,log:[],sim:true,gen,pp};
   S.status={...(S.status||{}),server:srv};
@@ -961,19 +1342,22 @@ function simStart(mid,tag){
     else if(t<12.5){srv.phase='loading';srv.doneGB=q.diskGB;srv.mbps=0;L('load_tensors: Modell wird in den Speicher geladen')}
     else{srv.phase='ready';L('Server bereit, Tempo wird gemessen');const j=0.92+Math.random()*0.12;srv.bench={gen:gen*j,pp:pp*(0.9+Math.random()*0.15),est:gen,date:'sim',sim:true};clearInterval(S.simT);
       if(S.oneSim){const g=S.oneSim;S.oneSim=false;location.hash='#'+g;if(g==='agent'){$('#ag-in').value=DEMO[0].task;agRender()}}}
-    runner();chatState();if(ph0!==srv.phase){oneClick();modelsTab()}
+    runner();chatState();if(ph0!==srv.phase){oneClick();modelsTab();if(srv.phase==='ready')chatReady()}
   },200);
   location.hash='#modelle';scrollTo(0,0);runner();chatState();oneClick();modelsTab();
 }
 const SIM_ANSWERS=[
- [/python|skript|script|code|duplikat|programm|funktion/i,"Hier ist ein kurzes Python-Skript, das doppelte Dateien in einem Ordner findet. Es vergleicht die Dateien über ihren SHA-256-Hash, also auch dann, wenn die Namen verschieden sind.\n\nimport hashlib, sys\nfrom pathlib import Path\n\ndef hash_datei(p, block=1 << 20):\n    h = hashlib.sha256()\n    with open(p, 'rb') as f:\n        while chunk := f.read(block):\n            h.update(chunk)\n    return h.hexdigest()\n\nordner = Path(sys.argv[1] if len(sys.argv) > 1 else '.')\ngesehen = {}\nfor p in ordner.rglob('*'):\n    if p.is_file():\n        gesehen.setdefault(hash_datei(p), []).append(p)\n\nfor h, dateien in gesehen.items():\n    if len(dateien) > 1:\n        print('Doppelt:', *dateien, sep='\\n  ')\n\nStarte es mit: python duplikate.py C:\\Fotos"],
+ [/python|skript|script|code|duplikat|programm|funktion\b/i,"Hier ist ein kurzes Python-Skript, das doppelte Dateien in einem Ordner findet. Es vergleicht die Dateien über ihren SHA-256-Hash, also auch dann, wenn die Namen verschieden sind.\n\n```python\nimport hashlib, sys\nfrom pathlib import Path\n\ndef hash_datei(p, block=1 << 20):\n    h = hashlib.sha256()\n    with open(p, 'rb') as f:\n        while chunk := f.read(block):\n            h.update(chunk)\n    return h.hexdigest()\n\nordner = Path(sys.argv[1] if len(sys.argv) > 1 else '.')\ngesehen = {}\nfor p in ordner.rglob('*'):\n    if p.is_file():\n        gesehen.setdefault(hash_datei(p), []).append(p)\n\nfor h, dateien in gesehen.items():\n    if len(dateien) > 1:\n        print('Doppelt:', *dateien, sep='\\n  ')\n```\n\nStarte es mit: python duplikate.py C:\\Fotos"],
+ [/wärmepumpe/i,"Eine Wärmepumpe funktioniert wie ein **Kühlschrank rückwärts**: Sie holt Wärme von draußen und gibt sie drinnen ab.\n\n1. **Verdampfen:** Ein Kältemittel nimmt außen Wärme auf und wird zu Gas, auch bei Kälte.\n2. **Verdichten:** Ein Kompressor presst das Gas zusammen, dabei wird es heiß.\n3. **Verflüssigen:** Das heiße Gas gibt die Wärme an die Heizung ab und wird wieder flüssig.\n4. **Entspannen:** Der Druck sinkt, das Mittel wird kalt, und es geht von vorn los.\n\nAus 1 kWh Strom werden so etwa 3 bis 4 kWh Wärme."],
+ [/absage|einladung/i,"Hier ein Vorschlag:\n\nServus Anna,\n\nvielen Dank für die Einladung, ich hab mich wirklich gefreut. Leider schaff ich es an dem Tag nicht. Lass uns bald etwas anderes ausmachen, vielleicht im Januar auf einen Kaffee?\n\nLiebe Grüße"],
+ [/packliste|berge/i,"## Packliste für zwei Tage\n\n- Wanderschuhe und dicke Socken\n- Regenjacke und eine warme Schicht\n- Trinkflasche, Brotzeit, Müsliriegel\n- Stirnlampe, Sonnencreme, Blasenpflaster\n- Karte offline aufs Handy, Powerbank\n- Ausweis und etwas Bargeld für die Hütte"],
  [/servus|hallo|hi\b|wer bist|was kannst/i,"Servus! Ich bin ein Sprachmodell, das komplett auf deinem Rechner läuft. Ich kann Fragen beantworten, Texte schreiben und mit dem Coding-Agent Code in deinem Projekt lesen und ändern. Nichts davon geht ins Internet."],
  [/bug|fehler|error|warum/i,"Schick mir die Fehlermeldung und die betroffene Funktion. Ich lese zuerst, wo der Wert herkommt, prüfe die Randfälle (leere Liste, None, falscher Typ) und schlage dann eine kleine Änderung mit Test vor. Mit dem Coding-Agent kann ich die Dateien direkt öffnen und den Test selbst laufen lassen."],
  [/./,"Gute Frage. In dieser Vorführung antworte ich mit festen Beispieltexten. Im Programm antwortet hier das echte Modell, und zwar ungefähr in dem Tempo, in dem dieser Text gerade erscheint. Probier zum Beispiel: „Schreib mir ein Python-Skript, das Duplikate in einem Ordner findet“."]
 ];
-async function simReply(txt,a){
+async function simReply(txt,a,sig){
   const st=S.status.server;const gen=st.bench?.gen||st.gen||5;const pp=st.bench?.pp||st.pp||50;
-  const ans=SIM_ANSWERS.find(([re])=>re.test(txt))[1];
+  const ans=txt==='__foto'?'In dieser Vorführung kann ich dein Foto nicht wirklich ansehen. In der App beschreibt das Modell hier, was darauf zu sehen ist, liest Text ab oder beantwortet Fragen dazu. Das Foto bleibt dabei auf deinem Gerät.':txt==='__datei'?'In der App liest das Modell deine Datei und kann sie **zusammenfassen**, **erklären** oder **überarbeiten**. In dieser Vorführung antworte ich mit diesem festen Text.':SIM_ANSWERS.find(([re])=>re.test(txt))[1];
   const inTok=Math.max(40,Math.round(txt.length/4)+30);
   await new Promise(r=>setTimeout(r,Math.min(6000,inTok/pp*1000)));
   const parts=ans.match(/\s*\S{1,4}|\s+/g)||[ans];const t0=performance.now();
@@ -981,7 +1365,7 @@ async function simReply(txt,a){
     a.c+=parts[i];
     const due=t0+(i+1)*1000/Math.min(gen,120);const wait=due-performance.now();
     if(wait>0)await new Promise(r=>setTimeout(r,wait));
-    if(i%2===0||i===parts.length-1)chatState();
+    chatTick();if(sig?.aborted){a.stat='Gestoppt';return}
     if(!S.sim||S.status?.server?.phase!=='ready'){a.c+=' …';break}
   }
   a.stat=`${tps(gen)} Tokens/s, ${parts.length} Tokens (Vorführung)`;
@@ -990,9 +1374,14 @@ async function simReply(txt,a){
 /* ---------- Ein Klick ---------- */
 function oneBest(){return PICKS.max||PICKS.bal||PICKS.fast||null}
 function isDownloaded(m,q){
-  const repo=q.repo.toLowerCase(),tag=(q.tag||'').toLowerCase();
-  return (S.local||[]).some(l=>(l.name||'').toLowerCase()===repo&&(l.files||[]).some(f=>!tag||f.toLowerCase().includes(tag)));
+  const l=localOf(q),tag=(q.tag||'').toLowerCase();
+  return !!l&&!l.partial&&(l.files||[]).some(f=>!/mmproj/i.test(f)&&(!tag||f.toLowerCase().includes(tag)));
 }
+const DEMO_CHATS=[
+ ['demochat1','Wärmepumpe einfach erklärt',2,[{r:'user',c:'Erklär mir einfach, wie eine Wärmepumpe funktioniert'},{r:'assistant',c:SIM_ANSWERS.find(([re])=>re.test('wärmepumpe'))[1],stat:'10 Tokens/s'}]],
+ ['demochat2','Packliste für die Berge',27,[{r:'user',c:'Mach mir eine Packliste für ein Wochenende in den Bergen'},{r:'assistant',c:SIM_ANSWERS.find(([re])=>re.test('packliste'))[1],stat:'11 Tokens/s'}]],
+ ['demochat3','Python-Skript für doppelte Dateien',100,[{r:'user',c:'Schreib mir ein Python-Skript, das doppelte Dateien findet'},{r:'assistant',c:SIM_ANSWERS.find(([re])=>re.test('python'))[1],stat:'9,4 Tokens/s'}]]
+];
 const CLOUD_VS=['opus55-medium','fable52-high','gpt62-sol-medium'];
 const cName=c=>c.name.replace(/^Claude /,'')+' '+c.effort;
 function vsGroup(title,rows,fmt,max){
@@ -1003,7 +1392,7 @@ function oneClick(){
   const st=S.status?.server,app=S.mode==='app';
   box.hidden=!!st&&['starting','runtime','downloading','loading','ready'].includes(st.phase);if(box.hidden)return;
   const e=oneBest(),unc=kind()==='unc';
-  if(!e){box.innerHTML='<h2>Gerade passt kein Modell</h2><p class="lead">Schließ ein paar Programme. Die Empfehlung rechnet bei jedem Start neu.</p>';return}
+  if(!e){box.innerHTML='<h2>Gerade passt kein Modell</h2><p class="lead">Schließ ein paar Programme. Unter „Diagnose“ siehst du, woran es liegt.</p><div class="acts"><a class="btn" href="#d-diag">Diagnose öffnen</a></div>';return}
   const bug=CAT.tasks.find(t=>t.id==='bugfix');
   const cl=CLOUD_VS.map(id=>CAT.cloud.find(c=>c.id===id)).filter(Boolean);
   const me={n:e.m.name,me:1};
@@ -1014,7 +1403,7 @@ function oneClick(){
   const open=box.querySelector('details')?.open;
   box.innerHTML=`<span class="role">${unc?'Bestes unzensiertes Modell':'Bestes Modell'} für ${app?'dieses Gerät':'dieses Beispielgerät'}</span>
     <h2>${esc(e.m.name)}</h2>
-    <p class="lead">${esc(e.m.summary)}</p>
+    <p class="lead">${esc(e.m.summary)} ${HW.ram.android?`Braucht ${gb(e.need)} von ${gb(HW.ram.freeGB)} nutzbarem RAM und schreibt ${e.meas?'gemessen':'etwa'} ${tps(e.gen)} Tokens/s.`:''}</p>
     <div class="acts"><button class="pri go" data-one="1">${app?(have?'Starten':'Laden und starten'):'Vorführen'}</button><span class="sub">${have?`Schon geladen, ${wo}.`:`${gb(e.q.diskGB)}, etwa ${dur(e.q.diskGB*80)} bei 100 Mbit. Startet und ${wo}.`}${pc?` Schneller geht es mit deinem PC: <a href="${esc(pc.url)}" style="color:var(--coi);font-weight:600">${esc(pc.name||'PC')} verbinden</a>.`:''}</span></div>
     <details${open?' open':''}><summary>Vergleich mit Claude und GPT</summary><div class="vs">${vsGroup('Intelligenz',intel,v=>v<10?f1(v):f0(v),70)}${vsGroup('Zeit für eine kleine Programmieraufgabe',time,v=>dur(v),Math.max(...time.map(r=>r.v)))}<p class="mute small" style="margin:0">Dein Modell läuft offline und kostet nichts pro Aufgabe. <a href="#d-vergleich" style="color:var(--coi)">Alle Vergleiche</a></p></div></details>`;
 }
@@ -1030,6 +1419,7 @@ async function oneGo(to){
 async function autoStart(){
   if(S.mode!=='app'||S.autoDone||!S.settings.autostart)return;S.autoDone=true;
   const st=S.status?.server;if(st&&!['idle','stopped','error'].includes(st.phase))return;
+  if(S.status?.safe||S.status?.last?.crashed)return;
   const best=oneBest();if(!best)return;
   if(isDownloaded(best.m,best.q)){S.oneclick=S.settings.autoAgent?'agent':'';await start(best.m.id,best.q.tag);return}
   const have=ALL.filter(e=>e.ok&&e.idx!=null&&e.gen>=2&&(!e.m.unc||kind()==='unc')&&isDownloaded(e.m,e.q));
@@ -1154,7 +1544,7 @@ async function agStream(body,ai,signal,onUpd=agUpdLast){
     onUpd()}
   calls.forEach((c,i)=>{if(!c.id)c.id='call_'+Date.now().toString(36)+i});
   if(tim?.predicted_per_second)AG.tps=tim.predicted_per_second;
-  return {content,calls:calls.filter(c=>c&&c.name),toks};
+  return {content,calls:calls.filter(c=>c&&c.name),toks,tim};
 }
 async function agRun(task){
   if(AG.busy||!task)return;
@@ -1354,7 +1744,6 @@ function wkRender(){
     <form id="wk-sf" class="row" style="margin-top:16px"><input type="search" id="wk-q" placeholder="In der Offline-Wikipedia suchen" value="${esc(WK.q)}" aria-label="Suchbegriff" style="flex:1 1 220px"><button class="pri">Suchen</button></form>
     <ul class="wk-hits" id="wk-hits">${wkHits()}</ul>`:'';
   $('#wk-src').textContent=`Paketliste: ${st.source||''}. Die Dateien kommen von Kiwix (download.kiwix.org), die Texte von Wikipedia (CC BY-SA).`;
-  $('#ci-wiki-l').hidden=!(S.mode==='app'&&WK.inst.length);
 }
 function wkHits(){
   if(!WK.hits)return '';
@@ -1379,25 +1768,26 @@ document.addEventListener('submit',async ev=>{
 const WTOOLS=[
  {type:'function',function:{name:'wiki_search',description:'Search the offline Wikipedia. Returns article titles, their paths and short snippets.',parameters:{type:'object',properties:{query:{type:'string',description:'A few keywords, best the likely article title'}},required:['query']}}},
  {type:'function',function:{name:'wiki_read',description:'Read the text of a Wikipedia article. Use a path from wiki_search.',parameters:{type:'object',properties:{path:{type:'string'}},required:['path']}}}];
-async function wikiChat(a){
+async function wikiChat(a,sig){
   a.notes=[];
   const msgs=[{role:'system',content:'You can look things up in an offline copy of Wikipedia with the tools wiki_search and wiki_read. For questions about facts, people, places, history, science or definitions: search first, read the one or two most relevant articles, then answer from what you read and name the articles you used. For chit-chat, writing or code, answer directly without the tools. If Wikipedia has nothing on it, say so. Answer in the language of the user.'},
-    ...S.chat.filter(m=>m!==a).map(m=>({role:m.r,content:m.c}))];
+    ...chatApi(a).filter(m=>m.role!=='system')];
+  const own=[STYLES[S.settings.chatStyle||'normal']?.[1],S.settings.chatSys].filter(Boolean).join('\n');if(own)msgs[0].content+='\n'+own;
   const model=S.status?.server?.alias||'lokal';const t0=performance.now();
   for(let step=0;step<6;step++){
     const ai={text:'',think:''};
-    const r=await agStream({model,messages:msgs,tools:WTOOLS,stream:true},ai,undefined,()=>{a.c=ai.text;a.think=ai.think;chatState()});
+    const r=await agStream({model,messages:msgs,tools:WTOOLS,stream:true,chat_template_kwargs:{enable_thinking:thinkOn()}},ai,sig,()=>{a.c=ai.text;a.think=ai.think;chatTick()});
     msgs.push({role:'assistant',content:r.content||'',...(r.calls.length?{tool_calls:r.calls.map(c=>({id:c.id,type:'function',function:{name:c.name,arguments:c.args||'{}'}}))}:{})});
     if(!r.calls.length){a.c=ai.text;break}
     for(const c of r.calls){
       let args={};try{args=JSON.parse(c.args||'{}')}catch(e){}
       let out;
-      if(c.name==='wiki_search'){a.notes.push({t:`Sucht in Wikipedia: „${args.query||''}“`});chatState();
+      if(c.name==='wiki_search'){a.notes.push({t:`Sucht in Wikipedia: „${args.query||''}“`});chatTick();
         try{const j=await api('/api/wiki/search?q='+encodeURIComponent(args.query||'')+'&n=6');out=j.hits.length?j.hits.map(h=>`${h.title}\npath: ${h.path}\n${h.snippet}`).join('\n\n'):'No results.'}catch(e){out='Error: '+e.message}}
       else if(c.name==='wiki_read'){
         try{const j=await api('/api/wiki/read?path='+encodeURIComponent(args.path||'')+'&max=9000');a.notes.push({t:'Liest: '+(j.title||args.path),href:args.path});out=j.text}catch(e){out='Error: '+e.message;a.notes.push({t:'Artikel nicht gefunden: '+(args.path||'')})}}
       else out='Unknown tool.';
-      msgs.push({role:'tool',tool_call_id:c.id,content:out});chatState();
+      msgs.push({role:'tool',tool_call_id:c.id,content:out});chatTick();
     }
   }
   a.stat=`${AG.tps?tps(AG.tps)+' Tokens/s, ':''}${dur((performance.now()-t0)/1000)} mit Nachschlagen`;
@@ -1442,16 +1832,17 @@ let pollT=null;
 async function poll(fast){
   clearTimeout(pollT);
   try{
-    const st=await api('/api/status');const was=S.status?.server?.phase;S.status=st;peersPanel();
+    const st=await api('/api/status');const was=S.status?.server?.phase;S.status=st;S.lost=0;peersPanel();netWatch();
     if(st.hw){const old=S.hwRaw;S.hwRaw=st.hw;if(!old||Math.abs((old.ram?.freeGB||0)-(st.hw.ram?.freeGB||0))>0.4||Math.abs(((old.gpus||[])[0]?.vramFreeGB||0)-((st.hw.gpus||[])[0]?.vramFreeGB||0))>0.4)renderLive()}
     if(st.state?.calib)S.calib=st.state.calib;
-    runner();chatState();oneClick();
+    runner();chatState();oneClick();diag();
+    if(was&&was!==st.server?.phase&&['error','stopped'].includes(st.server?.phase)){await loadLocal();renderLive();settingsTab()}
     if(was!=='ready'&&st.server?.phase==='ready'){agentTab();await loadLocal();renderLive();
       if(S.oneclick){const g=S.oneclick;S.oneclick='';if(g==='agent'&&!AG.root&&S.agent?.lastDir)await agOpen(S.agent.lastDir,true);location.hash='#'+g}
-      agRender()}
+      agRender();chatReady()}
     if(st.server?.bench&&!S.benchSeen?.[st.server.bench.date]){S.benchSeen={...(S.benchSeen||{}),[st.server.bench.date]:1};renderLive();settingsTab()}
-  }catch(e){}
-  const busy=['starting','runtime','downloading','loading'].includes(S.status?.server?.phase);
+  }catch(e){S.lost=(S.lost||0)+1;if(S.lost===3){$('#runner').hidden=false;$('#run-body').innerHTML=`<p class="st-bad" style="margin-top:0">Der Hintergrunddienst antwortet nicht mehr.</p><div class="acts"><button class="pri" id="dg-restart">Neu starten</button></div>`}}
+  const busy=S.wait||S.lost||['starting','runtime','downloading','loading'].includes(S.status?.server?.phase);
   pollT=setTimeout(poll,busy||fast?1500:10000);
 }
 async function refreshHw(){try{const h=await api('/api/hw?refresh=1');S.hwRaw=h;render()}catch(e){}}
@@ -1472,7 +1863,13 @@ async function init(){
   S.prevSnap=saved.snap||null;
   let st=null;
   if(location.protocol.startsWith('http')){
-    try{const c=new AbortController();setTimeout(()=>c.abort(),1500);const r=await fetch('/api/status',{cache:'no-store',signal:c.signal});if(r.ok){const j=await r.json();if(j.app==='ki-zentrale')st=j}else if(r.status===401){const j=await r.json().catch(()=>({}));if(j.pair){pairScreen();return}}}catch(e){}
+    /* Vom eigenen Dienst geladen: geduldig sein. Sonst (GitHub Pages) kurz probieren und als Vorführung weiter. */
+    const own=/^(127\.|localhost$|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|100\.)/.test(location.hostname);
+    for(let i=0;i<(own?4:1)&&!st;i++){
+      try{const c=new AbortController();const to=setTimeout(()=>c.abort(),own?9000:1500);const r=await fetch('/api/status',{cache:'no-store',signal:c.signal});clearTimeout(to);if(r.ok){const j=await r.json();if(j.app==='ki-zentrale')st=j}else if(r.status===401){const j=await r.json().catch(()=>({}));if(j.pair){pairScreen();return}}}catch(e){}
+      if(own&&!st)await new Promise(r=>setTimeout(r,800));
+    }
+    if(own&&!st){$('main').innerHTML='<h2>Der Hintergrunddienst antwortet nicht</h2><p>Die Oberfläche ist da, aber der Dienst dahinter reagiert nicht.</p><div class="acts"><button class="pri" onclick="window.KizApp&&KizApp.restart?KizApp.restart(false):location.reload()">Neu starten</button></div>';return}
   }
   if(st){
     S.mode='app';S.status=st;S.hwRaw=st.hw;
@@ -1488,10 +1885,10 @@ async function init(){
     }catch(e){}
   }
   if(!CAT){document.body.insertAdjacentHTML('afterbegin','<p style="padding:20px">Der Modellkatalog fehlt.</p>');return}
-  render();route();footer();checkUpdate(false);
+  await chatInit();render();route();footer();checkUpdate(false);
   const snap=snapshot();
-  $('#ci-wiki').checked=S.settings.chatWiki!==false;wkLoad();
-  if(S.mode==='app'){api('/api/state',{snap}).catch(()=>{});loadLocal().then(()=>{settingsTab();oneClick();autoStart()});loadAgent().then(()=>{agentTab();if(S.agent?.lastDir&&!AG.root)agOpen(S.agent.lastDir,true)});loadDisc();poll(false);peersPanel();if(st.os==='android'||!st.remote)findPeers()}
+  wkLoad();
+  if(S.mode==='app'){api('/api/state',{snap}).catch(()=>{});loadLocal().then(()=>{renderLive();settingsTab();autoStart()});loadAgent().then(()=>{agentTab();if(S.agent?.lastDir&&!AG.root)agOpen(S.agent.lastDir,true)});loadDisc();poll(false);peersPanel();if(st.os==='android'||!st.remote)findPeers()}
   else store.set({snap});
 }
 init();
