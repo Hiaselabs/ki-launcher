@@ -135,6 +135,7 @@ func (s *Server) addLog(gen int, line string) {
 	if line == "" {
 		return
 	}
+	line = strings.ReplaceAll(line, s.key, "…")
 	s.set(gen, func() {
 		// Fortschrittsbalken von llama.cpp überschreiben die letzte Zeile statt das Protokoll zu fluten
 		if n := len(s.log); n > 0 && isProgressLine(line) && isProgressLine(s.log[n-1]) {

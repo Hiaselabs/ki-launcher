@@ -174,20 +174,26 @@ public class BackendService extends Service {
         return n;
     }
 
+    /** Belegt heißt: Es nimmt jemand Verbindungen an. Auch ein eingefrorener Prozess tut das noch. */
+    private static boolean busy(int p) {
+        try (java.net.Socket s = new java.net.Socket()) {
+            s.connect(new java.net.InetSocketAddress("127.0.0.1", p), 300);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private static int choosePort() {
-        java.net.InetAddress lo = java.net.InetAddress.getLoopbackAddress();
-        for (int i = 0; i < 10; i++) {
-            try (java.net.ServerSocket s = new java.net.ServerSocket(PORT, 1, lo)) {
-                return PORT;
-            } catch (Exception e) {
-                try {
-                    Thread.sleep(200);
-                } catch (InterruptedException x) {
-                    break;
-                }
+        for (int i = 0; i < 8; i++) {
+            if (!busy(PORT)) return PORT;
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException x) {
+                break;
             }
         }
-        try (java.net.ServerSocket s = new java.net.ServerSocket(0, 1, lo)) {
+        try (java.net.ServerSocket s = new java.net.ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
             return s.getLocalPort();
         } catch (Exception e) {
             return PORT;
@@ -258,7 +264,19 @@ public class BackendService extends Service {
         try (FileOutputStream out = new FileOutputStream(f, true)) {
             long written = 0;
             int n;
+            StringBuilder head = new StringBuilder();
             while ((n = in.read(buf)) > 0) {
+                // Weicht das Backend selbst auf einen anderen Port aus, steht er in seiner ersten Ausgabe
+                if (head != null) {
+                    head.append(new String(buf, 0, n, "UTF-8"));
+                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("Oberfläche:\\s+http://127\\.0\\.0\\.1:(\\d+)/").matcher(head);
+                    if (m.find()) {
+                        port = Integer.parseInt(m.group(1));
+                        head = null;
+                    } else if (head.length() > 8000) {
+                        head = null;
+                    }
+                }
                 if (written < 2_000_000) {
                     out.write(buf, 0, n);
                     written += n;

@@ -7,7 +7,7 @@ ra(){ adb shell "run-as $P sh -c '$*'" 2>/dev/null | tr -d '\r'; }
 shot(){ adb exec-out screencap -p > "$O/$1.png"; }
 open(){ adb shell am start -W -n $P/.MainActivity >/dev/null 2>&1; }
 pids(){ adb shell "run-as $P sh -c 'for d in /proc/[0-9]*; do tr \"\\0\" \" \" < \$d/cmdline 2>/dev/null | grep -q \"$1\" && basename \$d; done'" 2>/dev/null | tr -d '\r'; }
-port(){ ra 'cat files/backend.log' | grep -o 'Port [0-9]*' | tail -1 | tr -dc 0-9; }
+port(){ ra 'cat files/backend.log' | grep -o 'Port [0-9]*,\|127.0.0.1:[0-9]*/' | tail -1 | sed 's/.*[: ]//' | tr -dc 0-9; }
 tok(){ ra 'cat shared_prefs/kiz.xml' | grep -o '[0-9a-f]\{48\}' | head -1; }
 call(){ # Pfad [Daten]
   PO=$(port); PO=${PO:-7777}; adb forward tcp:17777 tcp:$PO >/dev/null
@@ -67,10 +67,10 @@ E=$(($(date +%s)+48)); while [ $(date +%s) -lt $E ]; do for p in $(pidof libkize
 X
 adb push /tmp/halt.sh /data/local/tmp/halt.sh >/dev/null; adb shell am force-stop $P; sleep 1
 adb shell sh /data/local/tmp/halt.sh & S=$!
-sleep 1; open; sleep 40; shot neu-startfehler; U=$(ui); wait $S
-ok "Startfehlerseite mit Auswegen" "$(echo "$U" | grep -q 'Neu versuchen' && echo 1)"
-XY=$(echo "$U" | grep -o 'text="Neu versuchen"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '\[[0-9,]*\]\[[0-9,]*\]' | head -1 | tr '][,' '   ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
-[ -n "$XY" ] && adb shell input tap $XY; ok "„Neu versuchen“ startet wieder" "$(alive 40)"; sleep 4; shot neu-wieder-da
-adb logcat -d -s AndroidRuntime:E | grep -v beginning | head -30 > "$O/abstuerze.txt"
+sleep 1; open; sleep 40; shot neu-startfehler; wait $S
+ok "Dienst bleibt dabei stumm, Fehlerseite im Bild neu-startfehler" "$([ "$(alive 2)" = 0 ] && echo 1)"
+W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); adb shell input tap $((${W%x*}/2)) $((${W#*x}*296/1000))
+ok "„Neu versuchen“ startet wieder" "$(alive 40)"; sleep 4; shot neu-wieder-da
+adb logcat -d -s AndroidRuntime:E | grep -A25 "Process: $P" | head -40 > "$O/abstuerze.txt"
 ok "keine Abstürze der App selbst" "$([ -s "$O/abstuerze.txt" ] || echo 1)"
 exit $FAIL

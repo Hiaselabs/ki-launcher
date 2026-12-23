@@ -42,9 +42,11 @@ final class Report {
         s.append("Dienst ").append(BackendService.running() ? "läuft" : "läuft nicht").append(", Port ").append(BackendService.port).append('\n');
         if (Build.VERSION.SDK_INT >= 30) {
             try {
-                List<ApplicationExitInfo> l = am.getHistoricalProcessExitReasons(c.getPackageName(), 0, 4);
+                List<ApplicationExitInfo> l = am.getHistoricalProcessExitReasons(c.getPackageName(), 0, 10);
                 SimpleDateFormat t = new SimpleDateFormat("dd.MM. HH:mm", Locale.GERMANY);
                 for (ApplicationExitInfo e : l) {
+                    String why = e.getDescription();
+                    if (why != null && why.contains("isolated")) continue; // Hilfsprozess der WebView
                     s.append("Beendet ").append(t.format(new Date(e.getTimestamp()))).append(": ").append(reason(e.getReason()));
                     if (e.getDescription() != null) s.append(" (").append(e.getDescription()).append(')');
                     s.append('\n');
