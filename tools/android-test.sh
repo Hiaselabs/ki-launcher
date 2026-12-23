@@ -18,17 +18,24 @@ ui(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /s
 fresh(){ adb uninstall $P >/dev/null 2>&1; adb install -r -g "$1" >/dev/null 2>&1; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null; }
 START='{"repo":"test/Modell-GGUF","tag":"Q4_K_M","label":"Testmodell","ctx":4096,"modelId":"x","expectGB":0.1}'
 
-frozen(){ # Name: alter Dienst eingefroren, App abgeschossen, App neu geöffnet
-  open; ok "$1: erster Start" "$(alive 40)" "$2"
-  B=$(pids libkizentrale.so | head -1); A=$(adb shell pidof $P | tr -d '\r')
-  say "        Dienst $B, App $A"
-  ra "kill -STOP $B; kill -9 $A"; sleep 2; open
-  ok "$1: Neustart trotz eingefrorenem altem Dienst" "$(alive 45)" "$2"; shot "$1-nach-einfrieren"
+# Alter Dienst mit derselben Kennung hält Port 7777 und antwortet nie mehr (eingefroren)
+stuck(){
+  adb shell am force-stop $P; sleep 1
+  LIB=$(adb shell pm path $P | sed 's/package://;s/base.apk//' | tr -d '\r')lib/x86_64
+  ra "mkdir -p files/alt; nohup $LIB/libkizentrale.so --no-browser --port 7777 --data files/alt >/dev/null 2>&1 &"; sleep 3
+  Z=$(pids libkizentrale.so | head -1); ra "kill -STOP $Z"; sleep 1
+  say "        eingefroren: $Z $(adb shell grep State /proc/$Z/status | tr -d '\r'), Port 7777 belegt: $(adb shell 'cat /proc/net/tcp' | grep -ci ':1E61 00000000')"
+  open; ok "$1: startet trotz eingefrorenem altem Dienst" "$(alive 50)" "$2"; sleep 3; shot "$1-eingefroren"
+  say "        Protokoll: $(ra 'tail -c 300 files/backend.log' | tr '\n' '|')"
+  ra "kill -9 $Z"
 }
+adb root >/dev/null; sleep 3; adb wait-for-device
 adb shell settings put global hide_error_dialogs 1
-if [ -f "$ALT" ]; then say "== Bisherige Fassung (nur zum Vergleich)"; fresh "$ALT"; frozen alt egal; fi
+if [ -f "$ALT" ]; then say "== Bisherige Fassung (nur zum Vergleich)"; fresh "$ALT"; open; ok "alt: erster Start" "$(alive 40)" egal; stuck alt egal; fi
 say "== Neue Fassung"; fresh "$NEU"
-frozen neu; sleep 4; shot neu-start
+open; ok "neu: erster Start" "$(alive 40)"; sleep 4; shot neu-start
+stuck neu
+adb shell am force-stop $P; sleep 1; open; ok "neu: wieder normal" "$(alive 40)"
 ra 'cat files/backend.log' > "$O/backend.log"; grep -m1 'Start ' "$O/backend.log" | sed 's/^/        /' | tee -a "$R"
 C=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: 127.0.0.1:$(port)" http://127.0.0.1:17777/api/status); ok "ohne Schlüssel kein Zugriff ($C)" "$([ "$C" = 403 ] && echo 1)"
 say "        Hardware: $(call /api/hw | head -c 420)"
@@ -40,19 +47,27 @@ ok "Chat antwortet" "$(call /v1/chat/completions '{"messages":[]}' | grep -q Ser
 ok "Chat speichern" "$(call /api/chats/save '{"id":"abc123","title":"Test","msgs":[{"r":"user","c":"Hi"}]}' | grep -q true && echo 1)"
 say "        Aufruf: $(call /api/status | grep -o '"args":\[[^]]*\]' | head -c 420)"
 
-ra 'touch files/models/HAENGT'; call /api/model/start "$START" >/dev/null; sleep 11
+L=$(pids libllamaserver.so | head -1)
+adb shell am start-foreground-service -n $P/.BackendService -a $P.RESTART >/dev/null 2>&1; sleep 4
+ok "Dienst neu gestartet" "$(alive 30)"
+ok "alter Modellprozess wird dabei beendet ($L)" "$([ -n "$L" ] && ! adb shell "[ -d /proc/$L ]" && echo 1)"
+
+ra 'touch files/models/HAENGT'; call /api/model/start "$START" >/dev/null; sleep 12
+say "        Stand: $(call /api/status | grep -o '"phase":"[a-z]*"\|"log":\[[^]]*\]' | tr '\n' ' ' | head -c 300)"
 ok "Modell hängt beim Laden" "$(call /api/status | grep -q '"phase":"loading"' && echo 1)"
-A=$(adb shell pidof $P | tr -d '\r'); L=$(pids libllamaserver.so | head -1); B=$(pids libkizentrale.so | head -1)
-ra "kill -STOP $L $B; kill -9 $A"; sleep 2; open
+A=$(adb shell pidof $P | tr -d '\r'); adb shell kill -9 $A; sleep 3; open
 ok "Neustart nach Hänger beim Laden" "$(alive 45)"
-ok "alter Modellprozess ist weg" "$([ -z "$(pids libllamaserver.so | grep -x "$L")" ] && echo 1)"
 ok "Absturz wurde bemerkt" "$(call /api/status | grep -q '"crashed":true' && echo 1)"
 ok "Chat ist noch da" "$(call /api/chats | grep -q abc123 && echo 1)"
 sleep 4; shot neu-absturzhinweis
 
 # Startfehlerseite: jeden Dienst sofort anhalten
-A=$(adb shell pidof $P | tr -d '\r'); ( E=$((SECONDS+58)); while [ $SECONDS -lt $E ]; do for b in $(pids libkizentrale.so); do ra "kill -STOP $b"; done; done ) & S=$!
-ra "kill -9 $A"; sleep 1; open; sleep 50; shot neu-startfehler; U=$(ui); wait $S
+cat > /tmp/halt.sh <<'X'
+E=$(($(date +%s)+48)); while [ $(date +%s) -lt $E ]; do for p in $(pidof libkizentrale.so); do kill -STOP $p; done; done
+X
+adb push /tmp/halt.sh /data/local/tmp/halt.sh >/dev/null; adb shell am force-stop $P; sleep 1
+adb shell sh /data/local/tmp/halt.sh & S=$!
+sleep 1; open; sleep 40; shot neu-startfehler; U=$(ui); wait $S
 ok "Startfehlerseite mit Auswegen" "$(echo "$U" | grep -q 'Neu versuchen' && echo 1)"
 XY=$(echo "$U" | grep -o 'text="Neu versuchen"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '\[[0-9,]*\]\[[0-9,]*\]' | head -1 | tr '][,' '   ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
 [ -n "$XY" ] && adb shell input tap $XY; ok "„Neu versuchen“ startet wieder" "$(alive 40)"; sleep 4; shot neu-wieder-da

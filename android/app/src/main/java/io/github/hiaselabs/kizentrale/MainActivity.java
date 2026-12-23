@@ -104,9 +104,9 @@ public class MainActivity extends Activity {
             WindowInsetsController c = getWindow().getInsetsController();
             if (c != null) c.setSystemBarsAppearance(night ? 0 : WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
                     WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
-        } else {
-            getWindow().setStatusBarColor(cobalt);
         }
+        getWindow().setStatusBarColor(cobalt);
+        getWindow().setNavigationBarColor(night ? Color.parseColor("#0a0d18") : Color.WHITE);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -210,11 +210,11 @@ public class MainActivity extends Activity {
 
     private static String page(String body) {
         return "<!DOCTYPE html><html lang='de'><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
-                + "<style>:root{color-scheme:light dark}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:light-dark(#fff,#0a0d18);color:light-dark(#05070d,#eef1ff)}"
+                + "<style>:root{color-scheme:light dark;--b:#fff;--t:#05070d;--l:#cfd7f5;--z:#eef2ff}@media(prefers-color-scheme:dark){:root{--b:#0a0d18;--t:#eef1ff;--l:#28325e;--z:#111833}}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--b);color:var(--t)}"
                 + "header{background:#1240e0;color:#fff;padding:18px 20px}h1{margin:0;font-size:26px}h2{font-size:20px;margin:20px 20px 0}p{margin:12px 20px}"
-                + "button{display:block;width:calc(100% - 40px);margin:10px 20px;min-height:52px;border-radius:10px;border:1px solid light-dark(#cfd7f5,#28325e);background:transparent;color:inherit;font:600 16px system-ui,sans-serif}"
+                + "button{display:block;width:calc(100% - 40px);margin:10px 20px;min-height:52px;border-radius:10px;border:1px solid var(--l);background:transparent;color:inherit;font:600 16px system-ui,sans-serif}"
                 + "button.p{background:#1240e0;color:#fff;border-color:#1240e0}"
-                + "pre{margin:12px 20px 30px;padding:12px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.45;background:light-dark(#eef2ff,#111833)}</style></head>"
+                + "pre{margin:12px 20px 30px;padding:12px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.45;background:var(--z)}</style></head>"
                 + "<body><header><h1>KI-Zentrale</h1></header>" + body + "</body></html>";
     }
 

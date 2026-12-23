@@ -12,6 +12,8 @@
 </style>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#05070d,#eef1ff);--mute:light-dark(#4b5373,#9aa4cc);--zone:light-dark(#eef2ff,#111833);--line:light-dark(#cfd7f5,#28325e);--co:#1240e0;--coi:light-dark(#1240e0,#86a0ff);--cos:light-dark(#b9c9ff,#2d43a0);--cl:light-dark(#3b3f4a,#c3c7d3);--ok:light-dark(#0a7a3d,#4fd690);--warn:light-dark(#9a5300,#f1a64a);--bad:light-dark(#c0182f,#ff6f80);--hd:"Space Grotesk",system-ui,sans-serif}
+/* Ältere WebViews (vor Version 123) kennen light-dark() nicht */
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#fff;--ink:#05070d;--mute:#4b5373;--zone:#eef2ff;--line:#cfd7f5;--co:#1240e0;--coi:#1240e0;--cos:#b9c9ff;--cl:#3b3f4a;--ok:#0a7a3d;--warn:#9a5300;--bad:#c0182f}@media(prefers-color-scheme:dark){:root{--bg:#0a0d18;--ink:#eef1ff;--mute:#9aa4cc;--zone:#111833;--line:#28325e;--coi:#86a0ff;--cos:#2d43a0;--cl:#c3c7d3;--ok:#4fd690;--warn:#f1a64a;--bad:#ff6f80}}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
