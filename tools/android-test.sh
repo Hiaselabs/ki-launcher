@@ -75,6 +75,12 @@ sleep 1; open; sleep 40; shot neu-startfehler; wait $S
 ok "Dienst bleibt dabei stumm, Fehlerseite im Bild neu-startfehler" "$([ "$(alive 2)" = 0 ] && echo 1)"
 W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); adb shell input tap $((${W%x*}/2)) $((${W#*x}*296/1000))
 ok "„Neu versuchen“ startet wieder" "$(alive 40)"; sleep 4; shot neu-wieder-da
+# Benachrichtigung: einmal erklären, bei „Nicht nötig“ nie wieder von selbst fragen
+adb shell pm revoke $P android.permission.POST_NOTIFICATIONS; adb shell am force-stop $P; sleep 1; open; sleep 6; U=$(ui); shot neu-benachrichtigung
+ok "Benachrichtigung wird erklärt" "$(echo "$U" | grep -q 'Benachrichtigung erlauben?' && echo 1)"
+B=$(echo "$U" | grep -oi 'text="nicht nötig"[^>]*bounds="[^"]*"' | grep -o '\[[0-9]*,[0-9]*\]' | tr -d '[]' | tr '\n' ' '); set -- ${B//,/ }
+[ -n "$4" ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 2; adb shell am force-stop $P; sleep 1; open; sleep 6
+ok "fragt danach nicht noch einmal" "$([ -n "$4" ] && ! ui | grep -q 'Benachrichtigung' && [ "$(alive 20)" = 1 ] && echo 1)"
 adb logcat -d -s AndroidRuntime:E | grep -A25 "Process: $P" | head -40 > "$O/abstuerze.txt"
 ok "keine Abstürze der App selbst" "$([ -s "$O/abstuerze.txt" ] || echo 1)"
 exit $FAIL

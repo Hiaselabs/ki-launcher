@@ -2,6 +2,8 @@ package io.github.hiaselabs.kizentrale;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.NotificationManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -13,6 +15,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.provider.Settings;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -40,7 +44,8 @@ import java.nio.charset.StandardCharsets;
  */
 public class MainActivity extends Activity {
     static final String FINISH = "io.github.hiaselabs.kizentrale.FINISH";
-    private static final int PICK = 7;
+    private static final int PICK = 7, ASK_NOTIFY = 1;
+    private long askedAt;
 
     private static String home() {
         return "http://127.0.0.1:" + BackendService.port + "/";
@@ -171,9 +176,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
-        }
+        explainNotify();
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(finish, new IntentFilter(FINISH), Context.RECEIVER_NOT_EXPORTED);
         } else {
@@ -186,6 +189,61 @@ public class MainActivity extends Activity {
         startForegroundService(new Intent(this, BackendService.class));
         showStatus("Die KI-Zentrale startet …");
         waitForBackend();
+    }
+
+    // ---------------------------------------------------------------- Benachrichtigung
+
+    private boolean notifyOn() {
+        return getSystemService(NotificationManager.class).areNotificationsEnabled();
+    }
+
+    /** Erklärt genau einmal, wofür die Benachrichtigung da ist. Danach geht es nur noch unter „Mehr“. */
+    private void explainNotify() {
+        android.content.SharedPreferences p = getSharedPreferences("hinweise", MODE_PRIVATE);
+        if (Build.VERSION.SDK_INT < 33 || notifyOn() || p.getBoolean("benachrichtigung", false)) return;
+        new AlertDialog.Builder(this)
+                .setTitle("Benachrichtigung erlauben?")
+                .setMessage("Die KI-Zentrale läuft weiter, wenn du die App verlässt: Sie lädt Modelle fertig und hält das gestartete Modell bereit.\n\n"
+                        + "Die Benachrichtigung zeigt dir, dass sie noch läuft. Mit „Beenden“ darin schaltest du sie aus und bekommst RAM und Akku zurück.\n\n"
+                        + "Es kommt nur diese eine, ohne Ton und ohne Werbung. Ohne sie funktioniert alles genauso. Ändern kannst du das unter „Mehr“, „Berechtigungen“.")
+                .setPositiveButton("Erlauben", (d, w) -> askNotify())
+                .setNegativeButton("Nicht nötig", null)
+                .setOnDismissListener(d -> p.edit().putBoolean("benachrichtigung", true).apply())
+                .show();
+    }
+
+    private void askNotify() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            askedAt = SystemClock.elapsedRealtime();
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, ASK_NOTIFY);
+        } else notifySettings();
+    }
+
+    private void notifySettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+        } catch (Exception e) {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code != ASK_NOTIFY || results.length == 0) return;
+        if (results[0] == PackageManager.PERMISSION_GRANTED) {
+            startForegroundService(new Intent(this, BackendService.class)); // zeigt die Benachrichtigung gleich an
+        } else if (SystemClock.elapsedRealtime() - askedAt < 500) {
+            notifySettings(); // Android hat ohne Fenster abgelehnt, weil schon zweimal „Nicht zulassen“ gewählt wurde
+        }
+        web.evaluateJavascript("window.kizPerms && window.kizPerms()", null);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        updater.resume();
+        web.evaluateJavascript("window.kizPerms && window.kizPerms()", null);
     }
 
     /** Adressen im eigenen Gerät oder Heimnetz bleiben in der App, alles andere öffnet der Browser. */
@@ -369,6 +427,22 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void installUpdate(String url) {
             updater.installUpdate(url);
+        }
+
+        /** {"notify":true,"install":false} */
+        @JavascriptInterface
+        public String perms() {
+            return "{\"notify\":" + notifyOn() + ",\"install\":" + updater.mayInstall() + "}";
+        }
+
+        @JavascriptInterface
+        public void askPerm(String what) {
+            ui.post(() -> {
+                if ("notify".equals(what)) {
+                    if (notifyOn()) notifySettings();
+                    else askNotify();
+                } else if ("install".equals(what)) updater.askInstall();
+            });
         }
 
         /** {"type":"wifi|cell|other|none","metered":true} */

@@ -12,7 +12,13 @@ Die KI-Zentrale findet das beste lokale KI-Modell für deine Hardware, lädt es 
 | Android-Handy | `KI-Zentrale.apk` |
 | Nur ansehen, ohne Installation | `KI-Zentrale-Browser.html` |
 
-**Neu: Ladebalken und RAM-Anzeige**
+**Neu: Chat wieder ganz sichtbar, Berechtigungen erklärt**
+
+- **Behoben:** Lag ein Update bereit, rutschte im Chat das Eingabefeld aus dem Bild. Der Hinweis steht jetzt ganz unten unter „Modelle“ und „Mehr“, ein Punkt an „Mehr“ zeigt ihn an.
+- **Update auf zwei Wegen:** „APK herunterladen“ geht ohne besondere Erlaubnis. „In der App aktualisieren“ erklärt vorher, welche Erlaubnis es braucht, und macht danach von selbst weiter.
+- **Benachrichtigung:** Die App erklärt einmal, wofür sie da ist, und fragt dann nicht mehr von selbst. Alles Weitere steht unter „Mehr“, „Berechtigungen“.
+
+**Ladebalken und RAM-Anzeige**
 
 - **Zwei Balken.** Erst „Herunterladen“ mit GB, MB/s und Restzeit, dann „In den RAM laden“.
 - **RAM oben im Kopf.** Der Balken zeigt, was System und Apps belegen, was das Modell belegt und wie viel es noch braucht.

@@ -48,7 +48,7 @@ public final class Updater {
     private static final String DOWNLOADS = "https://github.com/" + REPO + "/releases/download/";
     private static final String LOG_FILE = "fehler.log";
 
-    /** Zustände: progress, confirm, permission, done, error. Wird im UI-Thread aufgerufen. */
+    /** Zustände: progress, confirm, permission, denied, done, error. Wird im UI-Thread aufgerufen. */
     public interface Listener {
         void onUpdate(String state, String msg);
     }
@@ -63,6 +63,8 @@ public final class Updater {
     private final String installAction;
     private BroadcastReceiver receiver;
     private volatile boolean updating;
+    /** Adresse, mit der es weitergeht, sobald die Erlaubnis da ist. */
+    private String waiting;
 
     public Updater(Activity activity, Listener listener) {
         this.activity = activity;
@@ -173,24 +175,44 @@ public final class Updater {
 
     // ---------------------------------------------------------------- Installieren
 
+    public boolean mayInstall() {
+        return Build.VERSION.SDK_INT < 26 || activity.getPackageManager().canRequestPackageInstalls();
+    }
+
+    /** Öffnet die Android-Seite, auf der man der App das Installieren von Apps erlaubt. */
+    public void askInstall() {
+        try {
+            activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + activity.getPackageName())));
+        } catch (Exception e) {
+            log("Einstellung „Unbekannte Apps“ nicht gefunden: " + e);
+        }
+    }
+
+    /** Zurück aus den Einstellungen: mit der Erlaubnis geht das wartende Update weiter. */
+    public void resume() {
+        String u = waiting;
+        if (u == null) return;
+        if (mayInstall()) installUpdate(u);
+        else {
+            waiting = null;
+            status("denied", "Ohne die Erlaubnis kann die App sich nicht selbst aktualisieren. „APK herunterladen“ geht trotzdem.");
+        }
+    }
+
     public void installUpdate(String url) {
         if (updating) { status("error", "Ein Update läuft schon."); return; }
         if (url == null || url.contains("..") || !url.regionMatches(true, 0, DOWNLOADS, 0, DOWNLOADS.length())) {
             status("error", "Ungültige Update-Adresse.");
             return;
         }
-        if (Build.VERSION.SDK_INT >= 26 && !activity.getPackageManager().canRequestPackageInstalls()) {
-            status("permission", "Einmal erlauben: " + APP + " darf Apps installieren. Danach nochmal auf „Jetzt aktualisieren“ tippen.");
-            activity.runOnUiThread(() -> {
-                try {
-                    activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                            Uri.parse("package:" + activity.getPackageName())));
-                } catch (Exception e) {
-                    log("Einstellung „Unbekannte Apps“ nicht gefunden: " + e);
-                }
-            });
+        if (!mayInstall()) {
+            waiting = url;
+            status("permission", "Schalte in den Android-Einstellungen „Dieser Quelle vertrauen“ für die " + APP + " ein und geh zurück. Dann geht das Update von selbst weiter.");
+            activity.runOnUiThread(this::askInstall);
             return;
         }
+        waiting = null;
         updating = true;
         new Thread(() -> {
             File apk = new File(activity.getCacheDir(), "update.apk");

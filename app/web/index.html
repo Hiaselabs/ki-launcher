@@ -62,7 +62,7 @@ nav.tabs a[aria-current=page]{border-color:#fff}
       <a href="#modelle">Modelle</a>
       <a href="#chat">Chat</a>
       <a href="#agent" id="nav-agent">Agent</a>
-      <a href="#mehr">Mehr</a>
+      <a href="#mehr">Mehr<span class="dot" id="upd-dot" role="img" aria-label="Update verfügbar" hidden></span></a>
     </nav>
   </div>
 </header>
@@ -88,6 +88,10 @@ main.wrap{padding-top:20px;padding-bottom:48px;max-width:980px}
 .prog i{display:block;height:100%;background:var(--co);width:0}
 .prog.ind i{width:35%;border-radius:5px;animation:ind 1.6s linear infinite}
 @keyframes ind{from{transform:translateX(-100%)}to{transform:translateX(286%)}}
+.upd{background:var(--zone);border-radius:14px;padding:16px;margin-top:28px;display:grid;gap:10px}.upd[hidden],.chatting .upd{display:none}
+.upd h2{font-size:18px}.upd p{margin:0}.upd .acts{margin:0}
+.pm-r+.pm-r{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}.pm-r p{margin:4px 0 10px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-left:6px;vertical-align:2px}
 .steps{display:grid;gap:16px;margin:14px 0 4px}
 .steps .hd{display:flex;justify-content:space-between;gap:12px;font-weight:500}
 .steps .hd span:last-child{white-space:nowrap}
@@ -136,10 +140,6 @@ td.r,th.r{text-align:right}
 .b-u{color:var(--warn)}.b-r{color:var(--coi)}
 </style>
 <main class="wrap">
-<div class="banner" id="updbar" hidden>
-  <span id="upd-txt" aria-live="polite"></span>
-  <span class="acts" style="margin:0"><button class="pri" id="upd-run" hidden>Jetzt aktualisieren</button><a class="btn" href="https://github.com/Hiaselabs/ki-launcher/releases/latest" target="_blank" rel="noopener">Im Browser laden</a></span>
-</div>
 <section class="view" id="v-modelle">
   <div class="banner" id="demobar" hidden>
     <label for="demo-dev">Vorführung für</label><select id="demo-dev"></select>
@@ -482,6 +482,7 @@ dialog::backdrop{background:rgba(5,7,13,.5)}
     <div class="acts" style="margin-top:14px"><button class="pri" id="dg-share">Bericht teilen</button><button id="dg-copy">Bericht kopieren</button><button id="dg-restart">Dienst neu starten</button><button id="dg-safe">Sicher starten, ohne Modell</button></div>
     <p class="small mute">Ein Screenshot der Tabelle reicht meistens schon. Im Bericht stehen keine Chats und keine Kennungen.</p>
   </div></details>
+  <details class="acc" id="d-rechte" hidden><summary><h2>Berechtigungen</h2><p class="mute small" id="pm-n"></p></summary><div class="acc-b" id="pm"></div></details>
   <details class="acc" id="d-privat"><summary><h2>Datenschutz und Offline-Modus</h2><p class="mute small">Alles bleibt auf deinem Gerät</p></summary><div class="acc-b" id="privacy">
         <p class="small" style="margin:0 0 8px">Chats, Fotos, Dateien und Befehle des Agents, Wikipedia-Suchen und deine Einstellungen bleiben auf deinem Gerät. Chats werden dort gespeichert, bis du sie löschst, private Chats nie. Es gibt kein Konto und keine Statistik. Das gilt für jedes Modell, auch für unzensierte.</p>
         <p class="small mute" style="margin:0 0 6px">Verbindungen ins Internet gibt es nur zu diesen Diensten. Sie sehen dabei deine IP-Adresse, wie bei jedem Download:</p>
@@ -507,6 +508,12 @@ dialog::backdrop{background:rgba(5,7,13,.5)}
     <p class="small mute">Tempo und Zeiten auf deiner Hardware sind Schätzungen aus Speicherbandbreite und Rechenleistung. Nach dem ersten Start misst das Programm selbst und rechnet danach mit deinen echten Werten.</p>
     <ul class="small" id="srcs" style="padding-left:18px"></ul>
   </div></details>
+</section>
+<section class="upd" id="updbar" hidden aria-label="Update">
+  <h2>Update</h2>
+  <p id="upd-txt" aria-live="polite"></p>
+  <div class="acts"><button class="pri" id="upd-run">Jetzt aktualisieren</button><a class="btn" id="upd-apk" href="https://github.com/Hiaselabs/ki-launcher/releases/latest" target="_blank" rel="noopener">APK herunterladen</a></div>
+  <p class="small mute" id="upd-why"><b>APK herunterladen</b> öffnet den Browser. Die Datei danach antippen, mehr braucht es nicht.<br><b>In der App aktualisieren</b> macht beides für dich. Dafür musst du der KI-Zentrale einmal erlauben, Apps zu installieren. Android warnt dabei deutlich. Sie nutzt das nur für ihre eigenen Updates von GitHub und prüft vorher die Signatur.</p>
 </section>
 </main>
 <dialog id="dlg"><div class="dlg" id="dlg-body"></div></dialog>
@@ -1228,7 +1235,8 @@ function render(){
 function renderLive(){compute();mach();oneClick();facts();modelsTab();compare();runner();chatState();agSide()}
 
 /* ---------- Navigation ---------- */
-const fitChat=()=>document.documentElement.style.setProperty('--hh',$('header.top').offsetHeight+'px');
+// Höhe über dem Chat messen, statt sie zu raten: Sonst rutscht das Eingabefeld aus dem Bild, sobald darüber etwas steht
+const fitChat=()=>{const c=$('.ch'),y=c.getBoundingClientRect().top+scrollY;document.documentElement.style.setProperty('--hh',(c.offsetParent&&y>0?y:$('header.top').offsetHeight)+'px')};
 const VIEWS=['modelle','chat','agent','mehr'];
 const OLD={cockpit:'modelle',einstellungen:'mehr',wissen:'d-wissen',vergleich:'d-vergleich'};
 function route(){
@@ -1289,6 +1297,7 @@ document.addEventListener('click',async ev=>{
   if(t.id==='crash-x'){S.crashSeen=true;crashNote();return}
   if(await chatClick(t))return;
   if(t.id==='dg-copy'){copyText(diagText(),t);return}
+  if(t.dataset.perm){try{APP.askPerm(t.dataset.perm)}catch(e){}return}
   if(t.id==='dg-share'){try{APP.shareText('KI-Zentrale Diagnose',diagText())}catch(e){copyText(diagText(),t)}return}
   if(t.id==='dg-restart'||t.id==='dg-safe'){try{APP.restart(t.id==='dg-safe')}catch(e){location.reload()}return}
   if(t.dataset.one){await oneGo(t.dataset.one);return}
@@ -1865,18 +1874,36 @@ async function checkUpdate(manual){
     const j=await r.json(),tag=String(j.tag_name||'').replace(/^v/,''),a=(j.assets||[]).find(x=>x.name==='KI-Zentrale.apk');
     if(a&&/^[\d.]+$/.test(tag)&&newer(tag,UPD.v)){
       UPD.url=a.browser_download_url;
-      $('#upd-txt').textContent=`Version ${tag} ist da (du hast ${UPD.v}).`;
-      $('#upd-run').hidden=!APP.canSelfUpdate;$('#updbar').hidden=false;
-      $('#appver-t').textContent=`Android-App ${UPD.v}. Version ${tag} ist da, siehe oben.`;
+      $('#upd-txt').textContent=`Version ${tag} ist da, du hast ${UPD.v}. Modelle und Chats bleiben.`;
+      $('#upd-apk').href=UPD.url;$('#updbar').hidden=$('#upd-dot').hidden=false;updButtons();
+      $('#appver-t').textContent=`Android-App ${UPD.v}. Version ${tag} ist da, siehe ganz unten.`;
       if(manual)$('#updbar').scrollIntoView({block:'center'});
     }else $('#appver-t').textContent=`Android-App ${UPD.v}`+(manual?', das ist die neueste Version.':'');
   }catch(e){if(manual)$('#appver-t').textContent=`Android-App ${UPD.v}. GitHub ist gerade nicht erreichbar (${e.message}).`}
 }
+/* Ohne Erlaubnis ist der einfache Weg die APK im Browser, mit Erlaubnis das Update in der App */
+function perms(){try{return JSON.parse(APP.perms())}catch(e){return null}}
+function updButtons(){
+  const p=perms(),run=$('#upd-run'),apk=$('#upd-apk'),may=!p||p.install;
+  run.hidden=!APP.canSelfUpdate;run.className=may?'pri':'';apk.className=may?'btn':'btn pri';run.parentNode.prepend(may?run:apk);
+  if(!run.disabled)run.textContent=may?'Jetzt aktualisieren':'In der App aktualisieren';$('#upd-why').hidden=may;
+}
+window.kizPerms=()=>{
+  const p=perms();$('#d-rechte').hidden=!p;if(!p)return;
+  const row=(k,n,on,x,b)=>`<div class="pm-r"><b>${n}:</b> <span class="${on?'st-ok':'mute'}">${on?'erlaubt':'nicht erlaubt'}</span><p class="small">${x}</p><button data-perm="${k}">${b}</button></div>`;
+  $('#pm-n').textContent=`Benachrichtigung ${p.notify?'erlaubt':'aus'}, Installieren ${p.install?'erlaubt':'aus'}`;
+  $('#pm').innerHTML=row('notify','Benachrichtigung',p.notify,'Zeigt, dass die KI-Zentrale im Hintergrund noch läuft, und hat einen Knopf zum Beenden. Es kommt nur diese eine, ohne Ton. Ohne sie funktioniert alles genauso.',p.notify?'Einstellungen öffnen':'Erlauben')+
+    row('install','Apps installieren',p.install,'Nur für Updates direkt in der App. Ohne diese Erlaubnis lädst du neue Versionen als APK im Browser.',p.install?'Einstellungen öffnen':'Erlauben')+
+    '<p class="small mute" style="margin:14px 0 0">Auf Standort, Kontakte, Kamera und Mikrofon greift die App nicht zu. Fotos bekommt sie nur, wenn du im Chat welche auswählst.</p>';
+  if(UPD.url)updButtons();
+};
+if(APP)window.kizPerms();
 window.kizUpdate=(st,msg)=>{
   const b=$('#upd-run');$('#updbar').hidden=false;$('#upd-txt').textContent=msg;
   b.disabled=st==='progress'||st==='confirm';
   if(st==='error'){b.textContent='Nochmal versuchen';updLog()}
   if(st==='done')b.hidden=true;
+  if(st==='denied'||st==='permission')updButtons();
 };
 $('#upd-run').addEventListener('click',()=>{$('#upd-run').disabled=true;$('#upd-txt').textContent='Starte Update …';try{APP.installUpdate(UPD.url)}catch(e){window.kizUpdate('error',String(e))}});
 $('#upd-check').addEventListener('click',()=>checkUpdate(true));
