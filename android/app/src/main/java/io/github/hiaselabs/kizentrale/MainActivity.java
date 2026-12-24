@@ -168,7 +168,13 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageCommitVisible(WebView v, String url) {
-                cover.setVisibility(View.GONE);
+                // Erst weg, wenn die Startseite wirklich gezeichnet ist
+                v.postVisualStateCallback(1, new WebView.VisualStateCallback() {
+                    @Override
+                    public void onComplete(long id) {
+                        cover.setVisibility(View.GONE);
+                    }
+                });
             }
 
             @Override

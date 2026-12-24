@@ -35,7 +35,7 @@ if [ -f "$ALT" ]; then say "== Bisherige Fassung (nur zum Vergleich)"; fresh "$A
 say "== Neue Fassung"; fresh "$NEU"
 open; ok "neu: erster Start" "$(alive 40)"; sleep 4; shot neu-start
 stuck neu
-adb shell am force-stop $P; sleep 1; adb shell am start -n $P/.MainActivity >/dev/null; for i in 1 2 3; do shot "neu-startbild$i"; done; ok "neu: wieder normal" "$(alive 40)"
+adb shell am force-stop $P; sleep 1; adb shell am start -n $P/.MainActivity >/dev/null; for i in 1 2 3 4 5 6; do shot "neu-startbild$i"; done; ok "neu: wieder normal" "$(alive 40)"
 ra 'cat files/backend.log' > "$O/backend.log"; grep -m1 'Start ' "$O/backend.log" | sed 's/^/        /' | tee -a "$R"
 C=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: 127.0.0.1:$(port)" http://127.0.0.1:17777/api/status); ok "ohne Schlüssel kein Zugriff ($C)" "$([ "$C" = 403 ] && echo 1)"
 ok "Live-Protokoll läuft mit" "$(call "/api/log?after=0" | grep -q "Dienst läuft auf Port" && echo 1)"
