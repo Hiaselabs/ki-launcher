@@ -119,7 +119,7 @@ func main() {
 
 	if !offline() {
 		go a.cat.Refresh(false)
-		go a.rt.CheckLatest()
+		go a.rt.CheckLatest(0)
 	}
 	go a.hw.Get(true)
 	if a.state.Get().LAN {

@@ -704,7 +704,13 @@ function compute(){
   /* Handy: lieber etwas Luft lassen und flüssig bleiben, die größeren stehen trotzdem in der Liste */
   const died=Math.min(...ALL.filter(e=>e.bad).map(e=>e.need));
   const safe=ok.filter(e=>e.need<=HW.ram.freeGB*0.75&&e.need<died*0.95&&e.gen>=6);
-  const max=arg(HW.ram.android&&safe.length?safe:ok.filter(e=>e.gen>=4),e=>e.idx+e.gen*1e-4);
+  let max=arg(HW.ram.android&&safe.length?safe:ok.filter(e=>e.gen>=4),e=>e.idx+e.gen*1e-4);
+  /* PC: füllt die Spitze den Speicher fast ganz, lieber die fast gleich schlaue Variante mit Luft */
+  if(max&&!HW.ram.android){
+    const room=0.88*(HW.ram.freeGB-resNow()+(HW.gpu&&!HW.gpu.unified?HW.gpu.vramFreeGB:0));
+    const airy=arg(ok.filter(e=>e.gen>=4&&e.need<=room),e=>e.idx+e.gen*1e-4);
+    if(max.need>room&&airy&&airy.idx>=0.9*max.idx)max=airy;
+  }
   const used=new Set(max?[max.m.id]:[]);
   let fast=arg(ok.filter(e=>!used.has(e.m.id)&&e.idx>=0.6&&(!max||e.gen>=max.gen*1.3)),e=>Math.min(e.gen,60)+e.idx*0.5);
   if(!fast&&max){const alt=arg(ok.filter(e=>e.m.id===max.m.id&&e.gen>=max.gen*1.25),e=>e.gen);fast=alt||null}

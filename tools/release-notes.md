@@ -12,6 +12,12 @@ Die KI-Zentrale findet das beste lokale KI-Modell für deine Hardware, lädt es 
 | Android-Handy | `KI-Zentrale.apk` |
 | Nur ansehen, ohne Installation | `KI-Zentrale-Browser.html` |
 
+**Behoben: Am PC ließ sich llama.cpp nicht laden**
+
+- „Keine passende llama.cpp-Fassung für windows/amd64 gefunden“ kam bei jedem Start. llama.cpp legt seine Programme seit August 2026 an einer anderen Stelle ab, die App findet sie jetzt wieder. Das galt auch für Mac und Linux.
+- Jede Version wird vor der Veröffentlichung auf Windows, Mac und Linux wirklich ausprobiert: llama.cpp laden, Modell laden, chatten.
+- Füllt das schlauste Modell den Speicher fast ganz, empfiehlt die App am PC die fast gleich schlaue Variante mit etwas Luft.
+
 **Behoben: Absturz beim Laden großer Modelle am Handy**
 
 - **Ursache:** llama.cpp hielt das Modell beim Laden doppelt im RAM. Für das 9B wären das rund 11 GB gewesen. Der Speicherwächter von Xiaomi hat dann die App beendet und kann dabei auch andere mitreißen. Jetzt liegt jedes Modell nur noch einmal im RAM.

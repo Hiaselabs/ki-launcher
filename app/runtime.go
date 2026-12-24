@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"sort"
 	"strconv"
@@ -147,46 +148,129 @@ func (r *Runtime) Status() map[string]any {
 	return map[string]any{"installed": inst, "version": ver, "latest": r.latestTag, "installing": r.installing, "pct": r.pct, "error": r.err}
 }
 
-// CheckLatest fragt GitHub nach der neuesten llama.cpp-Fassung.
-func (r *Runtime) CheckLatest() error {
-	if r.fixed != "" {
-		return nil
-	}
-	cl := &http.Client{Timeout: 10 * time.Second}
-	req, _ := http.NewRequest("GET", "https://api.github.com/repos/ggml-org/llama.cpp/releases/latest", nil)
-	req.Header.Set("User-Agent", "KI-Zentrale/"+version)
-	req.Header.Set("Accept", "application/vnd.github+json")
-	resp, err := cl.Do(req)
-	if err != nil {
-		return fmt.Errorf("GitHub nicht erreichbar: %v", err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != 200 {
-		return fmt.Errorf("GitHub antwortet mit %d", resp.StatusCode)
-	}
-	var rel struct {
-		Tag    string `json:"tag_name"`
-		Assets []struct {
-			Name string `json:"name"`
-			URL  string `json:"browser_download_url"`
-		} `json:"assets"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&rel); err != nil {
-		return err
-	}
+// llamaAPI: Adresse der llama.cpp-Releases, im Test ersetzt.
+var llamaAPI = "https://api.github.com/repos/ggml-org/llama.cpp"
+
+type ghRelease struct {
+	Tag    string `json:"tag_name"`
+	Draft  bool   `json:"draft"`
+	Assets []struct {
+		Name string `json:"name"`
+		URL  string `json:"browser_download_url"`
+	} `json:"assets"`
+}
+
+// pick sucht im Release das passende Archiv.
+func (rel ghRelease) pick(goos, goarch string) int {
 	names := make([]string, len(rel.Assets))
 	for i, a := range rel.Assets {
 		names[i] = a.Name
 	}
-	i := pickAsset(names, runtime.GOOS, runtime.GOARCH)
-	if i < 0 {
-		return fmt.Errorf("keine passende llama.cpp-Fassung für %s/%s gefunden", runtime.GOOS, runtime.GOARCH)
+	return pickAsset(names, goos, goarch)
+}
+
+func ghGet(u string) ([]byte, error) {
+	req, err := http.NewRequest("GET", u, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "KI-Zentrale/"+version)
+	if strings.HasPrefix(u, llamaAPI) {
+		req.Header.Set("Accept", "application/vnd.github+json")
+		if t := os.Getenv("KIZ_GH_TOKEN"); t != "" { // nur für die Tests auf GitHub, dort ist die Zahl der Anfragen knapp
+			req.Header.Set("Authorization", "Bearer "+t)
+		}
+	}
+	resp, err := (&http.Client{Timeout: 15 * time.Second}).Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("GitHub nicht erreichbar: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == 403 || resp.StatusCode == 429 {
+		return nil, errors.New("GitHub nimmt gerade keine Anfragen mehr an. Versuch es in einer Stunde noch einmal")
+	}
+	if resp.StatusCode != 200 {
+		return nil, fmt.Errorf("GitHub antwortet mit %d", resp.StatusCode)
+	}
+	return io.ReadAll(io.LimitReader(resp.Body, 16<<20))
+}
+
+var buildTagRe = regexp.MustCompile(`^b\d+$`)
+
+// findLlama sucht die llama.cpp-Fassung für dieses System. Seit August 2026 ist „latest“ eine Version wie v1.2.0
+// ohne Programme. Darin liegt nur nightly-tag.txt mit dem Namen des Builds (b13368), der die Programme enthält.
+func findLlama(goos, goarch string, minBuild int) (ghRelease, int, error) {
+	good := func(rel ghRelease) int {
+		if rel.Draft || buildTagRe.MatchString(rel.Tag) && buildNum(rel.Tag) < minBuild {
+			return -1
+		}
+		return rel.pick(goos, goarch)
+	}
+	get := func(path string, v any) error {
+		b, err := ghGet(llamaAPI + path)
+		if err != nil {
+			return err
+		}
+		return json.Unmarshal(b, v)
+	}
+	var rel ghRelease
+	first := get("/releases/latest", &rel)
+	if first == nil {
+		if i := good(rel); i >= 0 {
+			return rel, i, nil
+		}
+		for _, a := range rel.Assets {
+			if a.Name != "nightly-tag.txt" {
+				continue
+			}
+			b, err := ghGet(a.URL)
+			tag := strings.TrimSpace(string(b))
+			if err != nil || !buildTagRe.MatchString(tag) {
+				break
+			}
+			var n ghRelease
+			if get("/releases/tags/"+tag, &n) == nil {
+				if i := good(n); i >= 0 {
+					return n, i, nil
+				}
+			}
+		}
+	}
+	// Sonst der neueste Build, der schon ein passendes Archiv hat (frische Builds sind anfangs noch leer)
+	var list []ghRelease
+	if err := get("/releases?per_page=40", &list); err != nil {
+		if first != nil {
+			err = first
+		}
+		return rel, -1, err
+	}
+	for _, n := range list {
+		if buildTagRe.MatchString(n.Tag) {
+			if i := good(n); i >= 0 {
+				return n, i, nil
+			}
+		}
+	}
+	return rel, -1, fmt.Errorf("keine passende llama.cpp-Fassung für %s/%s gefunden", goos, goarch)
+}
+
+// CheckLatest fragt GitHub nach der passenden llama.cpp-Fassung.
+func (r *Runtime) CheckLatest(minBuild int) error {
+	if r.fixed != "" {
+		return nil
+	}
+	rel, i, err := findLlama(runtime.GOOS, runtime.GOARCH, minBuild)
+	if err != nil {
+		return err
 	}
 	r.mu.Lock()
 	r.latestTag, r.latestURL, r.latestName = rel.Tag, rel.Assets[i].URL, rel.Assets[i].Name
 	r.mu.Unlock()
 	return nil
 }
+
+// otherRe: Fassungen, die eine bestimmte Karte oder Zusatzsoftware brauchen.
+var otherRe = regexp.MustCompile(`cuda|cudart|rocm|hip|sycl|openvino|opencl|snapdragon|s390x|xcframework|kleidiai|-ui\.`)
 
 // pickAsset wählt das Release-Archiv: Vulkan für Windows und Linux, Metal (Standard) für den Mac.
 func pickAsset(names []string, goos, goarch string) int {
@@ -198,7 +282,7 @@ func pickAsset(names []string, goos, goarch string) int {
 	}
 	switch goos {
 	case "windows":
-		prefs = []pref{{[]string{"win", "vulkan", arch}}, {[]string{"win", "cpu", arch}}, {[]string{"win", arch}}}
+		prefs = []pref{{[]string{"bin-win", "vulkan", arch}}, {[]string{"bin-win", "cpu", arch}}}
 	case "darwin":
 		prefs = []pref{{[]string{"macos", arch}}}
 	default:
@@ -210,7 +294,7 @@ func pickAsset(names []string, goos, goarch string) int {
 			if !(strings.HasSuffix(l, ".zip") || strings.HasSuffix(l, ".tar.gz") || strings.HasSuffix(l, ".tgz")) {
 				continue
 			}
-			if strings.Contains(l, "cudart") || strings.Contains(l, "xcframework") || strings.Contains(l, "kleidiai") {
+			if otherRe.MatchString(l) {
 				continue
 			}
 			ok := true
@@ -243,8 +327,8 @@ func (r *Runtime) Ensure(minBuild int, progress func(float64)) (string, error) {
 	if !need {
 		return cur, nil
 	}
-	if latest == "" {
-		if err := r.CheckLatest(); err != nil {
+	if latest == "" || minBuild > 0 && buildNum(latest) < minBuild {
+		if err := r.CheckLatest(minBuild); err != nil {
 			if cur != "" {
 				return cur, nil
 			}

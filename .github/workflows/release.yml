@@ -55,6 +55,48 @@ jobs:
             dist/KI-Zentrale*
           if-no-files-found: error
 
+  # Die fertigen Programme auf echten Rechnern: llama.cpp und ein kleines Modell laden, chatten.
+  # Schlägt das fehl, gibt es kein Release.
+  pc:
+    needs: [desktop]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, datei: KI-Zentrale.exe, name: windows }
+          - { os: ubuntu-24.04, datei: KI-Zentrale-linux-x64, name: linux }
+          - { os: macos-15, datei: KI-Zentrale-mac-apple-silicon, name: mac }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      KIZ_GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: desktop
+          path: d
+      - name: Laden, starten, chatten
+        run: |
+          set -o pipefail
+          chmod +x "d/${{ matrix.datei }}"
+          PY=$(command -v python3 || command -v python)
+          for n in 1 2; do
+            "$PY" tools/pc-test.py "d/${{ matrix.datei }}" 2>&1 | tee "pc-${{ matrix.name }}.log" && exit 0
+            sleep 20
+          done
+          echo "::error title=PC-Test ${{ matrix.name }}::$(tail -n 1 "pc-${{ matrix.name }}.log")"
+          exit 1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: log-pc-${{ matrix.name }}
+          path: pc-${{ matrix.name }}.log
+          if-no-files-found: ignore
+
   android:
     runs-on: ubuntu-24.04
     steps:
@@ -189,7 +231,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
-    needs: [desktop, android]
+    needs: [desktop, android, pc]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -281,7 +323,7 @@ jobs:
 
   report:
     if: always()
-    needs: [desktop, android, release, pages]
+    needs: [desktop, android, pc, release, pages]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v8
@@ -294,6 +336,7 @@ jobs:
           RD: ${{ needs.desktop.result }}
           RA: ${{ needs.android.result }}
           RR: ${{ needs.release.result }}
+          RC: ${{ needs.pc.result }}
           RP: ${{ needs.pages.result }}
         run: |
           mkdir -p out && cd out
@@ -301,6 +344,7 @@ jobs:
             echo "commit: $GITHUB_SHA"
             echo "desktop: $RD"
             echo "android: $RA"
+            echo "pc: $RC"
             echo "release: $RR"
             echo "pages: $RP"
             echo "ref: $GITHUB_REF_NAME ($GITHUB_EVENT_NAME)"

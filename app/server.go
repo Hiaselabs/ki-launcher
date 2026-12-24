@@ -248,9 +248,12 @@ func (s *Server) run(gen int, req StartReq, plain, cached bool) {
 		if err != nil || bin == "" {
 			msg := "llama.cpp konnte nicht geladen werden."
 			if err != nil {
-				msg += " " + err.Error()
+				msg += " " + strings.TrimSuffix(err.Error(), ".") + "."
+				if strings.Contains(err.Error(), "erreichbar") || strings.Contains(err.Error(), "fehlgeschlagen:") || strings.Contains(err.Error(), "abgebrochen") {
+					msg += " Prüfe die Internetverbindung."
+				}
 			}
-			s.fail(gen, msg+" Prüfe die Internetverbindung.")
+			s.fail(gen, msg)
 			return
 		}
 	}
