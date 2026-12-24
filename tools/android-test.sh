@@ -90,14 +90,13 @@ U=de.derschranner.kizentrale
 if [ -f "$URALT" ]; then
   say "== Urfassung 1.0.0 daneben"; adb install -r -g "$URALT" 2>&1 | tail -1 | sed 's/^/        /'
   adb shell am start -W -n $U/.MainActivity >/dev/null 2>&1; sleep 25; shot uralt-start
-  adb shell am force-stop $P; sleep 1; open; ok "startet auch neben der Urfassung" "$(alive 40)"; sleep 5; T=$(ui); shot neu-alte-app
-  ok "Hinweis auf die alte App" "$(echo "$T" | grep -q 'alte KI-Zentrale' && echo 1)"
-  B=$(echo "$T" | grep -o 'text="Alte App entfernen"[^>]*bounds="[^"]*"' | head -1 | grep -o '\[[0-9]*,[0-9]*\]' | tr -d '[]' | tr '\n' ' '); set -- ${B//,/ }
-  [ -n "$4" ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 4; T=$(ui); shot neu-alte-app-frage
+  adb shell am force-stop $P; sleep 1; open; ok "startet auch neben der Urfassung" "$(alive 40)"; sleep 5; shot neu-alte-app
+  # Der Text in der WebView ist von außen nicht lesbar, deshalb Tippen nach Lage im Bild
+  adb shell input tap $((${W%x*}*28/100)) $((${W#*x}*479/1000)); sleep 4; T=$(ui); shot neu-alte-app-frage
+  ok "„Alte App entfernen“ öffnet die Rückfrage von Android" "$(echo "$T" | grep -qi 'uninstall\|deinstall' && echo 1)"
   B=$(echo "$T" | grep -o 'text="OK"[^>]*bounds="[^"]*"' | head -1 | grep -o '\[[0-9]*,[0-9]*\]' | tr -d '[]' | tr '\n' ' '); set -- ${B//,/ }
   [ -n "$4" ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 6; shot neu-alte-app-weg
   ok "alte App lässt sich aus der neuen entfernen" "$(adb shell pm path $U | grep -q package || echo 1)"
-  ok "Hinweis ist danach weg" "$(ui | grep -q 'alte KI-Zentrale' || echo 1)"
 fi
 adb logcat -d -s AndroidRuntime:E | grep -A25 "Process: $P" | head -40 > "$O/abstuerze.txt"
 ok "keine Abstürze der App selbst" "$([ -s "$O/abstuerze.txt" ] || echo 1)"

@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
     private volatile int waitRun;
 
     private WebView web;
-    private View top, bottom;
+    private View top, bottom, cover;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private boolean loaded;
     private Updater updater;
@@ -90,7 +90,11 @@ public class MainActivity extends Activity {
         bottom = new View(this);
         web = new WebView(this);
         root.addView(top, new LinearLayout.LayoutParams(-1, 0));
-        root.addView(web, new LinearLayout.LayoutParams(-1, 0, 1f));
+        android.widget.FrameLayout mid = new android.widget.FrameLayout(this);
+        mid.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        cover = cover(cobalt, night);
+        mid.addView(cover, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        root.addView(mid, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.addView(bottom, new LinearLayout.LayoutParams(-1, 0));
         setContentView(root);
 
@@ -163,6 +167,11 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageCommitVisible(WebView v, String url) {
+                cover.setVisibility(View.GONE);
+            }
+
+            @Override
             public void onPageFinished(WebView v, String url) {
                 CookieManager.getInstance().flush();
             }
@@ -190,6 +199,29 @@ public class MainActivity extends Activity {
         startForegroundService(new Intent(this, BackendService.class));
         showStatus("Die KI-Zentrale startet …");
         waitForBackend();
+    }
+
+    /** Steht sofort da, bis die WebView ihr erstes Bild zeigt. Das kann auf einem vollen Handy eine Sekunde dauern. */
+    private View cover(int cobalt, boolean night) {
+        float d = getResources().getDisplayMetrics().density;
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setBackgroundColor(night ? Color.parseColor("#0a0d18") : Color.WHITE);
+        android.widget.TextView h = new android.widget.TextView(this);
+        h.setText(R.string.app_name);
+        h.setTextColor(Color.WHITE);
+        h.setTextSize(26);
+        h.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        h.setBackgroundColor(cobalt);
+        h.setPadding((int) (20 * d), (int) (18 * d), (int) (20 * d), (int) (18 * d));
+        l.addView(h, new LinearLayout.LayoutParams(-1, -2));
+        android.widget.ProgressBar b = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        b.setIndeterminate(true);
+        b.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(cobalt));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.setMargins((int) (20 * d), (int) (40 * d), (int) (20 * d), 0);
+        l.addView(b, p);
+        return l;
     }
 
     // ---------------------------------------------------------------- Benachrichtigung
