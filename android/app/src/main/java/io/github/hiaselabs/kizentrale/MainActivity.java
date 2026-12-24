@@ -25,6 +25,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -32,6 +33,7 @@ import android.widget.LinearLayout;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
@@ -148,12 +150,21 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 Uri u = req.getUrl();
-                if ("http".equals(u.getScheme()) && isLocal(u.getHost())) return false;
+                if ("http".equals(u.getScheme()) && Heimnetz.istLokal(u.getHost())) return false;
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, u));
                 } catch (Exception ignored) {
                 }
                 return true;
+            }
+
+            /** Auch Bilder, Skripte und Abfragen einer Seite nie unverschlüsselt aus dem Internet laden. */
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (!Heimnetz.gesperrt(u.getScheme(), u.getHost())) return null;
+                return new WebResourceResponse("text/plain", "UTF-8", 403, "Gesperrt", null,
+                        new ByteArrayInputStream(new byte[0]));
             }
 
             @Override
@@ -247,21 +258,6 @@ public class MainActivity extends Activity {
     }
 
     /** Adressen im eigenen Gerät oder Heimnetz bleiben in der App, alles andere öffnet der Browser. */
-    static boolean isLocal(String h) {
-        if (h == null) return false;
-        if (h.equals("127.0.0.1") || h.equals("localhost")) return true;
-        if (h.startsWith("192.168.") || h.startsWith("10.")) return true;
-        if (h.startsWith("172.")) {
-            try {
-                int b = Integer.parseInt(h.split("\\.")[1]);
-                return b >= 16 && b <= 31;
-            } catch (Exception e) {
-                return false;
-            }
-        }
-        return h.endsWith(".local");
-    }
-
     private void showStatus(String msg) {
         web.loadDataWithBaseURL(null, page("<p>" + msg + "</p>"), "text/html", "UTF-8", null);
     }

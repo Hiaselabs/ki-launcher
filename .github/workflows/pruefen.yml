@@ -1,0 +1,20 @@
+name: Änderung prüfen
+# Läuft bei jedem Pull Request: baut alles und testet Laden, Prüfsumme und Chat mit echtem llama.cpp. Veröffentlicht nichts.
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      KIZ_GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.24'
+          cache: false
+      - run: sh tools/build.sh
+      - run: python3 tools/pc-test.py dist/KI-Zentrale-linux-x64

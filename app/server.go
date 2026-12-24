@@ -579,7 +579,7 @@ func hfSize(repo, tag string) float64 {
 	if offline() {
 		return 0
 	}
-	cl := &http.Client{Timeout: 8 * time.Second}
+	cl := webClient(8 * time.Second)
 	req, _ := http.NewRequest("GET", "https://huggingface.co/api/models/"+repo+"?blobs=true", nil)
 	req.Header.Set("User-Agent", "KI-Zentrale/"+version)
 	resp, err := cl.Do(req)
