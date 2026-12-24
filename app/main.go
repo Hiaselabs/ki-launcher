@@ -380,7 +380,11 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) apiState(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
-		writeJSON(w, 200, a.state.Get())
+		st := a.state.Get()
+		if isRemote(r) { // Mit dem Kopplungscode könnte ein gekoppeltes Gerät heimlich weitere koppeln
+			st.PairCode, st.PairCodeAt, st.Devices = "", "", nil
+		}
+		writeJSON(w, 200, st)
 		return
 	}
 	var req struct {

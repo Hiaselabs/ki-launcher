@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -63,5 +64,38 @@ func TestPrivateAddr(t *testing.T) {
 		if privateAddr(addr) != want {
 			t.Errorf("%s: erwartet %v", addr, want)
 		}
+	}
+}
+
+// Ein gekoppeltes Gerät darf den Kopplungscode nicht lesen, sonst könnte es weitere Geräte koppeln.
+func TestStateHidesPairCode(t *testing.T) {
+	a := &App{state: NewStore(filepath.Join(t.TempDir(), "state.json"))}
+	code, _ := a.pairCode()
+	a.state.Update(func(s *State) { s.Devices = []PairedDevice{{ID: "abc123", Hash: "geheimerhash"}} })
+	get := func(remote bool) string {
+		r := httptest.NewRequest("GET", "/api/state", nil)
+		if remote {
+			r = r.WithContext(context.WithValue(r.Context(), remoteKey{}, true))
+		}
+		w := httptest.NewRecorder()
+		a.apiState(w, r)
+		return w.Body.String()
+	}
+	if s := get(true); strings.Contains(s, code) || strings.Contains(s, "geheimerhash") {
+		t.Fatal("Code oder Geräteliste gehen übers Heimnetz raus")
+	}
+	if !strings.Contains(get(false), code) {
+		t.Fatal("am PC selbst fehlt der Code")
+	}
+}
+
+// Get liefert eine Kopie: Spätere Änderungen dürfen sie nicht mehr verändern.
+func TestStoreGetIsCopy(t *testing.T) {
+	st := NewStore(filepath.Join(t.TempDir(), "state.json"))
+	st.Update(func(s *State) { s.Devices = []PairedDevice{{ID: "a"}, {ID: "b"}}; s.Recent = []string{"x"} })
+	c := st.Get()
+	st.Update(func(s *State) { s.Devices = append(s.Devices[:0], s.Devices[1:]...); s.Recent[0] = "y" })
+	if c.Devices[0].ID != "a" || c.Recent[0] != "x" {
+		t.Fatal("Kopie wurde nachträglich verändert", c.Devices, c.Recent)
 	}
 }

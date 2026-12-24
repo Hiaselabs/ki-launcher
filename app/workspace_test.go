@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -91,5 +92,41 @@ func TestTooBroad(t *testing.T) {
 func TestDecodeCP850(t *testing.T) {
 	if got := decodeOutput([]byte{'G', 0x94, 0x81, 0xE1}); got != "Göüß" {
 		t.Fatal(got)
+	}
+}
+
+// Ausgabe und Fehlerausgabe kommen gleichzeitig. Mit „go test -race“ fällt auf, wenn beide denselben Puffer ungeschützt füllen.
+func TestRunCommandBothStreams(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("braucht sh")
+	}
+	ws := NewWorkspace()
+	out, _, err := ws.runCommand(t.TempDir(), "(i=0; while [ $i -lt 400 ]; do echo aus-$i; i=$((i+1)); done) & (i=0; while [ $i -lt 400 ]; do echo fehler-$i >&2; i=$((i+1)); done); wait", 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(out, "aus-") + strings.Count(out, "fehler-"); n != 800 {
+		t.Fatalf("%d von 800 Zeilen angekommen", n)
+	}
+}
+
+func TestAgentEnvHidesSecrets(t *testing.T) {
+	bleibt := []string{"PATH=/usr/bin", "HOME=/home/x", "GOPATH=/go", "JAVA_HOME=/jdk", "ANDROID_HOME=/sdk", "APPDATA=C:\\x", "SESSIONNAME=Console", "KEYBOARD=de", "AUTHOR=ich", "=C:=C:\\x", "XDG_SESSION_TYPE=x11", "HTTPS_PROXY=http://proxy:8080"}
+	weg := []string{"GITHUB_TOKEN=a", "OPENAI_API_KEY=a", "AWS_SECRET_ACCESS_KEY=a", "AWS_ACCESS_KEY_ID=a", "DB_PASSWORD=a", "PGPASSWORD=a", "NPM_TOKEN=a", "ANTHROPIC_AUTH_TOKEN=a", "HARMLOS=ghp_abc", "DATABASE_URL=x", "HTTP_PROXY=http://ich:geheim@proxy:8080", "GOOGLE_APPLICATION_CREDENTIALS=/x", "AZURE_STORAGE_CONNECTION_STRING=x"}
+	got := agentEnv(append(append([]string{}, bleibt...), weg...))
+	if strings.Join(got, "|") != strings.Join(bleibt, "|") {
+		t.Fatalf("falsch gefiltert:\n%v\nerwartet\n%v", got, bleibt)
+	}
+}
+
+func TestRunCommandDoesNotSeeParentSecret(t *testing.T) {
+	t.Setenv("KIZ_PROBE_TOKEN", "streng-vertraulich")
+	cmd := "echo wert=$KIZ_PROBE_TOKEN"
+	if runtime.GOOS == "windows" {
+		cmd = "echo wert=%KIZ_PROBE_TOKEN%"
+	}
+	out, _, err := (&Workspace{}).runCommand(t.TempDir(), cmd, 20)
+	if err != nil || strings.Contains(out, "streng-vertraulich") || !strings.Contains(out, "wert=") {
+		t.Fatalf("%q %v", out, err)
 	}
 }

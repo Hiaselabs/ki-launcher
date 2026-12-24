@@ -483,6 +483,23 @@ func (ws *Workspace) search(root, pattern, p string, isRe bool) (string, error) 
 	return out, nil
 }
 
+// Umgebungsvariablen, die nach Zugangsdaten aussehen, bekommt der Agent nicht zu sehen.
+// Alles andere bleibt, sonst finden Compiler und Paketverwaltungen ihre Pfade nicht.
+var geheimName = regexp.MustCompile(`(?i)(^|_)(token|secrets?|passwo?r?d|passphrase|pat|credentials?|creds|cookie|dsn|apikey|(api|access|private|secret|signing|encryption|account|storage|master|auth|service|deploy)_?key(_id|_base64|_b64)?)(_|$)|connection_?string|database_url|(token|secret|password|apikey)$`)
+var geheimWert = regexp.MustCompile(`^(gh[pousr]_|github_pat_|glpat-|sk-|sk_live_|xox[abprs]-|hf_|AKIA|AIza|eyJ[A-Za-z0-9_-]{10,}\.)|-----BEGIN |://[^/\s:@]*:[^/\s@]+@`)
+
+func agentEnv(env []string) []string {
+	out := make([]string, 0, len(env))
+	for _, e := range env {
+		i := strings.IndexByte(e, '=')
+		if i > 0 && (geheimName.MatchString(e[:i]) || geheimWert.MatchString(e[i+1:])) {
+			continue
+		}
+		out = append(out, e)
+	}
+	return out
+}
+
 func (ws *Workspace) runCommand(root, command string, timeout int) (string, map[string]any, error) {
 	command = strings.TrimSpace(command)
 	if command == "" {
@@ -498,9 +515,10 @@ func (ws *Workspace) runCommand(root, command string, timeout int) (string, map[
 	defer cancel()
 	c := shellCmd(command)
 	c.Dir = root
-	c.Env = append(os.Environ(), "KIZ_AGENT=1", "PYTHONIOENCODING=utf-8", "PYTHONUTF8=1", "NO_COLOR=1", "CI=1")
+	c.Env = append(agentEnv(os.Environ()), "KIZ_AGENT=1", "PYTHONIOENCODING=utf-8", "PYTHONUTF8=1", "NO_COLOR=1", "CI=1")
 	var buf bytes.Buffer
-	c.Stdout, c.Stderr = &capWriter{b: &buf, max: 4 << 20}, &capWriter{b: &buf, max: 4 << 20}
+	out1 := &capWriter{b: &buf, max: 4 << 20} // ein gemeinsamer Schreiber, sonst kommen sich Ausgabe und Fehler in die Quere
+	c.Stdout, c.Stderr = out1, out1
 	prepTree(c)
 	t0 := time.Now()
 	if err := c.Start(); err != nil {

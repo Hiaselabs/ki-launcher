@@ -48,6 +48,13 @@ func (st *Store) Get() State {
 	for k, v := range st.s.Failed {
 		c.Failed[k] = v
 	}
+	// Echte Kopien: Update ändert diese Listen an Ort und Stelle, während andere Anfragen noch lesen.
+	c.Devices = append([]PairedDevice{}, st.s.Devices...)
+	c.Recent = append([]string{}, st.s.Recent...)
+	c.Wiki = map[string]WikiMeta{}
+	for k, v := range st.s.Wiki {
+		c.Wiki[k] = v
+	}
 	return c
 }
 
