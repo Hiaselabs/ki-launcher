@@ -12,6 +12,13 @@ Die KI-Zentrale findet das beste lokale KI-Modell für deine Hardware, lädt es 
 | Android-Handy | `KI-Zentrale.apk` |
 | Nur ansehen, ohne Installation | `KI-Zentrale-Browser.html` |
 
+**Behoben: Absturz beim Laden großer Modelle am Handy**
+
+- **Ursache:** llama.cpp hielt das Modell beim Laden doppelt im RAM. Für das 9B wären das rund 11 GB gewesen. Der Speicherwächter von Xiaomi hat dann die App beendet und kann dabei auch andere mitreißen. Jetzt liegt jedes Modell nur noch einmal im RAM.
+- **Notbremse:** Wird der RAM knapp, stoppt die App das Modell selbst und sagt warum.
+- **Nachfrage vorher:** Sind gerade zu wenig GB frei, fragt die App und schlägt ein passendes Modell vor.
+- **Ehrlichere Schätzungen:** Das Tempo richtet sich nach dem gemessenen Modell, das am ähnlichsten groß ist. Vorher zog ein sehr kleines Modell alle Werte nach oben. Der nutzbare RAM am Handy ist vorsichtiger angesetzt.
+
 **Behoben: „In den RAM laden“ stand zu früh da**
 
 - llama.cpp meldet schon vor dem Herunterladen „noch nicht bereit“. Die App hielt das für das Laden in den RAM, zeigte „Herunterladen fertig“ und blieb scheinbar bei 0,0 GB hängen. Jetzt läuft der erste Balken bis zum Ende durch, erst dann kommt der zweite.

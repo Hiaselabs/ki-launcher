@@ -593,7 +593,8 @@ function hwNorm(raw){
   // Nutzbar ist deshalb mehr als „frei“: alles außer dem, was System und Vordergrund brauchen.
   const tot=ram.totalGB||16,measured=ram.freeGB??tot*0.6,android=(r.os||'')==='android';
   // Gemessen auf 12-GB-Handys: Ein 8B-Modell mit 5 GB läuft stabil, obwohl vorher nur 3 bis 4 GB als frei gemeldet waren.
-  const free=android?Math.max(measured,tot-Math.max(2.4,tot*0.36)):measured,limit=android?tot-Math.max(1.8,tot*0.24):0;
+  // Ein 9B mit 6,6 GB hat Xiaomis Speicherwächter auf einem 10,8-GB-Handy beendet, deshalb gilt das als Grenzbereich.
+  const free=android?Math.max(measured,tot-Math.max(2.4,tot*0.45)):measured,limit=android?Math.max(free,tot-Math.max(2,tot*0.38)):0;
   return {cpu:{name:cpu.name||'Unbekannter Prozessor',cores:cpu.cores||4,fast:cpu.fast||0},ram:{totalGB:tot,freeGB:free,limitGB:limit,availGB:measured,swapGB:ram.swapGB||0,android,type:type||'DDR4',bw},gpu,diskFreeGB:r.diskFreeGB,diskTotalGB:r.diskTotalGB,os:r.os||''};
 }
 function curRaw(){
@@ -612,14 +613,20 @@ const hwKey=()=>[HW.cpu.name,HW.gpu?.name||'-',Math.round(HW.ram.totalGB)].join(
 /* ---------- Schätzung ---------- */
 const QF=[[2,0.55],[2.5,0.68],[3,0.8],[3.5,0.87],[4,0.93],[4.5,0.96],[5,0.98],[6,0.995],[8,1]];
 function qf(b){if(b<=QF[0][0])return QF[0][1];for(let i=1;i<QF.length;i++)if(b<=QF[i][0]){const[a,x]=QF[i-1],[c,y]=QF[i];return x+(y-x)*(b-a)/(c-a)}return 1}
+/* Eigene Messungen: je Modell zählt die letzte. Große Modelle verhalten sich anders als kleine,
+   deshalb gilt für ein Modell der Wert der gemessenen Modelle, die ähnlich viel rechnen. */
 function calibFactors(){
-  const k=hwKey();const mine=S.calib.filter(c=>c.hw===k&&c.est>0&&c.gen>0);
-  const g=mine.length?clamp(median(mine.map(c=>c.gen/c.est)),0.25,4):1;
-  const pm=mine.filter(c=>c.pp>0&&c.estPp>0);
-  const p=pm.length?clamp(median(pm.map(c=>c.pp/c.estPp)),0.25,4):1;
-  return {g,p,n:mine.length};
+  const k=hwKey(),last={};for(const c of S.calib)if(c.hw===k&&c.est>0&&c.gen>0)last[c.model+'|'+c.tag]=c;
+  const pts=Object.values(last).map(c=>({x:mById(c.model)?.activeB,c})).filter(o=>o.x>0).sort((u,v)=>u.x-v.x);
+  const curve=(f,max)=>{
+    const P=pts.map(o=>[Math.log(o.x),Math.log(clamp(f(o.c),0.15,max))]).filter(o=>Number.isFinite(o[1]));
+    return b=>{if(!P.length)return 1;const x=Math.log(b);if(x<=P[0][0])return Math.exp(P[0][1]);
+      for(let i=1;i<P.length;i++)if(x<=P[i][0]){const[x0,y0]=P[i-1],[x1,y1]=P[i];return Math.exp(x1>x0?y0+(y1-y0)*(x-x0)/(x1-x0):(y0+y1)/2)}
+      return Math.exp(P[P.length-1][1])};
+  };
+  return {g:curve(c=>c.gen/c.est,4),p:curve(c=>c.pp>0&&c.estPp>0?c.pp/c.estPp:NaN,4),n:pts.length,list:pts.map(o=>o.c)};
 }
-let CF={g:1,p:1,n:0};
+let CF={g:()=>1,p:()=>1,n:0,list:[]};
 function estimate(m,q,raw){
   const h=HW,ph=h.ram.android,ctx=ctxNow(),res=resNow(),g=h.gpu;
   const W=q.ramGB+(visOn(m)?m.vision:0),kv=m.kvMBperK*ctx/1e6,ovh=(ph?0.4:0.5)+0.04*W,need=W+kv+ovh;
@@ -654,7 +661,7 @@ function estimate(m,q,raw){
   else if(g&&!g.unified&&gpuPP>0)pp=Math.max(cpuPP,512/(cpuW/12+512/gpuPP));
   else pp=cpuPP;
   if(place==='ssd')pp*=0.3;
-  const raw0=gen,rawP=pp;gen*=CF.g;pp*=CF.p;
+  const raw0=gen,rawP=pp;gen*=CF.g(m.activeB);pp*=CF.p(m.activeB);
   const me=S.calib.length?S.calib.findLast(c=>c.model===m.id&&c.tag===q.tag&&c.gen>0&&c.hw===hwKey()):null;
   if(me){gen=me.gen;if(me.pp>0)pp=me.pp}
   const bad=S.status?.state?.failed?.[failKey(q)]||'';
@@ -788,7 +795,7 @@ function changes(){
     if(S.calib.length>(p.meas||0))li.push(`${S.calib.length-(p.meas||0)} neue Messung(en) auf deiner Hardware, die Schätzungen sind angepasst.`);
     if(li.length===2&&Math.abs(dr)<1)li.push('Sonst keine Änderungen.');
   }
-  if(CF.n)li.push(`Schätzungen kalibriert mit ${CF.n} eigenen Messung(en): Tempo ×${f1(CF.g)}.`);
+  if(CF.n)li.push(`Schätzungen angepasst an ${CF.n===1?'eine eigene Messung':CF.n+' eigene Messungen'}.`);
   $('#changes').innerHTML=li.map(x=>`<li>${x}</li>`).join('');
 }
 /* ---------- Modellliste ---------- */
@@ -910,7 +917,7 @@ function crashNote(){
   const show=S.mode==='app'&&!S.crashSeen&&(l?.crashed||safe)&&(!st||['idle','stopped','error'].includes(st.phase));
   el.hidden=!show;if(!show)return;
   const lo=l?.crashed&&localOf(l);
-  el.innerHTML=(l?.crashed?`<p style="margin:0"><b>Beim letzten Mal ist die App beim Laden von ${esc(l.label||l.repo)} abgebrochen.</b> Meistens reicht dann der RAM nicht. Ich starte deshalb nichts von selbst.</p>`:'<p style="margin:0"><b>Sicherer Start.</b> Es wurde kein Modell geladen. Du kannst ganz normal eins auswählen.</p>')+
+  el.innerHTML=(l?.crashed?`<p style="margin:0"><b>Beim letzten Mal ist die App beim Laden von ${esc(l.label||l.repo)} abgebrochen.</b> Meistens reicht dann der RAM nicht. Beim nächsten Versuch lädt die App dieses Modell sparsamer und stoppt selbst, bevor es eng wird. Von selbst startet jetzt nichts.</p>`:'<p style="margin:0"><b>Sicherer Start.</b> Es wurde kein Modell geladen. Du kannst ganz normal eins auswählen.</p>')+
     `<div class="acts" style="margin-top:10px">${lo?`<button data-del="${esc(lo.key)}">Dieses Modell löschen (${gb(lo.sizeGB)})</button>`:''}<a class="btn" href="#d-diag">Diagnose</a><button id="crash-x">Verstanden</button></div>`;
 }
 function storeLine(){
@@ -1149,7 +1156,7 @@ function settingsTab(){
   if(!edit)$('#hwform').insertAdjacentHTML('beforeend',`<p class="mute small" style="grid-column:1/-1;margin:0">${app&&!S.whatIf?'Werte gemessen.':'Zum Ändern „Eigene Werte“ wählen.'}</p>`);
   $('#cal-m').innerHTML=CAT.local.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('');
   $('#calform').hidden=app;
-  $('#cal-sum').textContent=CF.n?`${CF.n} Messung(en) auf dieser Hardware. Tempo-Schätzungen ×${f1(CF.g)}${CF.p!==1?`, Lesen ×${f1(CF.p)}`:''}.`:(app?'Noch keine Messung. Das Programm misst automatisch, sobald ein Modell läuft.':'Noch keine Messung. Wenn du ein Modell schon einmal laufen hattest, trag hier die Tokens pro Sekunde ein.');
+  $('#cal-sum').textContent=CF.n?`${CF.n===1?'Ein Modell':CF.n+' Modelle'} auf dieser Hardware gemessen. Die Schätzungen richten sich nach dem gemessenen Modell, das am ähnlichsten groß ist.`:(app?'Noch keine Messung. Das Programm misst automatisch, sobald ein Modell läuft.':'Noch keine Messung. Wenn du ein Modell schon einmal laufen hattest, trag hier die Tokens pro Sekunde ein.');
   const mine=S.calib.filter(c=>c.hw===hwKey());
   $('#cal-list').innerHTML=mine.length?`<table><tbody>${mine.slice(-6).reverse().map(c=>`<tr><td>${esc(c.name||c.model)}</td><td class="r num">${tps(c.gen)} statt ${tps(c.est)} t/s</td><td class="mute small">${new Date(c.date).toLocaleDateString('de-DE')}</td></tr>`).join('')}</tbody></table>`:'';
   $('#cat-info').innerHTML=`Stand <b>${esc(CAT.version)}</b>, ${CAT.base.length} normale, ${CAT.unc.length} unzensierte und ${CAT.cloud.length} Cloud-Modelle. Quelle: ${esc(S.catSource||'in die Seite eingebaut')}.`;
@@ -1201,7 +1208,7 @@ function diagRows(){
     ['Netz',{wifi:'WLAN',cell:'Mobile Daten',none:'Kein Internet',other:'Andere Verbindung'}[n.type]||'unbekannt'],
     ['Auswahl',`${nm}: ${cnt(e=>e.fits)} passen, ${cnt(e=>e.place==='tight')} grenzwertig, ${cnt(e=>e.place==='ssd')} zu groß`],
     ['Empfehlung',b?`${b.m.name} ${b.q.tag}: braucht ${f1(b.need)} GB, ${b.meas?'gemessen':'geschätzt'} ${tps(b.gen)} Tokens/s`:'keine'],
-    ['Messungen',CF.n?`${CF.n}, Tempo ×${f1(CF.g)}`:'noch keine'],
+    ['Messungen',CF.n?CF.list.map(c=>`${c.name||c.model} ${c.tag}: ${tps(c.gen)} Tokens/s, geschätzt waren ${tps(c.est)}${c.mode?`, ${c.mode} geladen`:''}`).join('; '):'noch keine'],
     ['Modell gerade',st&&st.phase!=='idle'?`${st.label||st.repo||''}: ${PH[st.phase]||st.phase}${st.sec?` seit ${dur(st.sec)}`:''}${st.exit?`, Ende: ${st.exit}`:''}`:'keins'],
     ...(st&&st.phase!=='idle'&&st.doneGB!=null&&!st.sim?[['Download',`${n1.format(st.doneGB)} von ${n1.format(st.totalGB||0)} GB${st.phase==='downloading'?`, ${f1(st.mbps||0)} MB/s, letzte Daten vor ${st.idleSec||0} s`:''}${st.retries?`, ${st.retries}-mal neu verbunden`:''}`]]:[]),
     ...(st?.error?[['Fehler',st.error]]:[]),
@@ -1266,6 +1273,9 @@ async function start(mid,tag,o={}){
   }
   const ph=HW.ram.android,vis=visOn(m);
   if(!o.force&&(e.place==='ssd'||(e.place==='tight'&&!ph))){confirm2(e);return}
+  /* Handy: gerade zu wenig frei? Vorher sagen statt abstürzen. Ein laufendes Modell macht seinen Platz frei. */
+  const avail=(S.hwRaw?.ram?.freeGB||0)+(S.status?.server?.memAnonGB||0);
+  if(ph&&!o.force&&avail>0&&(e.place!=='ram'||e.bad||e.need>avail+0.3)){ramAsk(e,avail);return}
   const have=isDownloaded(m,q)&&(!vis||hasProj(q)),size=isDownloaded(m,q)?(m.vision||0):q.diskGB+(vis?m.vision:0),n=net();
   if(!have){
     if(HW.diskFreeGB&&HW.diskFreeGB<size+0.7){dialog(`<h3>Zu wenig Speicherplatz</h3><p>${esc(m.name)} braucht ${gb(size)}, frei sind ${gb(HW.diskFreeGB)}.</p><div class="acts"><a class="btn pri" href="#localm" data-dlgx>Modelle löschen</a></div>`);return}
@@ -1273,10 +1283,17 @@ async function start(mid,tag,o={}){
     if(onCell(n)&&!o.cell){dialog(`<h3>Du bist nicht im WLAN</h3><p>${esc(m.name)} ist ${gb(size)} groß. Über mobile Daten kann das dein Datenvolumen aufbrauchen.</p><div class="acts"><button class="pri" data-wait="${esc(m.id)}|${esc(q.tag)}">Auf WLAN warten</button><button data-cell="${esc(m.id)}|${esc(q.tag)}">Trotzdem laden</button></div>`);return}
   }
   S.wait=null;S.cellOK=!!o.cell;S.crashSeen=true;S.last={mid,tag:q.tag,gb:size,name:m.name};
-  try{await api('/api/model/start',{repo:q.repo,tag:q.tag,alias:m.hf?'hf-modell':m.id,label:m.name,ctx:ctxNow(),expectGB:m.hf?0:q.diskGB+(vis?m.vision:0),modelId:m.id,estGen:e.rawGen,estPp:e.rawPp,hw:hwKey(),vision:vis,tight:ph&&!e.fits,noFetch:have&&onCell(n)});if(!o.stay){location.hash='#modelle';scrollTo(0,0)}poll(true)}
+  try{await api('/api/model/start',{repo:q.repo,tag:q.tag,alias:m.hf?'hf-modell':m.id,label:m.name,ctx:ctxNow(),expectGB:m.hf?0:q.diskGB+(vis?m.vision:0),modelId:m.id,estGen:e.rawGen,estPp:e.rawPp,hw:hwKey(),vision:vis,tight:ph&&!e.fits,needGB:e.need,noFetch:have&&onCell(n)});if(!o.stay){location.hash='#modelle';scrollTo(0,0)}poll(true)}
   catch(err){dialog(`<h3>Start fehlgeschlagen</h3><p>${esc(err.message)}</p>`)}
 }
-function confirm2(e){dialog(`<h3>Vermutlich zu groß</h3><p>${why(e)} ${HW.ram.android?'Android beendet die App dann wahrscheinlich beim Laden. Kaputt gehen kann nichts.':'Wenn du es trotzdem versuchst, wird es sehr langsam.'}</p><div class="acts"><button class="pri" id="force" data-start="${esc(e.m.id)}|${esc(e.q.tag)}">Trotzdem versuchen</button></div>`)}
+function ramAsk(e,avail){
+  const alt=ALL.filter(x=>x.ok&&x.m.id!==e.m.id&&!!x.m.unc===!!e.m.unc&&x.need<=Math.min(avail,HW.ram.freeGB)&&x.gen>=5).sort((a,b)=>b.idx-a.idx)[0];
+  dialog(`<h3>${e.place==='ram'&&!e.bad?'Gerade ist wenig RAM frei':'Das wird knapp'}</h3>
+    <p>${esc(e.m.name)} braucht etwa <b>${gb(e.need)}</b>, frei sind gerade <b>${gb(avail)}</b>.${e.bad?' Beim letzten Mal hat es nicht gereicht.':''}</p>
+    <p>Schließ vorher andere Apps, das hilft am meisten. Wird es beim Laden zu eng, stoppt die KI-Zentrale das Modell selbst. Ganz sicher ist das nicht: Android kann trotzdem Apps beenden.</p>
+    <div class="acts">${alt?`<button class="pri" data-start="${esc(alt.m.id)}|${esc(alt.q.tag)}">Lieber ${esc(alt.m.name)} (${gb(alt.need)})</button>`:''}<button id="force" data-start="${esc(e.m.id)}|${esc(e.q.tag)}">Trotzdem versuchen</button></div>`);
+}
+function confirm2(e){dialog(`<h3>Vermutlich zu groß</h3><p>${why(e)} ${HW.ram.android?'Die App stoppt das Modell, sobald der RAM knapp wird.':'Wenn du es trotzdem versuchst, wird es sehr langsam.'}</p><div class="acts"><button class="pri" id="force" data-start="${esc(e.m.id)}|${esc(e.q.tag)}">Trotzdem versuchen</button></div>`)}
 /* Bei jedem Abfragen: WLAN weg während des Ladens? Dann anhalten. WLAN wieder da? Dann weiter. */
 async function netWatch(){
   const n=net(),st=S.status?.server;if(n.type==='?')return;
@@ -1329,7 +1346,7 @@ document.addEventListener('click',async ev=>{
   if(t.id==='ag-new'){AG.items=[];AG.msgs=[];AG.stats=null;agRender();$('#ag-in').focus();return}
   if(t.id==='ag-close'){AG.root=null;AG.items=[];AG.msgs=[];AG.changed=[];agRender();return}
   if(t.dataset.copy!==undefined){try{await navigator.clipboard.writeText(t.dataset.copy);t.textContent='Kopiert'}catch(e){t.textContent='Markieren und kopieren'}setTimeout(()=>t.textContent='Kopieren',1800);return}
-  if(t.dataset.start){const[m,q]=t.dataset.start.split('|');const f=t.id==='force';if(f)$('#dlg').close();await start(m,q,{force:f});return}
+  if(t.dataset.start){const[m,q]=t.dataset.start.split('|');const f=t.id==='force';if($('#dlg').open)$('#dlg').close();await start(m,q,{force:f});return}
   if(t.dataset.sim){const[m,q]=t.dataset.sim.split('|');$('#dlg').close();simStart(m,q);return}
   if(t.dataset.task){S.task=t.dataset.task;compare();return}
   if(t.dataset.del){const k=t.dataset.del,all=k==='*',l=S.local.find(x=>x.key===k),g=all?S.local.reduce((a,x)=>a+x.sizeGB,0):l?.sizeGB||0;

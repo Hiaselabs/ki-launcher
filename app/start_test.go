@@ -57,11 +57,25 @@ func TestStartoptionen(t *testing.T) {
 		t.Errorf("nur ein schneller Kern: %d, erwartet 4", n)
 	}
 	hw := HW{CPU: CPU{Fast: 6}, RAM: RAM{TotalGB: 11}}
-	got := strings.Join(tuneArgs("android", hw, StartReq{Tight: true}), " ")
+	got := strings.Join(tuneArgs(loadSmall, hw, true), " ")
 	if got != "--parallel 1 --cache-ram 0 --threads 6 --no-repack" {
 		t.Error(got)
 	}
-	if g := strings.Join(tuneArgs("windows", HW{RAM: RAM{TotalGB: 32}}, StartReq{}), " "); g != "--cache-ram 3276" {
+	if g := strings.Join(tuneArgs(loadFast, hw, true), " "); !strings.HasSuffix(g, "--load-mode none") {
+		t.Error(g)
+	}
+	// Werte aus dem Bericht vom 24.12.: 10,8 GB, davon 4,5 frei
+	xi := HW{RAM: RAM{TotalGB: 10.8, FreeGB: 4.5}}
+	for _, c := range []struct {
+		need         float64
+		tight, faild bool
+		want         string
+	}{{3.5, false, false, loadFast}, {6.6, false, false, loadSmall}, {3.5, true, false, loadSmall}, {3.5, false, true, loadSmall}, {0, false, false, loadSmall}} {
+		if g := loadMode(true, xi, StartReq{NeedGB: c.need, Tight: c.tight}, c.faild); g != c.want {
+			t.Errorf("%+v: %s", c, g)
+		}
+	}
+	if g := strings.Join(tuneArgs(loadStd, HW{RAM: RAM{TotalGB: 32}}, false), " "); g != "--cache-ram 3276" {
 		t.Error(g)
 	}
 	if s := strings.Join(hideKey([]string{"--api-key", "geheim", "-c", "1"}), " "); strings.Contains(s, "geheim") {

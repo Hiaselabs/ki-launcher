@@ -48,6 +48,7 @@ final class Report {
                     String why = e.getDescription();
                     if (why != null && why.contains("isolated")) continue; // Hilfsprozess der WebView
                     s.append("Beendet ").append(t.format(new Date(e.getTimestamp()))).append(": ").append(reason(e.getReason()));
+                    if (String.valueOf(e.getDescription()).contains("umms")) s.append(", Speicherwächter von Xiaomi");
                     if (e.getDescription() != null) s.append(" (").append(e.getDescription()).append(')');
                     s.append('\n');
                 }

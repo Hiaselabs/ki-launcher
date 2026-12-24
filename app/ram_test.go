@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 )
@@ -37,6 +38,9 @@ func TestMain(m *testing.M) {
 	os.MkdirAll(blobs, 0o755)
 	part, chunk := filepath.Join(blobs, "abc.downloadInProgress"), make([]byte, 10_000_000)
 	for i := 0; ; i++ {
+		if _, err := os.Stat(filepath.Join(blobs, "abc")); err == nil {
+			break // schon geladen
+		}
 		fi, err := os.Stat(part)
 		if err == nil && fi.Size() >= 80_000_000 {
 			break
@@ -127,5 +131,43 @@ func TestModellgroesse(t *testing.T) {
 	}
 	if n, _ := modelBytes(d, "x/anderes-gguf", "Q4_K_M", false, time.Now()); n != 0 {
 		t.Errorf("fremdes Modell mitgezählt: %d", n)
+	}
+}
+
+// Wird der RAM knapp, stoppt die App selbst, versucht es einmal sparsam und meldet dann den Grund.
+func TestNotbremse(t *testing.T) {
+	if total, _ := memNow(); total <= 0 || runtime.GOOS != "linux" {
+		t.Skip("braucht /proc/meminfo")
+	}
+	t.Setenv("KIZ_TESTSERVER", "1")
+	oldP, oldB := phone, brakeGB
+	phone, brakeGB = true, func(float64) float64 { return 1e9 }
+	defer func() { phone, brakeGB = oldP, oldB }()
+	a := testApp(t)
+	a.hw = NewHWCache(a)
+	a.cat = &CatalogSvc{}
+	a.rt = &Runtime{dir: t.TempDir(), bin: os.Args[0], ver: "b99999", verAt: time.Now()}
+	blobs := filepath.Join(a.dataDir, "models", "models--X--Modell-GGUF", "blobs")
+	os.MkdirAll(blobs, 0o755)
+	os.WriteFile(filepath.Join(blobs, "abc.downloadInProgress"), make([]byte, 80_000_000), 0o644)
+	req := StartReq{Repo: "X/Modell-GGUF", Tag: "Q4_K_M", Label: "Modell", Ctx: 512, ExpectGB: 0.08, NeedGB: 0.1}
+	a.srv.Start(req)
+	defer a.srv.Stop()
+	modes := []string{}
+	for end := time.Now().Add(30 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+		st := a.srv.Status()
+		if m := st["mode"].(string); m != "" && (len(modes) == 0 || modes[len(modes)-1] != m) {
+			modes = append(modes, m)
+		}
+		if st["phase"] == "error" || st["phase"] == "ready" {
+			break
+		}
+	}
+	st := a.srv.Status()
+	if st["phase"] != "error" || !strings.Contains(fmt.Sprint(st["error"]), "rechtzeitig gestoppt") || strings.Join(modes, " ") != "schnell sparsam" {
+		t.Fatalf("%v %v %v\n%v", st["phase"], st["error"], modes, st["log"])
+	}
+	if a.state.Get().Failed[req.key()] == "" {
+		t.Error("nicht als gescheitert vermerkt")
 	}
 }

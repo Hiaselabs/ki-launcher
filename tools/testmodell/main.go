@@ -17,6 +17,10 @@ import (
 func main() {
 	port, dir := "8091", os.Getenv("LLAMA_CACHE")
 	for i, a := range os.Args {
+		if a == "--help" {
+			fmt.Println("--load-mode")
+			return
+		}
 		if a == "--port" && i+1 < len(os.Args) {
 			port = os.Args[i+1]
 		}

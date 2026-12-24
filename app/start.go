@@ -1,13 +1,16 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -36,7 +39,7 @@ func (s *Server) remember(phase, msg string) {
 		s.mu.Unlock()
 		return
 	}
-	req := s.req
+	req, ran := s.req, s.ran
 	l := LastStart{Label: req.Label, Repo: req.Repo, Tag: req.Tag, ModelID: req.ModelID, Phase: phase, At: time.Now().Format(time.RFC3339), Error: msg, Exit: s.exit}
 	if n := len(s.log); n > 0 {
 		l.Log = append([]string{}, s.log[max(0, n-12):]...)
@@ -47,7 +50,7 @@ func (s *Server) remember(phase, msg string) {
 	switch {
 	case phase == "ready":
 		s.a.setFailed(req.key(), "")
-	case phase == "error" && strings.Contains(l.Exit, "killed"):
+	case phase == "error" && strings.Contains(l.Exit, "killed") && !ran:
 		s.a.setFailed(req.key(), "Zu wenig Arbeitsspeicher")
 	}
 }
@@ -116,16 +119,43 @@ func fastCores(freqs []float64) int {
 	return n
 }
 
-// tuneArgs passt llama-server an das Gerät an.
-func tuneArgs(goos string, hw HW, req StartReq) []string {
-	if goos == "android" {
+// phone: auf Android gelten eigene Regeln für den RAM. KIZ_PHONE=1 schaltet sie zum Testen am PC ein.
+var phone = runtime.GOOS == "android" || os.Getenv("KIZ_PHONE") == "1"
+
+// Ladearten am Handy. Ab Werk blendet llama.cpp die Datei ein und legt daneben eine umgepackte Kopie an,
+// das Modell steckt dann doppelt im RAM. Xiaomis Speicherwächter beendet dafür die App und reißt andere mit.
+const (
+	loadFast  = "schnell"  // nur die umgepackte Kopie, die Datei selbst bleibt draußen
+	loadSmall = "sparsam"  // nur die eingeblendete Datei, Android kann Teile davon jederzeit auslagern
+	loadStd   = "standard" // PC
+)
+
+// loadMode wählt die Ladeart: schnell nur, wenn danach sicher Luft bleibt.
+func loadMode(phone bool, hw HW, req StartReq, failed bool) string {
+	switch {
+	case !phone:
+		return loadStd
+	case req.Tight || failed || req.NeedGB <= 0 || req.NeedGB+1 > hw.RAM.FreeGB || req.NeedGB > hw.RAM.TotalGB*0.45:
+		return loadSmall
+	}
+	return loadFast
+}
+
+// tuneArgs passt llama-server an das Gerät an. newLoad: die Fassung kennt --load-mode.
+func tuneArgs(mode string, hw HW, newLoad bool) []string {
+	if mode != loadStd {
 		// Ein Gespräch gleichzeitig und kein Zwischenspeicher: ab Werk dürfte er bis 8 GB wachsen.
 		a := []string{"--parallel", "1", "--cache-ram", "0"}
 		if hw.CPU.Fast > 0 {
 			a = append(a, "--threads", fmt.Sprint(hw.CPU.Fast))
 		}
-		if req.Tight {
+		switch {
+		case mode == loadSmall:
 			a = append(a, "--no-repack")
+		case newLoad:
+			a = append(a, "--load-mode", "none")
+		default:
+			a = append(a, "--no-mmap")
 		}
 		return a
 	}
@@ -133,6 +163,68 @@ func tuneArgs(goos string, hw HW, req StartReq) []string {
 		return []string{"--cache-ram", fmt.Sprint(mb)}
 	}
 	return nil
+}
+
+// helpHas fragt llama-server einmal je Fassung, ob es eine Option kennt.
+func (s *Server) helpHas(bin, opt string) bool {
+	st, err := os.Stat(bin)
+	if err != nil {
+		return false
+	}
+	id := bin + st.ModTime().String()
+	s.mu.Lock()
+	h, ok := s.help[id]
+	s.mu.Unlock()
+	if !ok {
+		ctx, stop := context.WithTimeout(context.Background(), 5*time.Second)
+		defer stop()
+		args := []string{"--help"}
+		if b := filepath.Base(bin); b == "llama" || b == "llama.exe" {
+			args = []string{"serve", "--help"}
+		}
+		c := exec.CommandContext(ctx, bin, args...)
+		c.Env = append(os.Environ(), "LD_LIBRARY_PATH="+filepath.Dir(bin)+string(os.PathListSeparator)+os.Getenv("LD_LIBRARY_PATH"))
+		out, _ := c.CombinedOutput()
+		h = string(out)
+		s.mu.Lock()
+		s.help = map[string]string{id: h}
+		s.mu.Unlock()
+	}
+	return strings.Contains(h, opt)
+}
+
+// brakeGB: Fällt der freie RAM am Handy darunter, stoppt die App das Modell selbst, bevor Android aufräumt.
+var brakeGB = func(total float64) float64 { return max(0.5, total*0.06) }
+
+// brake ist die Notbremse, solange dieser Modellstart läuft.
+func (s *Server) brake(gen int, c *exec.Cmd, done <-chan struct{}) {
+	low := 0
+	t := time.NewTicker(250 * time.Millisecond)
+	defer t.Stop()
+	for {
+		select {
+		case <-done:
+			return
+		case <-t.C:
+		}
+		s.mu.Lock()
+		on := s.gen == gen && s.cmd == c && (s.phase == "loading" || s.phase == "ready")
+		s.mu.Unlock()
+		total, free := memNow()
+		if !on || total <= 0 || free >= brakeGB(total) {
+			low = 0
+			continue
+		}
+		if low++; low < 2 {
+			continue
+		}
+		s.set(gen, func() {
+			s.braked = true
+			s.log = append(s.log, fmt.Sprintf("— Notbremse: nur noch %.1f GB RAM frei, Modell gestoppt —", free))
+		})
+		c.Process.Kill()
+		return
+	}
 }
 
 func hideKey(args []string) []string {
@@ -181,9 +273,9 @@ func (s *Server) hasVision(port int) bool {
 }
 
 // measuredRecently: Dasselbe Modell auf derselben Hardware nicht bei jedem Start neu messen.
-func (a *App) measuredRecently(req StartReq) bool {
+func (a *App) measuredRecently(req StartReq, mode string) bool {
 	for _, c := range a.state.Get().Calib {
-		if c["hw"] == req.HW && c["model"] == req.ModelID && c["tag"] == req.Tag {
+		if c["hw"] == req.HW && c["model"] == req.ModelID && c["tag"] == req.Tag && (mode == loadStd || c["mode"] == mode) {
 			if t, err := time.Parse(time.RFC3339, fmt.Sprint(c["date"])); err == nil && time.Since(t) < 7*24*time.Hour {
 				return true
 			}

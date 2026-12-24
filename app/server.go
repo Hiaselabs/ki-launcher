@@ -30,6 +30,7 @@ type StartReq struct {
 	HW       string  `json:"hw"`
 	Vision   bool    `json:"vision"`  // Bildteil mitladen
 	Tight    bool    `json:"tight"`   // knapp: Gewichte in der Datei lassen statt umzupacken
+	NeedGB   float64 `json:"needGB"`  // geschätzter RAM-Bedarf
 	NoFetch  bool    `json:"noFetch"` // nur starten, wenn alles schon geladen ist (mobile Daten)
 }
 
@@ -69,6 +70,10 @@ type Server struct {
 	lastByte   time.Time // wann zuletzt Daten ankamen
 	cached     bool      // Modell lag schon komplett auf dem Gerät
 	loadNoted  bool
+	mode       string // Ladeart, siehe loadMode
+	braked     bool   // Notbremse hat gestoppt
+	ran        bool   // Modell war in diesem Start schon bereit
+	help       map[string]string
 	retries    int // Neustarts wegen hängendem Download
 	memAt      time.Time
 	memRSS     int64
@@ -89,7 +94,7 @@ func (s *Server) Status() map[string]any {
 		"ctx": s.req.Ctx, "modelId": s.req.ModelID,
 		"totalGB": round2(s.totalGB), "doneGB": round2(s.doneGB), "mbps": round2(s.mbps), "runtimePct": round2(s.runtimePct),
 		"error": s.err, "log": append([]string{}, s.log...), "vision": s.vision, "exit": s.exit, "args": append([]string{}, s.args...),
-		"wantVision": s.req.Vision, "cached": s.cached, "retries": s.retries,
+		"wantVision": s.req.Vision, "cached": s.cached, "retries": s.retries, "mode": s.mode,
 		"memGB": round2(float64(rss) / (1 << 30)), "memAnonGB": round2(float64(anon) / (1 << 30)),
 	}
 	if s.phase == "loading" {
@@ -279,7 +284,13 @@ func (s *Server) run(gen int, req StartReq, plain, cached bool) {
 		if !req.Vision {
 			args = append(args, "--no-mmproj")
 		}
-		args = append(args, tuneArgs(runtime.GOOS, a.hw.Get(false), req)...)
+		hw := a.hw.Get(false)
+		if _, free := memNow(); free > 0 {
+			hw.RAM.FreeGB = free
+		}
+		mode := loadMode(phone, hw, req, a.state.Get().Failed[req.key()] != "")
+		s.set(gen, func() { s.mode = mode })
+		args = append(args, tuneArgs(mode, hw, mode == loadFast && s.helpHas(bin, "--load-mode"))...)
 		if cached {
 			args = append(args, "--offline") // nichts nachladen, auch nicht, wenn das Modell im Netz neuer ist
 		}
@@ -313,6 +324,7 @@ func (s *Server) run(gen int, req StartReq, plain, cached bool) {
 	have, _ := modelBytes(modelsDir, req.Repo, req.Tag, req.Vision, began)
 	if !s.set(gen, func() {
 		s.cmd, s.port, s.phase, s.cached, s.lastByte, s.mbps = c, port, first, cached, time.Now(), 0
+		s.braked, s.ran = false, false
 		s.sawLoad, s.loadNoted, s.doneGB = false, false, float64(have)/1e9
 	}) {
 		c.Process.Kill()
@@ -326,8 +338,11 @@ func (s *Server) run(gen int, req StartReq, plain, cached bool) {
 			s.addLog(gen, sc.Text())
 		}
 	}()
-	exited := make(chan error, 1)
-	go func() { exited <- c.Wait(); pw.Close() }()
+	exited, done := make(chan error, 1), make(chan struct{})
+	go func() { err := c.Wait(); close(done); exited <- err; pw.Close() }()
+	if phone {
+		go s.brake(gen, c, done)
+	}
 
 	// 4. beobachten: Download-Fortschritt, Ladezustand, Bereitschaft
 	cl := &http.Client{Timeout: 2 * time.Second}
@@ -405,7 +420,7 @@ func (s *Server) run(gen int, req StartReq, plain, cached bool) {
 				resp.Body.Close()
 				if resp.StatusCode == 200 {
 					vis := s.hasVision(port)
-					s.set(gen, func() { s.phase = "ready"; s.mbps = 0; s.vision = vis })
+					s.set(gen, func() { s.phase = "ready"; s.ran = true; s.mbps = 0; s.vision = vis })
 					s.remember("ready", "")
 					go s.benchmark(gen, req, port)
 				}
@@ -419,7 +434,7 @@ func (s *Server) exited(gen int, req StartReq, err error, plain, cached bool) {
 	cur := s.gen == gen
 	ph := s.phase
 	logs := strings.Join(s.log, "\n")
-	load := s.sawLoad
+	load, mode, braked := s.sawLoad, s.mode, s.braked
 	s.mu.Unlock()
 	if !cur {
 		return
@@ -443,9 +458,22 @@ func (s *Server) exited(gen int, req StartReq, err error, plain, cached bool) {
 		s.run(gen, req, true, false)
 		return
 	}
+	if ph == "loading" && mode == loadFast && strings.Contains(how, "killed") {
+		s.set(gen, func() { s.log = append(s.log, "— Der RAM wurde knapp. Neuer Versuch, sparsam geladen —") })
+		req.Tight = true
+		s.run(gen, req, false, cached)
+		return
+	}
 	msg := explain(logs)
 	if strings.Contains(how, "killed") {
 		msg = "Das System hat das Modell beendet, weil der Arbeitsspeicher nicht gereicht hat. Nimm ein kleineres Modell oder schließ andere Apps und versuch es noch einmal."
+	}
+	if braked && ph == "ready" {
+		s.fail(gen, "Der RAM wurde knapp, deshalb hat die App das Modell gestoppt. Sonst hätte Android die App und vielleicht auch andere beendet. Schließ andere Apps und starte es neu.")
+		return
+	}
+	if braked {
+		msg = "Der RAM reicht für dieses Modell nicht. Die App hat rechtzeitig gestoppt. Nimm ein kleineres Modell oder schließ andere Apps und versuch es noch einmal."
 	}
 	if ph == "ready" {
 		msg = "Das Modell hat sich beendet. " + msg
@@ -485,7 +513,10 @@ func explain(logs string) string {
 // benchmark misst nach dem Start einmal Lese- und Schreibtempo und speichert es als Kalibrierung.
 func (s *Server) benchmark(gen int, req StartReq, port int) {
 	time.Sleep(500 * time.Millisecond)
-	if req.HW != "" && s.a.measuredRecently(req) {
+	s.mu.Lock()
+	mode := s.mode
+	s.mu.Unlock()
+	if req.HW != "" && s.a.measuredRecently(req, mode) {
 		return
 	}
 	rep, n := 18, 128
@@ -521,7 +552,7 @@ func (s *Server) benchmark(gen int, req StartReq, port int) {
 		s.a.state.Update(func(st *State) {
 			st.Calib = append(st.Calib, map[string]any{
 				"hw": req.HW, "model": req.ModelID, "name": req.Label, "tag": req.Tag,
-				"gen": b.Gen, "pp": b.Pp, "est": round2(req.EstGen), "estPp": round2(req.EstPp), "date": b.Date,
+				"gen": b.Gen, "pp": b.Pp, "est": round2(req.EstGen), "estPp": round2(req.EstPp), "date": b.Date, "mode": mode,
 			})
 		})
 	}
