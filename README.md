@@ -64,6 +64,7 @@ Jeder Push auf main baut auf GitHub alles, auch die APK, und legt ein Release `v
 | `app/hw*.go` | Hardware-Erkennung je System, freier Grafikspeicher über llama.cpp |
 | `app/runtime.go` | llama.cpp herunterladen und aktuell halten |
 | `app/server.go` | Modell starten, Download-Fortschritt, Tempo-Messung, Fehlertexte |
+| `app/ram.go` | Fortschritt beim Herunterladen und beim Laden in den RAM, RAM des laufenden Modells |
 | `app/catalog.go` | Katalog von GitHub, Zwischenspeicher |
 | `app/discover.go` | Beliebte Modelle von Hugging Face |
 | `app/workspace.go` | Werkzeuge des eingebauten Agents: lesen, schreiben, ändern, suchen, Befehle; Rückgängig |
@@ -76,4 +77,4 @@ Jeder Push auf main baut auf GitHub alles, auch die APK, und legt ein Release `v
 
 Schätzungen beruhen auf Speicherbandbreite und Rechenleistung. Sie sind Richtwerte, bis die erste Messung auf deinem Rechner da ist.
 
-Ein Push auf `build-test` startet zusätzlich den Android-Test im Emulator (`tools/android-test.sh`): eingefrorener alter Dienst, Hänger beim Laden, Startfehlerseite. Das Ergebnis samt Bildern liegt danach im Zweig `ci-android`.
+Jeder Push auf main startet zusätzlich den Android-Test im Emulator (`tools/android-test.sh`): eingefrorener alter Dienst, Download, RAM-Messung, Hänger beim Laden, Startfehlerseite. Das Ergebnis samt Bildern liegt danach im Zweig `ci-android`.

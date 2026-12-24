@@ -40,8 +40,12 @@ ra 'cat files/backend.log' > "$O/backend.log"; grep -m1 'Start ' "$O/backend.log
 C=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: 127.0.0.1:$(port)" http://127.0.0.1:17777/api/status); ok "ohne Schlüssel kein Zugriff ($C)" "$([ "$C" = 403 ] && echo 1)"
 say "        Hardware: $(call /api/hw | head -c 420)"
 
-call /api/model/start "$START" >/dev/null; for i in $(seq 1 15); do call /api/status | grep -q '"phase":"ready"' && break; sleep 1; done
+ra 'mkdir -p files/models; touch files/models/LANGSAM'; call /api/model/start "$START" >/dev/null; sleep 7; X=$(call /api/status)
+say "        Download: $(echo "$X" | grep -o '"doneGB":[0-9.]*\|"mbps":[0-9.]*\|"idleSec":[0-9]*' | tr '\n' ' ')"
+ok "Download wird als Download angezeigt" "$(echo "$X" | grep -q '"phase":"downloading"' && echo "$X" | grep -q '"doneGB":0\.0[1-9]' && echo 1)"; shot neu-download
+ra 'rm files/models/LANGSAM'; for i in $(seq 1 25); do call /api/status | grep -q '"phase":"ready"' && break; sleep 1; done
 ok "Modell startet" "$(call /api/status | grep -q '"phase":"ready"' && echo 1)"
+sleep 2; ok "RAM des Modells gemessen ($(call /api/status | grep -o '"memGB":[0-9.]*'))" "$(call /api/status | grep -q '"memGB":0\.\(0[89]\|1\)' && echo 1)"; shot neu-laeuft
 ok "Fotos erkannt" "$(call /api/status | grep -q '"vision":true' && echo 1)"
 ok "Chat antwortet" "$(call /v1/chat/completions '{"messages":[]}' | grep -q Servus && echo 1)"
 ok "Chat speichern" "$(call /api/chats/save '{"id":"abc123","title":"Test","msgs":[{"r":"user","c":"Hi"}]}' | grep -q true && echo 1)"

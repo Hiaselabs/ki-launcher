@@ -2,7 +2,8 @@ name: Android-Test
 # Startet die App in einem echten Android (Emulator) und stellt Hänger und Abstürze nach.
 on:
   push:
-    branches: ['build-test']
+    branches: ['main']
+    paths-ignore: ['README.md', 'logo.svg']
   workflow_dispatch:
 permissions:
   contents: read

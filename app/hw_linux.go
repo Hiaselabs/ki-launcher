@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"syscall"
 )
@@ -111,4 +112,22 @@ func detectHW() HW {
 	hw.GPUs = cleanGPUs(gpus)
 	platformHW(&hw)
 	return hw
+}
+
+// procMem liest den RAM eines Prozesses: gesamt und ohne eingeblendete Dateien.
+func procMem(pid int) (rss, anon int64) {
+	b, _ := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/status")
+	for _, l := range strings.Split(string(b), "\n") {
+		f := strings.Fields(l)
+		if len(f) < 2 {
+			continue
+		}
+		switch f[0] {
+		case "VmRSS:":
+			rss = int64(atof(f[1])) << 10
+		case "RssAnon:":
+			anon = int64(atof(f[1])) << 10
+		}
+	}
+	return
 }

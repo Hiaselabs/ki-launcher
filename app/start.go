@@ -72,6 +72,11 @@ func (a *App) setFailed(key, why string) {
 
 // checkLastStart liest beim Programmstart, ob der letzte Modellstart mitten drin abgerissen ist.
 func (a *App) checkLastStart() {
+	for k, v := range a.state.Get().Failed {
+		if v == "App beim Laden abgestürzt" { // Einträge aus 1.3.22, oft nur ein abgebrochener Download
+			a.setFailed(k, "")
+		}
+	}
 	b, err := os.ReadFile(a.lastPath())
 	if err != nil {
 		return
@@ -81,9 +86,10 @@ func (a *App) checkLastStart() {
 		return
 	}
 	l.Crashed = false
-	if l.Phase == "loading" || l.Phase == "starting" {
+	// Bis 1.3.22 hieß auch ein laufender Download „loading“. Als Absturz zählt nur, wenn llama.cpp wirklich lud.
+	if l.Phase == "loading" && loadRe.MatchString(strings.Join(l.Log, "\n")) {
 		l.Crashed = true
-		a.setFailed(StartReq{Repo: l.Repo, Tag: l.Tag}.key(), "App beim Laden abgestürzt")
+		a.setFailed(StartReq{Repo: l.Repo, Tag: l.Tag}.key(), "Beim Laden in den RAM abgestürzt")
 		l.Phase = "crashed"
 		if nb, err := json.MarshalIndent(l, "", " "); err == nil {
 			os.WriteFile(a.lastPath(), nb, 0o600)

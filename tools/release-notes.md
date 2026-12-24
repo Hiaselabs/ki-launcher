@@ -12,7 +12,14 @@ Die KI-Zentrale findet das beste lokale KI-Modell für deine Hardware, lädt es 
 | Android-Handy | `KI-Zentrale.apk` |
 | Nur ansehen, ohne Installation | `KI-Zentrale-Browser.html` |
 
-**Neu in 1.3**
+**Neu: Ladebalken und RAM-Anzeige**
+
+- **Zwei Balken.** Erst „Herunterladen“ mit GB, MB/s und Restzeit, dann „In den RAM laden“.
+- **RAM oben im Kopf.** Der Balken zeigt, was System und Apps belegen, was das Modell belegt und wie viel es noch braucht.
+- **Behoben: Download als „Lädt in den Speicher“ angezeigt.** Dazu kam die falsche Warnung, der RAM sei knapp, und ein abgebrochener Download galt als Absturz des Modells.
+- **Hängende Downloads.** Kommen eine Minute lang keine Daten an, verbindet die App neu und lädt an derselben Stelle weiter.
+
+**In 1.3**
 
 - **Startet wieder nach einem Hänger.** Blieb beim Laden eines Modells ein alter Prozess hängen, kam die Android-App nicht mehr hoch. Sie räumt jetzt vor jedem Start auf. Klappt der Start trotzdem nicht, zeigt sie den Grund, einen Bericht und Auswege: neu versuchen, sicher starten, Modelle löschen.
 - **Mehr und bessere Modelle auf dem Handy.** Die App hat vom RAM zu viel abgezogen. Mit 12 GB RAM laufen jetzt auch Modelle mit 8 und 9 Milliarden Parametern. Bei jedem Modell stehen Speicherbedarf, erwartetes Tempo und eine ehrliche Einschätzung.

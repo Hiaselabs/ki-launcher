@@ -1,4 +1,5 @@
 // Testmodell ersetzt llama-server im Android-Test. Es lädt nichts und antwortet mit festem Text.
+// Mit der Datei „LANGSAM“ im Modellordner schreibt es vorher zehn Sekunden lang einen Download.
 // Liegt im Modellordner eine Datei „HAENGT“, bleibt es beim Laden stehen wie ein Modell ohne genug RAM.
 package main
 
@@ -7,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"time"
 )
 
@@ -18,11 +20,27 @@ func main() {
 		}
 	}
 	fmt.Println("srv llama_server: initializing ...", os.Args[1:])
+	if _, err := os.Stat(filepath.Join(dir, "LANGSAM")); err == nil {
+		b := filepath.Join(dir, "models--test--Modell-GGUF", "blobs")
+		os.MkdirAll(b, 0o755)
+		if f, err := os.Create(filepath.Join(b, "x.downloadInProgress")); err == nil {
+			for i := 0; i < 20; i++ {
+				f.Write(make([]byte, 5_000_000))
+				time.Sleep(500 * time.Millisecond)
+			}
+			f.Close()
+			os.Rename(f.Name(), filepath.Join(b, "x"))
+		}
+	}
+	fmt.Println("srv load_model: loading model 'Testmodell'")
 	if _, err := os.Stat(filepath.Join(dir, "HAENGT")); err == nil {
-		fmt.Println("common_params: verbosity = 3")
 		time.Sleep(time.Hour)
 	}
-	fmt.Println("load_tensors: Testmodell")
+	ram := make([]byte, 90_000_000)
+	for i := range ram {
+		ram[i] = 1
+	}
+	defer runtime.KeepAlive(ram)
 	http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `{"status":"ok"}`) })
 	http.HandleFunc("/props", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `{"modalities":{"vision":true}}`) })
 	http.HandleFunc("/completion", func(w http.ResponseWriter, r *http.Request) {

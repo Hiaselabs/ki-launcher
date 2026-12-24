@@ -133,3 +133,26 @@ func detectHW() HW {
 	hw.GPUs = cleanGPUs(gpus)
 	return hw
 }
+
+type procMemCounters struct {
+	CB, PageFaultCount                                                                       uint32
+	PeakWorkingSet, WorkingSet, QuotaPeakPaged, QuotaPaged, QuotaPeakNonPaged, QuotaNonPaged uintptr
+	Pagefile, PeakPagefile, Private                                                          uintptr
+}
+
+var procProcMem = kernel32.NewProc("K32GetProcessMemoryInfo")
+
+// procMem liest den RAM eines Prozesses: gesamt und ohne eingeblendete Dateien.
+func procMem(pid int) (rss, anon int64) {
+	h, err := syscall.OpenProcess(0x1000, false, uint32(pid)) // PROCESS_QUERY_LIMITED_INFORMATION
+	if err != nil {
+		return 0, 0
+	}
+	defer syscall.CloseHandle(h)
+	var m procMemCounters
+	m.CB = uint32(unsafe.Sizeof(m))
+	if r, _, _ := procProcMem.Call(uintptr(h), uintptr(unsafe.Pointer(&m)), uintptr(m.CB)); r == 0 {
+		return 0, 0
+	}
+	return int64(m.WorkingSet), min(int64(m.Private), int64(m.WorkingSet))
+}

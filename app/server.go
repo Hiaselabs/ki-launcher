@@ -65,6 +65,14 @@ type Server struct {
 	exit       string
 	t0         time.Time
 	args       []string
+	phaseAt    time.Time // seit wann der aktuelle Schritt läuft
+	lastByte   time.Time // wann zuletzt Daten ankamen
+	cached     bool      // Modell lag schon komplett auf dem Gerät
+	loadNoted  bool
+	retries    int // Neustarts wegen hängendem Download
+	memAt      time.Time
+	memRSS     int64
+	memAnon    int64
 }
 
 func NewServer(a *App) *Server { return &Server{a: a, phase: "idle", key: newToken()} }
@@ -73,6 +81,7 @@ func NewServer(a *App) *Server { return &Server{a: a, phase: "idle", key: newTok
 func (s *Server) Key() string { return s.key }
 
 func (s *Server) Status() map[string]any {
+	rss, anon := s.mem()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	m := map[string]any{
@@ -80,7 +89,17 @@ func (s *Server) Status() map[string]any {
 		"ctx": s.req.Ctx, "modelId": s.req.ModelID,
 		"totalGB": round2(s.totalGB), "doneGB": round2(s.doneGB), "mbps": round2(s.mbps), "runtimePct": round2(s.runtimePct),
 		"error": s.err, "log": append([]string{}, s.log...), "vision": s.vision, "exit": s.exit, "args": append([]string{}, s.args...),
-		"wantVision": s.req.Vision,
+		"wantVision": s.req.Vision, "cached": s.cached, "retries": s.retries,
+		"memGB": round2(float64(rss) / (1 << 30)), "memAnonGB": round2(float64(anon) / (1 << 30)),
+	}
+	if s.phase == "loading" {
+		m["loadPct"] = round2(loadPct(rss, anon, int64(s.doneGB*1e9)))
+	}
+	if !s.phaseAt.IsZero() {
+		m["phaseSec"] = int(time.Since(s.phaseAt).Seconds())
+	}
+	if s.phase == "downloading" && !s.lastByte.IsZero() {
+		m["idleSec"] = int(time.Since(s.lastByte).Seconds())
 	}
 	if !s.t0.IsZero() {
 		m["sec"] = int(time.Since(s.t0).Seconds())
@@ -124,7 +143,11 @@ func (s *Server) set(gen int, f func()) bool {
 	if gen != s.gen {
 		return false
 	}
+	ph := s.phase
 	f()
+	if s.phase != ph {
+		s.phaseAt = time.Now()
+	}
 	return true
 }
 
@@ -136,6 +159,7 @@ func (s *Server) addLog(gen int, line string) {
 		return
 	}
 	line = strings.ReplaceAll(line, s.key, "…")
+	begins := false
 	s.set(gen, func() {
 		// Fortschrittsbalken von llama.cpp überschreiben die letzte Zeile statt das Protokoll zu fluten
 		if n := len(s.log); n > 0 && isProgressLine(line) && isProgressLine(s.log[n-1]) {
@@ -148,11 +172,15 @@ func (s *Server) addLog(gen int, line string) {
 		}
 		if loadRe.MatchString(line) {
 			s.sawLoad = true
-			if s.phase == "downloading" || s.phase == "starting" {
-				s.phase = "loading"
+			if s.phase == "downloading" || s.phase == "starting" || s.phase == "loading" {
+				s.phase, s.mbps, begins = "loading", 0, !s.loadNoted
+				s.loadNoted = true
 			}
 		}
 	})
+	if begins { // sofort festhalten, denn ab hier kann das System die App wegen des RAM beenden
+		s.remember("loading", "")
+	}
 }
 
 var progRe = regexp.MustCompile(`\d+(\.\d+)?\s*%|\[=*>?\s*\]|\d+(\.\d+)?\s*[MG]i?B\s*/\s*\d`)
@@ -184,6 +212,7 @@ func (s *Server) Start(req StartReq) {
 	s.phase = "starting"
 	s.totalGB, s.doneGB, s.mbps, s.runtimePct = req.ExpectGB, 0, 0, 0
 	s.bench, s.err, s.log, s.sawLoad, s.vision, s.exit, s.t0 = nil, "", nil, false, false, "", time.Now()
+	s.phaseAt, s.lastByte, s.cached, s.retries, s.loadNoted, s.memAt, s.args = time.Now(), time.Now(), false, 0, false, time.Time{}, nil
 	s.mu.Unlock()
 	s.remember("starting", "")
 	go s.run(gen, req, false, isLocal(filepath.Join(s.a.dataDir, "models"), req.Repo, req.Tag, req.Vision))
@@ -198,6 +227,9 @@ func (s *Server) fail(gen int, msg string) {
 		s.remember("error", msg)
 	}
 }
+
+// stallAfter: so lange dürfen beim Herunterladen keine Daten ankommen, bevor neu verbunden wird.
+var stallAfter = 60 * time.Second
 
 // run startet llama-server. plain: ohne Zusatzoptionen (ältere Fassungen). cached: Modell liegt schon komplett hier.
 func (s *Server) run(gen int, req StartReq, plain, cached bool) {
@@ -266,12 +298,23 @@ func (s *Server) run(gen int, req StartReq, plain, cached bool) {
 	hideProc(c)
 	pr, pw := io.Pipe()
 	c.Stdout, c.Stderr = pw, pw
-	base := dirSize(modelsDir)
 	if err := c.Start(); err != nil {
 		s.fail(gen, "llama-server ließ sich nicht starten: "+err.Error())
 		return
 	}
-	if !s.set(gen, func() { s.cmd, s.port, s.phase = c, port, "starting" }) {
+	// Bis llama.cpp „loading model“ meldet, wird geladen, nicht in den RAM kopiert.
+	first := "downloading"
+	if cached {
+		first = "loading"
+	}
+	s.mu.Lock()
+	began := s.t0
+	s.mu.Unlock()
+	have := modelBytes(modelsDir, req.Repo, req.Tag, req.Vision, began)
+	if !s.set(gen, func() {
+		s.cmd, s.port, s.phase, s.cached, s.lastByte, s.mbps = c, port, first, cached, time.Now(), 0
+		s.sawLoad, s.loadNoted, s.doneGB = false, false, float64(have)/1e9
+	}) {
 		c.Process.Kill()
 		return
 	}
@@ -288,8 +331,7 @@ func (s *Server) run(gen int, req StartReq, plain, cached bool) {
 
 	// 4. beobachten: Download-Fortschritt, Ladezustand, Bereitschaft
 	cl := &http.Client{Timeout: 2 * time.Second}
-	t0 := time.Now()
-	lastT, lastB := time.Now(), base
+	lastT, lastB, noted := time.Now(), have, ""
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
 	for {
@@ -307,47 +349,47 @@ func (s *Server) run(gen int, req StartReq, plain, cached bool) {
 			c.Process.Kill()
 			return
 		}
-		if ph == "starting" || ph == "downloading" || ph == "loading" {
-			now := dirSize(modelsDir)
-			grown := float64(now-base) / 1e9
-			if grown < 0 {
-				grown = 0
+		if ph == "downloading" || ph == "loading" {
+			if ph != noted {
+				noted = ph
+				s.remember(ph, "")
 			}
+			now := modelBytes(modelsDir, req.Repo, req.Tag, req.Vision, began)
 			el := time.Since(lastT).Seconds()
-			if el >= 2 {
-				rate := float64(now-lastB) / 1e6 / el
-				lastT, lastB = time.Now(), now
-				s.set(gen, func() {
-					if s.phase == "loading" {
-						s.mbps = 0
-					} else if rate > 0.05 {
-						if s.mbps == 0 {
-							s.mbps = rate
-						} else {
-							s.mbps = s.mbps*0.7 + rate*0.3
-						}
-					} else if s.phase == "downloading" {
-						s.mbps *= 0.8
-					}
-				})
-			}
+			stuck := false
 			s.set(gen, func() {
-				s.doneGB = grown
-				if s.totalGB > 0 && s.doneGB > s.totalGB {
+				if float64(now)/1e9 > s.doneGB {
+					s.lastByte = time.Now()
+				}
+				s.doneGB = float64(now) / 1e9
+				if s.totalGB < s.doneGB || s.phase == "loading" && !s.cached {
 					s.totalGB = s.doneGB
 				}
-				if grown > 0.03 && !s.sawLoad && (s.phase == "starting" || s.phase == "loading") {
-					s.phase = "downloading"
+				if el >= 2 && s.phase == "downloading" {
+					rate := float64(now-lastB) / 1e6 / el
+					switch {
+					case lastB == 0: // der erste Sprung kann der schon vorhandene Teil sein
+					case s.mbps == 0:
+						s.mbps = max(0, rate)
+					default:
+						s.mbps = max(0, s.mbps*0.7+rate*0.3)
+					}
 				}
-				if s.phase == "starting" && time.Since(t0) > 8*time.Second {
-					s.phase = "loading"
-				}
+				stuck = s.phase == "downloading" && !s.sawLoad && s.retries < 5 &&
+					(s.totalGB == 0 || s.doneGB < s.totalGB*0.98) && time.Since(s.lastByte) > stallAfter
 			})
-			s.mu.Lock()
-			now2 := s.phase
-			s.mu.Unlock()
-			if now2 != ph {
-				s.remember(now2, "")
+			if el >= 2 {
+				lastT, lastB = time.Now(), now
+			}
+			if stuck { // Verbindung steht, aber es kommt nichts mehr: neu verbinden, der Teil bleibt erhalten
+				c.Process.Kill()
+				<-exited
+				s.set(gen, func() {
+					s.retries++
+					s.log = append(s.log, "— Seit einer Minute kamen keine Daten an, neue Verbindung —")
+				})
+				s.run(gen, req, plain, false)
+				return
 			}
 			if resp, err := cl.Get(fmt.Sprintf("http://127.0.0.1:%d/health", port)); err == nil {
 				resp.Body.Close()
@@ -358,8 +400,8 @@ func (s *Server) run(gen int, req StartReq, plain, cached bool) {
 					go s.benchmark(gen, req, port)
 				} else if resp.StatusCode == 503 {
 					s.set(gen, func() {
-						if s.phase != "ready" {
-							s.phase = "loading"
+						if s.phase == "downloading" { // der Server antwortet erst, wenn das Modell da ist
+							s.phase, s.mbps = "loading", 0
 						}
 					})
 				}
@@ -492,17 +534,6 @@ func scanCRLF(data []byte, atEOF bool) (int, []byte, error) {
 		return len(data), data, nil
 	}
 	return 0, nil, nil
-}
-
-func dirSize(dir string) int64 {
-	var n int64
-	filepath.Walk(dir, func(p string, fi os.FileInfo, err error) error {
-		if err == nil && fi.Mode().IsRegular() {
-			n += fi.Size()
-		}
-		return nil
-	})
-	return n
 }
 
 // hfSize schätzt die Downloadgröße eines Repos (für Modelle außerhalb des Katalogs).

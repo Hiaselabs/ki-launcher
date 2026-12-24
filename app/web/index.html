@@ -41,6 +41,13 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:ui-monospace
 .brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px}
 .brand h1{font-size:26px;letter-spacing:-.01em}
 .mach{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;opacity:.95}
+.ramb{flex-basis:100%;max-width:560px;font-size:14px}
+.ramb .bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.2);margin:6px 0 5px}
+.ramb .bar i{display:block;height:100%;flex:none}
+.ramb .sy{background:rgba(255,255,255,.55)}.ramb .mo{background:#fff}.ramb .bar i+i{box-shadow:inset 2px 0 0 var(--co)}
+.ramb .re{background:repeating-linear-gradient(135deg,#fff 0 3px,transparent 3px 7px)}
+.ramb .key{display:flex;flex-wrap:wrap;gap:2px 14px}
+.ramb .key b{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .chip{display:inline-flex;align-items:center;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:0 10px;font-size:13px;font-weight:500}
 nav.tabs{display:flex;gap:4px}
 nav.tabs a{color:#fff;text-decoration:none;padding:12px 14px;font-weight:500;white-space:nowrap;border-bottom:3px solid transparent}
@@ -50,7 +57,7 @@ nav.tabs a[aria-current=page]{border-color:#fff}
 </style>
 <header class="top">
   <div class="wrap">
-    <div class="brand"><h1>KI-Zentrale</h1><div class="mach" id="mach"></div></div>
+    <div class="brand"><h1>KI-Zentrale</h1><div class="mach" id="mach"></div><div class="ramb" id="ramb"></div></div>
     <nav class="tabs" aria-label="Bereiche">
       <a href="#modelle">Modelle</a>
       <a href="#chat">Chat</a>
@@ -79,6 +86,13 @@ main.wrap{padding-top:20px;padding-bottom:48px;max-width:980px}
 .changes li::before{content:"";position:absolute;left:0;top:.6em;width:7px;height:7px;background:var(--co);border-radius:50%}
 .prog{height:10px;background:var(--bg);border-radius:5px;overflow:hidden;margin:10px 0}
 .prog i{display:block;height:100%;background:var(--co);width:0}
+.prog.ind i{width:35%;border-radius:5px;animation:ind 1.6s linear infinite}
+@keyframes ind{from{transform:translateX(-100%)}to{transform:translateX(286%)}}
+.steps{display:grid;gap:16px;margin:14px 0 4px}
+.steps .hd{display:flex;justify-content:space-between;gap:12px;font-weight:500}
+.steps .hd span:last-child{white-space:nowrap}
+.steps .off{color:var(--mute)}.steps .off .hd{font-weight:400}
+.steps .prog{margin:7px 0 5px}.steps p{margin:0}
 .log{font:12px/1.45 ui-monospace,Consolas,monospace;background:var(--bg);border-radius:6px;padding:8px 10px;max-height:150px;overflow:auto;white-space:pre-wrap;margin:0}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:12px}
 .legend b{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
@@ -688,16 +702,53 @@ function compute(){
 }
 
 /* ---------- Ansichten ---------- */
+/* RAM im Kopf: was System und Apps belegen, was das Modell belegt, was es noch braucht */
+const BUSY=['runtime','starting','downloading','loading'];
+function runNeed(st){
+  const m=mById(st.modelId||st.alias),q=m&&(m.quants.find(x=>x.tag===st.tag)||m.quants[0]);
+  if(!m)return {gb:(st.totalGB||0)*1.15+0.5,gpu:0};
+  const e=estimate(m,q),own=e.aGpu&&!HW.gpu?.unified?e.aGpu:0; // eigener Grafikspeicher zählt nicht zum RAM
+  return {gb:e.need*(1-own)+(own?0.6:0),gpu:own,shared:!!(e.aGpu&&HW.gpu?.unified)};
+}
+function ramNow(){
+  const h=HW.ram,st=S.status?.server,tot=h.totalGB,avail=S.hwRaw?.ram?.freeGB||h.availGB||tot*0.5;
+  const busy=!!st&&BUSY.includes(st.phase),up=busy||st?.phase==='ready',n=up?runNeed(st):null;
+  // teilt sich die Grafik den RAM, taucht das Modell nicht beim Prozess auf, dann gilt die Schätzung
+  const sh=n?.shared&&!st.sim&&st.phase==='ready',mod=up?Math.min(tot,sh?Math.max(st.memGB||0,Math.min(n.gb,tot-avail)):st.memGB||0):0;
+  const sys=clamp(tot-avail-(st?.sim||!mod?0:sh?mod:st.memAnonGB||mod),0,tot-mod),need=busy?Math.max(n.gb,mod):mod;
+  return {tot,sys,mod,need,used:sys+mod,busy,up,phase:st?.phase};
+}
+function ramBar(){
+  const r=ramNow(),w=x=>(x/r.tot*100).toFixed(1)+'%',rest=clamp(r.need-r.mod,0,r.tot-r.used),short=r.busy&&r.need-r.mod>r.tot-r.used-0.3;
+  const k=(c,x)=>`<span class="num"><b class="${c}"></b>${x}</span>`;
+  const txt=r.phase==='loading'?k('mo',`Modell ${f1(r.mod)} von ${f1(r.need)} GB`):r.busy?k('re',`Modell braucht ${f1(r.need)} GB`):r.mod>0?k('mo',`Modell ${f1(r.mod)} GB`):`<span class="num">Für Modelle bis ${f1(HW.ram.freeGB)} GB nutzbar</span>`;
+  $('#ramb').innerHTML=`<div class="bar" role="img" aria-label="${f1(r.used)} von ${f1(r.tot)} GB RAM belegt${r.up?`, davon ${f1(r.mod)} GB vom Modell`:''}${rest>0.05?`, ${f1(rest)} GB noch für das Modell vorgesehen`:''}"><i class="sy" style="width:${w(r.sys)}"></i>${r.mod>0?`<i class="mo" style="width:${w(r.mod)}"></i>`:''}${rest>0.05?`<i class="re" style="width:${w(rest)}"></i>`:''}</div>
+    <div class="key">${k('sy',`${HW.ram.android?'Android und Apps':'System und Programme'} ${f1(r.sys)} GB`)}${txt}${short?`<span>${HW.ram.android?'Android schließt dafür andere Apps.':'Schließ dafür ein paar Programme.'}</span>`:''}</div>`;
+}
+/* Zwei Schritte mit Balken: herunterladen, dann in den RAM laden */
+function stepsHTML(st){
+  const bar=p=>p==null?`<div class="prog ind"><i style="animation-delay:-${Math.round(performance.now()%1600)}ms"></i></div>`:`<div class="prog"><i style="width:${clamp(p,0,100)}%"></i></div>`;
+  const row=(on,l,v,p,sub)=>`<div class="${on?'':'off'}"><div class="hd"><span>${l}</span><span class="num">${v}</span></div>${bar(p)}${sub?`<p class="small mute num">${sub}</p>`:''}</div>`;
+  const pct=st.totalGB>0?Math.min(100,st.doneGB/st.totalGB*100):0,full=pct>=98,n=runNeed(st),idle=st.idleSec||0;
+  let a;
+  if(st.phase==='runtime')a=row(1,'Vorbereiten',`${f0(st.runtimePct||0)} %`,st.runtimePct||0,'Lädt das Programm llama.cpp, das das Modell ausführt.');
+  else if(st.phase==='starting')a=row(1,'Vorbereiten','',null,'');
+  else if(st.phase==='downloading')a=row(1,'1. Herunterladen',st.totalGB?`${f1(st.doneGB)} von ${f1(st.totalGB)} GB`:`${f1(st.doneGB)} GB`,st.doneGB>0&&st.totalGB?pct:null,
+    full?'Gleich fertig.':idle>=15?`Seit ${idle} Sekunden kommen keine Daten an. ${(st.retries||0)<5?'Die App verbindet von selbst neu.':'Prüfe dein WLAN.'}`:st.mbps>0.01?`${f1(st.mbps)} MB/s${st.totalGB?`, noch ${dur((st.totalGB-st.doneGB)*1000/st.mbps)}`:''}`:'Verbindet mit Hugging Face …');
+  else a=row(0,'1. Herunterladen',st.cached?'schon auf dem Gerät':'fertig',100,'');
+  const l=st.phase==='loading',mem=st.memGB||0;
+  return `<div class="steps">${a}${row(l,'2. In den RAM laden',l&&!n.gpu&&(!n.shared||st.sim)?`${f1(mem)} von ${f1(Math.max(n.gb,mem))} GB`:l?'':n.gpu?'':`braucht ${f1(n.gb)} GB`,l?(n.gpu||n.shared&&!st.sim||!(st.loadPct>0)?null:st.loadPct):0,l?((st.loadPct||0)>=99?'Gleich fertig.':(st.phaseSec??0)>5?`Seit ${dur(st.phaseSec)}`:''):'')}</div>`;
+}
 const vName=e=>e.q.label||e.q.tag||'Standard';
 function mach(){
   const h=HW;const g=h.gpu;
   $('#mach').innerHTML=[
-    h.ram.android?`<span class="num">${f0(h.ram.totalGB)} GB RAM, bis ${f1(h.ram.freeGB)} GB nutzbar</span>`:`<span class="num">${f0(h.ram.totalGB)} GB RAM, ${f1(h.ram.freeGB)} GB frei</span>`,
+    `<span class="num">${f1(ramNow().used)} von ${f1(h.ram.totalGB)} GB RAM belegt</span>`,
     g&&!g.unified?`<span>${esc(g.name.replace(/^(NVIDIA GeForce|AMD Radeon) /,''))}, ${f0(g.vramGB)} GB</span>`:'',
     S.status?.lan?.on&&!S.status?.remote?'<span class="chip">Im Heimnetz freigegeben</span>':'',
     S.status?.remote?'<span class="chip">Verbunden mit dem PC</span>':''
   ].join('');
-  $('#nav-agent').hidden=phoneOnly();if(document.body.classList.contains('chatting'))fitChat();
+  ramBar();$('#nav-agent').hidden=phoneOnly();if(document.body.classList.contains('chatting'))fitChat();
 }
 function facts(){
   const h=HW,g=h.gpu;
@@ -828,15 +879,15 @@ function drawScatter(items){
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
 }
 function runner(){
-  const st=S.status?.server;const box=$('#run-body');crashNote();storeLine();
+  const st=S.status?.server;const box=$('#run-body');mach();crashNote();storeLine();
   if(S.wait){$('#runner').hidden=false;const e=S.wait;box.innerHTML=`<p style="margin-top:0"><b>${esc(e.name)}</b></p><p>Wartet auf WLAN. Sobald du verbunden bist, lädt das Modell von selbst${e.paused?' an der gleichen Stelle weiter':''}. Lass die App dafür offen.</p><div class="acts"><button data-cell="${esc(e.mid)}|${esc(e.tag)}">Jetzt über mobile Daten (${gb(e.gb)})</button><button id="wait-x">Abbrechen</button></div>`;return}
   const show=(S.mode==='app'||S.sim)&&st&&!['idle','stopped'].includes(st.phase);$('#runner').hidden=!show;if(!show)return;
   const ph={starting:'Startet',runtime:'Lädt llama.cpp',downloading:'Lädt das Modell herunter',loading:'Lädt das Modell in den Speicher',ready:'Bereit',error:'Hat nicht geklappt',stopped:'Gestoppt'}[st.phase]||st.phase;
-  const pct=st.totalGB>0?clamp(st.doneGB/st.totalGB*100,0,100):0,app=S.mode==='app';
+  const app=S.mode==='app';
   const logOpen=box.querySelector('details')?.open,mid=st.modelId||'',tg=st.tag||'';
-  let h=`${st.sim?'<p class="badge" style="margin:0 0 8px">Vorführung im Zeitraffer, nichts wird geladen</p>':''}<p style="margin-top:0"><b>${esc(st.label||st.repo)}</b> <span class="mute">${esc(tg)}</span></p><p class="${st.phase==='error'?'st-bad':st.phase==='ready'?'st-ok':''}">${ph}${st.phase==='downloading'&&st.totalGB?`: ${f1(st.doneGB)} von ${f1(st.totalGB)} GB${st.mbps?`, ${f1(st.mbps)} MB/s, noch ${dur((st.totalGB-st.doneGB)*1000/st.mbps)}`:''}`:''}${st.phase==='loading'&&st.sec>5?`, seit ${dur(st.sec)}`:''}</p>`;
-  if(['downloading','runtime'].includes(st.phase))h+=`<div class="prog"><i style="width:${st.phase==='runtime'?st.runtimePct||0:pct}%"></i></div>`;
-  if(st.phase==='loading'&&st.sec>90)h+='<p class="small st-warn">Das dauert ungewöhnlich lange. Wahrscheinlich ist der RAM zu knapp. Du kannst stoppen und ein kleineres Modell nehmen.</p>';
+  let h=`${st.sim?'<p class="badge" style="margin:0 0 8px">Vorführung im Zeitraffer, nichts wird geladen</p>':''}<p style="margin-top:0"><b>${esc(st.label||st.repo)}</b> <span class="mute">${esc(tg)}</span></p>${BUSY.includes(st.phase)?'':`<p class="${st.phase==='error'?'st-bad':st.phase==='ready'?'st-ok':''}">${ph}</p>`}`;
+  if(BUSY.includes(st.phase))h+=stepsHTML(st);
+  if(st.phase==='loading'&&(st.phaseSec??0)>90)h+='<p class="small st-warn">Das dauert ungewöhnlich lange. Wahrscheinlich ist der RAM zu knapp. Du kannst stoppen und ein kleineres Modell nehmen.</p>';
   if(st.bench)h+=`<p class="num">${st.bench.sim?'Beispielmessung':'Gemessen'}: <b>${tps(st.bench.gen)} Tokens/s</b> schreiben, ${tps(st.bench.pp)} Tokens/s lesen${st.bench.est?` (geschätzt waren ${tps(st.bench.est)})`:''}.</p>`;
   if(st.error)h+=`<p class="st-bad small">${esc(st.error)}</p>`;
   if(st.log&&st.log.length)h+=`<details${logOpen||(st.phase==='error'&&logOpen===undefined)?' open':''}><summary class="small mute">Protokoll</summary><pre class="log">${esc(st.log.slice(-14).join('\n'))}</pre></details>`;
@@ -1135,6 +1186,7 @@ function diagRows(){
     ['Version',`${S.status?.version||'Vorführung'}${UPD.v?`, App ${UPD.v}`:''}, Katalog ${CAT.version}`],
     ['Gerät',`${h.cpu.name}, ${h.cpu.cores} Kerne${h.cpu.fast?`, davon ${h.cpu.fast} schnelle`:''}`],
     ['RAM',`${f1(h.ram.totalGB)} GB gesamt, ${f1(h.ram.availGB)} GB meldet das System als frei`],
+    ['RAM jetzt',(r=>`${f1(r.used)} GB belegt, davon Modell ${f1(r.mod)} GB${r.busy?`, braucht ${f1(r.need)} GB`:''}`)(ramNow())],
     ['Für Modelle nutzbar',a?`${f1(h.ram.freeGB)} GB, mit Risiko ${f1(h.ram.limitGB)} GB`:`${f1(Math.max(0,h.ram.freeGB-resNow()))} GB nach ${f1(resNow())} GB Reserve`],
     ...(h.gpu?[['Grafik',`${h.gpu.name}${h.gpu.vramGB?`, ${f1(h.gpu.vramFreeGB)} von ${f1(h.gpu.vramGB)} GB frei`:''}`]]:[]),
     ['Gesprächslänge',`${f0(ctxNow())} Tokens`],
@@ -1144,6 +1196,7 @@ function diagRows(){
     ['Empfehlung',b?`${b.m.name} ${b.q.tag}: braucht ${f1(b.need)} GB, ${b.meas?'gemessen':'geschätzt'} ${tps(b.gen)} Tokens/s`:'keine'],
     ['Messungen',CF.n?`${CF.n}, Tempo ×${f1(CF.g)}`:'noch keine'],
     ['Modell gerade',st&&st.phase!=='idle'?`${st.label||st.repo||''}: ${PH[st.phase]||st.phase}${st.sec?` seit ${dur(st.sec)}`:''}${st.exit?`, Ende: ${st.exit}`:''}`:'keins'],
+    ...(st&&st.phase!=='idle'&&st.doneGB!=null&&!st.sim?[['Download',`${n1.format(st.doneGB)} von ${n1.format(st.totalGB||0)} GB${st.phase==='downloading'?`, ${f1(st.mbps||0)} MB/s, letzte Daten vor ${st.idleSec||0} s`:''}${st.retries?`, ${st.retries}-mal neu verbunden`:''}`]]:[]),
     ...(st?.error?[['Fehler',st.error]]:[]),
     ...(l?[['Start davor',`${l.label||l.repo} ${l.tag||''}: ${PH[l.phase]||l.phase}${l.exit?', '+l.exit:''}${l.error?', '+l.error:''} (${l.at?new Date(l.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''})`]]:[]),
     ...(Object.keys(S.status?.state?.failed||{}).length?[['Zuletzt gescheitert',Object.entries(S.status.state.failed).map(([k,v])=>`${k}: ${v}`).join('; ')]]:[]),
@@ -1334,6 +1387,7 @@ function simStart(mid,tag){
   const m=mById(mid);const q=m.quants.find(x=>x.tag===tag)||m.quants[0];const e=estimate(m,q);
   clearInterval(S.simT);S.sim=true;
   const gen=Math.max(e.gen||0,0.5),pp=Math.max(e.pp||0,5);
+  const need=runNeed({alias:m.id,tag:q.tag}).gb;
   const srv={phase:'runtime',label:m.name,repo:q.repo,tag:q.tag,alias:m.id,totalGB:q.diskGB,doneGB:0,mbps:0,runtimePct:0,log:[],sim:true,gen,pp};
   S.status={...(S.status||{}),server:srv};
   const t0=performance.now();const L=x=>{if(srv.log[srv.log.length-1]!==x)srv.log.push(x)};
@@ -1341,8 +1395,8 @@ function simStart(mid,tag){
     const t=(performance.now()-t0)/1000,ph0=srv.phase;
     if(t<1.6){srv.runtimePct=Math.min(100,t/1.6*100);L('llama.cpp (Vulkan-Fassung) wird geladen')}
     else if(t<10){srv.phase='downloading';srv.runtimePct=100;srv.doneGB=q.diskGB*(t-1.6)/8.4;srv.mbps=12.5;L('Download von huggingface.co/'+q.repo+(q.tag?' ('+q.tag+')':''))}
-    else if(t<12.5){srv.phase='loading';srv.doneGB=q.diskGB;srv.mbps=0;L('load_tensors: Modell wird in den Speicher geladen')}
-    else{srv.phase='ready';L('Server bereit, Tempo wird gemessen');const j=0.92+Math.random()*0.12;srv.bench={gen:gen*j,pp:pp*(0.9+Math.random()*0.15),est:gen,date:'sim',sim:true};clearInterval(S.simT);
+    else if(t<12.5){srv.phase='loading';srv.doneGB=q.diskGB;srv.mbps=0;srv.loadPct=(t-10)/2.5*100;srv.memGB=srv.memAnonGB=need*srv.loadPct/100;srv.phaseSec=Math.round(t-10);L('load_tensors: Modell wird in den Speicher geladen')}
+    else{srv.phase='ready';srv.memGB=srv.memAnonGB=need;L('Server bereit, Tempo wird gemessen');const j=0.92+Math.random()*0.12;srv.bench={gen:gen*j,pp:pp*(0.9+Math.random()*0.15),est:gen,date:'sim',sim:true};clearInterval(S.simT);
       if(S.oneSim){const g=S.oneSim;S.oneSim=false;location.hash='#'+g;if(g==='agent'){$('#ag-in').value=DEMO[0].task;agRender()}}}
     runner();chatState();if(ph0!==srv.phase){oneClick();modelsTab();if(srv.phase==='ready')chatReady()}
   },200);
@@ -1845,7 +1899,7 @@ async function poll(fast){
     if(st.server?.bench&&!S.benchSeen?.[st.server.bench.date]){S.benchSeen={...(S.benchSeen||{}),[st.server.bench.date]:1};renderLive();settingsTab()}
   }catch(e){S.lost=(S.lost||0)+1;if(S.lost===3){$('#runner').hidden=false;$('#run-body').innerHTML=`<p class="st-bad" style="margin-top:0">Der Hintergrunddienst antwortet nicht mehr.</p><div class="acts"><button class="pri" id="dg-restart">Neu starten</button></div>`}}
   const busy=S.wait||S.lost||['starting','runtime','downloading','loading'].includes(S.status?.server?.phase);
-  pollT=setTimeout(poll,busy||fast?1500:10000);
+  pollT=setTimeout(poll,busy||fast?1500:document.hidden?10000:4000);
 }
 async function refreshHw(){try{const h=await api('/api/hw?refresh=1');S.hwRaw=h;render()}catch(e){}}
 async function loadCatalog(force){try{const c=await api('/api/catalog'+(force?'?refresh=1':''));if(c&&c.local){S.catSource=c._source;delete c._source;CAT=c}}catch(e){}}

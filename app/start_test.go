@@ -19,6 +19,13 @@ func testApp(t *testing.T) *App {
 func TestAbsturzWirdErkannt(t *testing.T) {
 	a := testApp(t)
 	a.srv.req = StartReq{Repo: "X/Modell-GGUF", Tag: "Q4_K_M", Label: "Modell"}
+	a.srv.log = []string{"srv llama_server: initializing ..."}
+	a.srv.remember("loading", "") // so stand es bis 1.3.22 auch bei einem laufenden Download da
+	a.checkLastStart()
+	if a.last.Crashed || len(a.state.Get().Failed) > 0 {
+		t.Fatal("abgebrochener Download gilt als Absturz")
+	}
+	a.srv.log = append(a.srv.log, "srv load_model: loading model 'X/Modell-GGUF:Q4_K_M'")
 	a.srv.remember("loading", "")
 	a.checkLastStart() // neuer Programmstart
 	if a.last == nil || !a.last.Crashed {

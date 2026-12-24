@@ -6,12 +6,11 @@ name: Bauen und veröffentlichen
 
 # Jeder Push auf main baut alles und legt ein Release v1.3.<Build-Nummer> an. Danach fragt die Android-App.
 # Ein von Hand veröffentlichtes Release baut ebenfalls alles und hängt die Dateien an.
-# Ein Push auf den Zweig „build-test“ baut nur.
 on:
   release:
     types: [published]
   push:
-    branches: ['build-test', 'main']
+    branches: ['main']
     paths-ignore: ['README.md', 'logo.svg']
 
 permissions:
@@ -128,12 +127,8 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
-            if [ "$GITHUB_REF_NAME" != "build-test" ]; then
-              echo "::error title=Secret fehlt::Lege unter Settings → Secrets and variables → Actions das Repository-Secret ANDROID_KEYSTORE_PASSWORD an und starte den Lauf neu."
-              exit 1
-            fi
-            echo "::warning title=Secret fehlt::ANDROID_KEYSTORE_PASSWORD fehlt, die Test-APK bleibt unsigniert."
-            exit 0
+            echo "::error title=Secret fehlt::Lege unter Settings → Secrets and variables → Actions das Repository-Secret ANDROID_KEYSTORE_PASSWORD an und starte den Lauf neu."
+            exit 1
           fi
           KS="$RUNNER_TEMP/release.p12"
           if git fetch --depth=1 origin android-signing 2>/dev/null; then

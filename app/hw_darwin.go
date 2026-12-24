@@ -67,3 +67,10 @@ func detectHW() HW {
 	}
 	return hw
 }
+
+// procMem liest den RAM eines Prozesses. Den Anteil eingeblendeter Dateien nennt macOS hier nicht.
+func procMem(pid int) (rss, anon int64) {
+	b, _ := exec.Command("ps", "-o", "rss=", "-p", strconv.Itoa(pid)).Output()
+	rss = int64(atof(strings.TrimSpace(string(b)))) << 10
+	return rss, 0
+}
