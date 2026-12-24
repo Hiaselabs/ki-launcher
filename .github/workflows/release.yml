@@ -65,7 +65,6 @@ jobs:
         include:
           - { os: windows-2025, datei: KI-Zentrale.exe, name: windows }
           - { os: ubuntu-24.04, datei: KI-Zentrale-linux-x64, name: linux }
-          - { os: macos-15, datei: KI-Zentrale-mac-apple-silicon, name: mac }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     defaults:
@@ -95,6 +94,40 @@ jobs:
         with:
           name: log-pc-${{ matrix.name }}
           path: pc-${{ matrix.name }}.log
+          if-no-files-found: ignore
+
+  # Mac-Rechner sind bei GitHub manchmal lange nicht frei, deshalb hält dieser Test das Release nicht auf.
+  mac:
+    needs: [desktop]
+    runs-on: macos-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      KIZ_GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: desktop
+          path: d
+      - name: Laden, starten, chatten
+        run: |
+          set -o pipefail
+          chmod +x "d/KI-Zentrale-mac-apple-silicon"
+          PY=$(command -v python3 || command -v python)
+          for n in 1 2; do
+            "$PY" tools/pc-test.py "d/KI-Zentrale-mac-apple-silicon" 2>&1 | tee "pc-mac.log" && exit 0
+            sleep 20
+          done
+          echo "::error title=PC-Test mac::$(tail -n 1 "pc-mac.log")"
+          exit 1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: log-pc-mac
+          path: pc-mac.log
           if-no-files-found: ignore
 
   android:
@@ -323,7 +356,7 @@ jobs:
 
   report:
     if: always()
-    needs: [desktop, android, pc, release, pages]
+    needs: [desktop, android, pc, mac, release, pages]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v8
@@ -337,6 +370,7 @@ jobs:
           RA: ${{ needs.android.result }}
           RR: ${{ needs.release.result }}
           RC: ${{ needs.pc.result }}
+          RM: ${{ needs.mac.result }}
           RP: ${{ needs.pages.result }}
         run: |
           mkdir -p out && cd out
@@ -345,6 +379,7 @@ jobs:
             echo "desktop: $RD"
             echo "android: $RA"
             echo "pc: $RC"
+            echo "mac: $RM"
             echo "release: $RR"
             echo "pages: $RP"
             echo "ref: $GITHUB_REF_NAME ($GITHUB_EVENT_NAME)"

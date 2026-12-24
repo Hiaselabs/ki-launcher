@@ -77,6 +77,6 @@ Jeder Push auf main baut auf GitHub alles, auch die APK, und legt ein Release `v
 
 Schätzungen beruhen auf Speicherbandbreite und Rechenleistung. Sie sind Richtwerte, bis die erste Messung auf deinem Rechner da ist.
 
-Vor jedem Release lädt `tools/pc-test.py` auf Windows, Mac und Linux llama.cpp und ein kleines Modell und chattet damit. Klappt das nicht, gibt es kein Release.
+Vor jedem Release lädt `tools/pc-test.py` auf Windows und Linux llama.cpp und ein kleines Modell und chattet damit. Klappt das nicht, gibt es kein Release. Auf dem Mac läuft derselbe Test, hält das Release aber nicht auf.
 
 Jeder Push auf main startet zusätzlich den Android-Test im Emulator (`tools/android-test.sh`): eingefrorener alter Dienst, Download, RAM-Messung, Hänger beim Laden, Startfehlerseite. Das Ergebnis samt Bildern liegt danach im Zweig `ci-android`.

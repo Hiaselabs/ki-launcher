@@ -15,7 +15,7 @@ Die KI-Zentrale findet das beste lokale KI-Modell für deine Hardware, lädt es 
 **Behoben: Am PC ließ sich llama.cpp nicht laden**
 
 - „Keine passende llama.cpp-Fassung für windows/amd64 gefunden“ kam bei jedem Start. llama.cpp legt seine Programme seit August 2026 an einer anderen Stelle ab, die App findet sie jetzt wieder. Das galt auch für Mac und Linux.
-- Jede Version wird vor der Veröffentlichung auf Windows, Mac und Linux wirklich ausprobiert: llama.cpp laden, Modell laden, chatten.
+- Jede Version wird vor der Veröffentlichung auf Windows und Linux wirklich ausprobiert: llama.cpp laden, Modell laden, chatten.
 - Füllt das schlauste Modell den Speicher fast ganz, empfiehlt die App am PC die fast gleich schlaue Variante mit etwas Luft.
 
 **Behoben: Absturz beim Laden großer Modelle am Handy**
