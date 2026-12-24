@@ -688,6 +688,10 @@ func (a *App) apiWsOpen(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]any{"error": "Wähle einen Projektordner, nicht ein ganzes Laufwerk oder deinen Benutzerordner."})
 		return
 	}
+	if isRemote(r) && !a.wsRootOK(abs) {
+		writeJSON(w, 403, map[string]any{"error": "Von hier aus gehen nur Ordner, die am PC schon einmal geöffnet waren."})
+		return
+	}
 	a.state.Update(func(s *State) {
 		s.LastDir = abs
 		rec := []string{abs}
@@ -731,6 +735,12 @@ func (a *App) apiWsTool(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Args == nil {
 		req.Args = map[string]any{}
+	}
+	if isRemote(r) && req.Tool == "run_command" {
+		if ok, why := a.fern.Ask(r.Context(), a.deviceNameOf(r), req.Root, argStr(req.Args, "command", "cmd"), askTTL); !ok {
+			writeJSON(w, 200, ToolResult{OK: false, Result: "Nicht ausgeführt: " + why})
+			return
+		}
 	}
 	writeJSON(w, 200, a.ws.Run(req.Root, req.Tool, req.Args))
 }

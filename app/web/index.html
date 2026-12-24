@@ -44,6 +44,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:ui-monospace
 #boot .prog i{transition:width .35s ease-out}
 #boot .log{background:var(--zone);max-height:none;margin-top:20px;min-height:7em}
 </style>
+<div id="fern" role="alertdialog" aria-label="Befehl bestätigen" hidden></div>
 <div id="boot" hidden><header><h1>KI-Zentrale</h1></header><div class="in">
   <div class="hd"><span id="boot-t" aria-live="polite">Startet</span><span class="num" id="boot-p"></span></div>
   <div class="prog" role="progressbar" aria-label="Start" aria-valuemin="0" aria-valuemax="100"><i id="boot-b"></i></div>
@@ -96,6 +97,7 @@ nav.tabs a[aria-current=page]{border-color:#fff}
 main.wrap{padding-top:20px;padding-bottom:48px;max-width:980px}
 .view{display:none}.view.on{display:block}
 .grid{display:grid;gap:20px}
+#fern{position:fixed;inset:auto 12px 12px;max-width:640px;margin:auto;z-index:99;background:var(--bg);color:var(--ink);border:2px solid var(--warn);border-radius:12px;padding:16px;box-shadow:0 8px 30px #0006}#fern pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto;margin:10px 0}
 .pan{background:var(--zone);border-radius:10px;padding:20px}
 .note{border-left:3px solid var(--co);padding:8px 12px;background:var(--zone);font-size:14px}
 [hidden]{display:none!important}
@@ -452,8 +454,10 @@ dialog::backdrop{background:rgba(5,7,13,.5)}
   <details class="acc" id="d-verbinden"><summary><h2>Handy und PC verbinden</h2><p class="mute small">Vom Handy aus die Rechenleistung vom PC nutzen</p></summary><div class="acc-b">
     <div id="peers" hidden><div id="peers-list"></div><button id="peers-find" style="margin-top:10px">Neu suchen</button></div>
     <div id="lan" hidden>
-        <p class="mute small">Mit der Freigabe nutzt du die Rechenleistung dieses PCs vom Handy aus: Chat, Coding-Agent und Modellwahl. Die Android-App findet den PC im WLAN von selbst. Jedes Gerät gibt einmal den Code unten ein, ohne Code geht nichts. Windows fragt beim ersten Einschalten nach der Firewall: „Private Netzwerke“ erlauben.</p>
+        <p class="mute small">Mit der Freigabe nutzt du die Rechenleistung dieses PCs vom Handy aus: Chat und Modellwahl, auf Wunsch auch der Coding-Agent. Die Android-App findet den PC im WLAN von selbst. Jedes Gerät gibt einmal den Code unten ein, ohne Code geht nichts. Windows fragt beim ersten Einschalten nach der Firewall: „Private Netzwerke“ erlauben.</p>
         <label class="check"><input type="checkbox" id="lan-on"> Im Heimnetz freigeben</label>
+        <label class="check" id="lan-ag-l" hidden><input type="checkbox" id="lan-ag"> Coding-Agent vom Handy erlauben</label>
+        <p class="mute small" id="lan-ag-t" hidden style="margin:2px 0 0">Gekoppelte Geräte können dann Dateien in deinen Projektordnern lesen und ändern. Jeden Befehl bestätigst du hier am PC. Nach einem Neustart ist der Schalter wieder aus.</p>
         <div id="lan-url" class="small" style="margin-top:8px"></div>
     </div>
   </div></details>
@@ -1249,6 +1253,7 @@ function settingsTab(){
   $('#info-n').textContent=`Katalog vom ${CAT.version.split('-').reverse().join('.')}`;storage();diag();$('#offline').disabled=!app||S.status?.remote;
   if(app){
     $('#lan-on').checked=!!S.status?.lan?.on;
+    $('#lan-ag').checked=!!S.status?.lan?.agent;$('#lan-ag-l').hidden=$('#lan-ag-t').hidden=!S.status?.lan?.on;
     $('#offline').checked=!!S.status?.state?.offline;
     const ln=S.status?.lan||{};
     const left=ln.codeUntil?Math.max(0,Math.round((new Date(ln.codeUntil)-Date.now())/60000)):0;
@@ -1493,6 +1498,8 @@ $('#calform').addEventListener('submit',ev=>{
   $('#cal-v').value='';persist();render();
 });
 $('#offline').addEventListener('change',async e=>{try{await api('/api/settings',{offline:e.target.checked});await poll(true)}catch(x){dialog(`<p>${esc(x.message)}</p>`)}settingsTab()});
+$('#lan-ag')?.addEventListener('change',async e=>{try{await api('/api/settings',{lanAgent:e.target.checked});await poll(true)}catch(x){dialog(`<p>${esc(x.message)}</p>`)}settingsTab()});
+$('#fern').addEventListener('click',async e=>{const b=e.target.closest('[data-fern]');if(!b)return;const id=b.dataset.fern;document.querySelectorAll('#fern button').forEach(x=>x.disabled=true);try{await api('/api/ws/decide',{id,ok:b.dataset.ok==='1'})}catch(x){}await poll(true)});
 $('#lan-on')?.addEventListener('change',async e=>{try{await api('/api/settings',{lan:e.target.checked});await poll(true)}catch(x){dialog(`<p>${esc(x.message)}</p>`)}settingsTab()});
 $('#compose').addEventListener('submit',ev=>{ev.preventDefault();chatSend()});
 $('#ci').addEventListener('input',()=>{ciGrow();chatState()});
@@ -2038,10 +2045,17 @@ $('#upd-logclear').addEventListener('click',()=>{try{APP.clearErrorLog()}catch(e
 
 /* ---------- Programm-Modus ---------- */
 let pollT=null;
+/* Ein anderes Gerät möchte am PC einen Befehl ausführen */
+function fernAsk(){
+  const q=(S.status?.lan?.asks||[])[0],box=$('#fern'),key=q?q.id:'';if(box.dataset.k===key)return;box.dataset.k=key;box.hidden=!q;
+  if(!q){box.innerHTML='';return}
+  box.innerHTML=`<b>${esc(q.device)} möchte auf diesem PC einen Befehl ausführen</b><pre>${esc(q.command)}</pre><p class="small mute">Ordner: ${esc(q.root)}. Der Befehl läuft mit deinen normalen Rechten.</p><div class="acts"><button data-fern="${esc(q.id)}" data-ok="0">Ablehnen</button><button data-fern="${esc(q.id)}" data-ok="1">Erlauben</button></div>`;
+  document.title='Befehl bestätigen – KI-Zentrale';setTimeout(()=>{document.title='KI-Zentrale'},8000);
+}
 async function poll(fast){
   clearTimeout(pollT);
   try{
-    const st=await api('/api/status');const was=S.status?.server?.phase;S.status=st;S.lost=0;peersPanel();netWatch();
+    const st=await api('/api/status');const was=S.status?.server?.phase;S.status=st;S.lost=0;peersPanel();netWatch();fernAsk();
     if(st.hw){const old=S.hwRaw;S.hwRaw=st.hw;if(!old||Math.abs((old.ram?.freeGB||0)-(st.hw.ram?.freeGB||0))>0.4||Math.abs(((old.gpus||[])[0]?.vramFreeGB||0)-((st.hw.gpus||[])[0]?.vramFreeGB||0))>0.4)renderLive()}
     if(st.state?.calib)S.calib=st.state.calib;
     runner();chatState();oneClick();diag();
@@ -2052,7 +2066,7 @@ async function poll(fast){
       agRender();chatReady()}
     if(st.server?.bench&&!S.benchSeen?.[st.server.bench.date]){S.benchSeen={...(S.benchSeen||{}),[st.server.bench.date]:1};renderLive();settingsTab()}
   }catch(e){S.lost=(S.lost||0)+1;if(S.lost===3){$('#runner').hidden=false;$('#run-body').innerHTML=`<p class="st-bad" style="margin-top:0">Der Hintergrunddienst antwortet nicht mehr.</p><div class="acts"><button class="pri" id="dg-restart">Neu starten</button></div>`}}
-  const busy=S.wait||S.lost||['starting','runtime','downloading','loading'].includes(S.status?.server?.phase);
+  const busy=S.wait||S.lost||S.status?.lan?.agent&&!S.status?.remote||['starting','runtime','downloading','loading'].includes(S.status?.server?.phase);
   pollT=setTimeout(poll,busy||fast?1500:document.hidden?10000:4000);
 }
 async function refreshHw(){try{const h=await api('/api/hw?refresh=1');S.hwRaw=h;render()}catch(e){}}

@@ -47,6 +47,7 @@ type App struct {
 	safe    bool       // sicherer Start: nichts lädt von selbst
 	ws      *Workspace
 	wiki    *Wiki
+	fern    FernAgent // Coding-Agent für andere Geräte
 
 	lanMu    sync.Mutex
 	lanSrv   *http.Server
@@ -265,6 +266,7 @@ func (a *App) handler(remote bool) http.Handler {
 	m.HandleFunc("/api/ws/open", a.apiWsOpen)
 	m.HandleFunc("/api/ws/tool", a.apiWsTool)
 	m.HandleFunc("/api/ws/undo", a.apiWsUndo)
+	m.HandleFunc("/api/ws/decide", a.apiWsDecide)
 	m.HandleFunc("/api/pickfolder", a.apiPickFolder)
 	m.HandleFunc("/api/pair", a.apiPair)
 	m.HandleFunc("/api/pair/reset", a.apiPairReset)
@@ -285,7 +287,7 @@ var lanOpen = map[string]bool{"GET /": true, "POST /api/pair": true}
 
 // Auch gekoppelte Geräte dürfen am PC keine Fenster öffnen oder die Freigabe ändern.
 var lanBlocked = map[string]bool{"POST /api/settings": true, "POST /api/pickfolder": true, "POST /api/agent/launch": true,
-	"POST /api/agent/install": true, "POST /api/pair/reset": true, "POST /api/log": true}
+	"POST /api/agent/install": true, "POST /api/pair/reset": true, "POST /api/ws/decide": true, "POST /api/log": true}
 
 func (a *App) guard(remote bool, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -317,6 +319,10 @@ func (a *App) guard(remote bool, next http.Handler) http.Handler {
 			}
 			if lanBlocked[key] {
 				writeJSON(w, 403, map[string]any{"error": "Das geht nur direkt am PC."})
+				return
+			}
+			if strings.HasPrefix(r.URL.Path, "/api/ws/") && !a.fern.On() {
+				writeJSON(w, 403, map[string]any{"error": "Der Coding-Agent ist für andere Geräte aus. Schalte ihn am PC ein: „Mehr“, „Handy und PC verbinden“."})
 				return
 			}
 			r = r.WithContext(context.WithValue(r.Context(), remoteKey{}, true))
@@ -363,6 +369,11 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 			devs = append(devs, map[string]any{"id": d.ID, "name": d.Name, "created": d.Created, "lastSeen": d.LastSeen})
 		}
 		lan["devices"] = devs
+		lan["asks"] = a.fern.Pending()
+	}
+	lan["agent"] = a.fern.On()
+	if isRemote(r) && !a.fern.On() {
+		st.Recent = nil // Ordnernamen gehen andere Geräte ohne Freigabe nichts an
 	}
 	writeJSON(w, 200, map[string]any{
 		"app": "ki-zentrale", "version": version, "os": platformName(), "arch": runtime.GOARCH, "remote": isRemote(r),
@@ -383,6 +394,9 @@ func (a *App) apiState(w http.ResponseWriter, r *http.Request) {
 		st := a.state.Get()
 		if isRemote(r) { // Mit dem Kopplungscode könnte ein gekoppeltes Gerät heimlich weitere koppeln
 			st.PairCode, st.PairCodeAt, st.Devices = "", "", nil
+			if !a.fern.On() {
+				st.Recent, st.LastDir = nil, ""
+			}
 		}
 		writeJSON(w, 200, st)
 		return
@@ -417,8 +431,9 @@ func (a *App) apiState(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) apiSettings(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		LAN     *bool `json:"lan"`
-		Offline *bool `json:"offline"`
+		LAN      *bool `json:"lan"`
+		LANAgent *bool `json:"lanAgent"`
+		Offline  *bool `json:"offline"`
 	}
 	if !readJSON(w, r, &req) {
 		return
@@ -427,7 +442,14 @@ func (a *App) apiSettings(w http.ResponseWriter, r *http.Request) {
 		a.state.Update(func(s *State) { s.Offline = *req.Offline })
 		logf("Einstellung", "info", "Offline-Modus %s", map[bool]string{true: "an", false: "aus"}[*req.Offline])
 	}
+	if req.LANAgent != nil {
+		a.fern.Set(*req.LANAgent)
+		logf("Heimnetz", "info", "Coding-Agent für andere Geräte %s", map[bool]string{true: "an", false: "aus"}[*req.LANAgent])
+	}
 	if req.LAN != nil {
+		if !*req.LAN {
+			a.fern.Set(false)
+		}
 		if err := a.setLAN(*req.LAN); err != nil {
 			logf("Heimnetz", "fehler", "%v", err)
 			writeJSON(w, 500, map[string]any{"error": err.Error()})

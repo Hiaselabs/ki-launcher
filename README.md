@@ -88,6 +88,7 @@ Jeder Push auf main startet zusätzlich den Android-Test im Emulator (`tools/and
 - **App-Update (Android):** lädt nur aus den eigenen GitHub-Releases über https und prüft vor dem Installieren App, Version und Signatur. Den Dialog zum Installieren zeigt Android.
 - **Programme am PC:** llama.cpp wird nur mit der Prüfsumme von GitHub installiert, OpenCode nur mit der Prüfsumme der npm-Registry. Fehlt sie oder passt sie nicht, wird nichts ausgepackt. kiwix-serve wird gegen die Prüfsumme von Kiwix geprüft, sofern der Server eine liefert.
 - **Unverschlüsselt (http)** geht nur zum eigenen Gerät und zu privaten Adressen im Heimnetz. Weiterleitungen von https auf http werden nicht befolgt.
+- **Coding-Agent vom Handy aus:** ab Werk aus. Am PC unter „Mehr“, „Handy und PC verbinden“ einschalten, nach jedem Neustart ist er wieder aus. Andere Geräte kommen nur an Ordner, die am PC schon offen waren, und jeden Befehl bestätigst du am PC. Ohne Antwort innerhalb von drei Minuten läuft er nicht.
 - Zwischen Handy und PC im WLAN bleibt die Verbindung unverschlüsselt. Nutze die Freigabe deshalb nur im eigenen WLAN.
 
 ## Lizenz
