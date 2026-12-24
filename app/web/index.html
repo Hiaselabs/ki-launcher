@@ -894,7 +894,7 @@ function runner(){
   const logOpen=box.querySelector('details')?.open,mid=st.modelId||'',tg=st.tag||'';
   let h=`${st.sim?'<p class="badge" style="margin:0 0 8px">Vorführung im Zeitraffer, nichts wird geladen</p>':''}<p style="margin-top:0"><b>${esc(st.label||st.repo)}</b> <span class="mute">${esc(tg)}</span></p>${BUSY.includes(st.phase)?'':`<p class="${st.phase==='error'?'st-bad':st.phase==='ready'?'st-ok':''}">${ph}</p>`}`;
   if(BUSY.includes(st.phase))h+=stepsHTML(st);
-  if(st.phase==='loading'&&(st.phaseSec??0)>90)h+='<p class="small st-warn">Das dauert ungewöhnlich lange. Wahrscheinlich ist der RAM zu knapp. Du kannst stoppen und ein kleineres Modell nehmen.</p>';
+  if(st.phase==='loading'&&(st.phaseSec??0)>90)h+=`<p class="small st-warn">${(st.memGB||0)<0.3&&!runNeed(st).gpu?'Im RAM kommt nichts an. Stoppe und starte noch einmal. Hilft das nicht, schick einen Screenshot vom Protokoll.':'Das dauert ungewöhnlich lange. Wahrscheinlich ist der RAM zu knapp. Du kannst stoppen und ein kleineres Modell nehmen.'}</p>`;
   if(st.bench)h+=`<p class="num">${st.bench.sim?'Beispielmessung':'Gemessen'}: <b>${tps(st.bench.gen)} Tokens/s</b> schreiben, ${tps(st.bench.pp)} Tokens/s lesen${st.bench.est?` (geschätzt waren ${tps(st.bench.est)})`:''}.</p>`;
   if(st.error)h+=`<p class="st-bad small">${esc(st.error)}</p>`;
   if(st.log&&st.log.length)h+=`<details${logOpen||(st.phase==='error'&&logOpen===undefined)?' open':''}><summary class="small mute">Protokoll</summary><pre class="log">${esc(st.log.slice(-14).join('\n'))}</pre></details>`;

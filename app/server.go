@@ -310,7 +310,7 @@ func (s *Server) run(gen int, req StartReq, plain, cached bool) {
 	s.mu.Lock()
 	began := s.t0
 	s.mu.Unlock()
-	have := modelBytes(modelsDir, req.Repo, req.Tag, req.Vision, began)
+	have, _ := modelBytes(modelsDir, req.Repo, req.Tag, req.Vision, began)
 	if !s.set(gen, func() {
 		s.cmd, s.port, s.phase, s.cached, s.lastByte, s.mbps = c, port, first, cached, time.Now(), 0
 		s.sawLoad, s.loadNoted, s.doneGB = false, false, float64(have)/1e9
@@ -354,14 +354,24 @@ func (s *Server) run(gen int, req StartReq, plain, cached bool) {
 				noted = ph
 				s.remember(ph, "")
 			}
-			now := modelBytes(modelsDir, req.Repo, req.Tag, req.Vision, began)
+			now, partial := modelBytes(modelsDir, req.Repo, req.Tag, req.Vision, began)
 			el := time.Since(lastT).Seconds()
 			stuck := false
+			// llama-server antwortet schon vor dem Download mit „lädt“ (503). Das sagt also nichts über den RAM.
+			// Es zählt die Zeile „loading model“ oder, falls sie einmal anders heißt: alles da und nichts kommt mehr.
+			done := now > 0 && !partial && func() bool {
+				s.mu.Lock()
+				defer s.mu.Unlock()
+				return time.Since(s.lastByte) > 5*time.Second
+			}()
 			s.set(gen, func() {
 				if float64(now)/1e9 > s.doneGB {
 					s.lastByte = time.Now()
 				}
 				s.doneGB = float64(now) / 1e9
+				if s.phase == "downloading" && done {
+					s.phase, s.mbps = "loading", 0
+				}
 				if s.totalGB < s.doneGB || s.phase == "loading" && !s.cached {
 					s.totalGB = s.doneGB
 				}
@@ -398,12 +408,6 @@ func (s *Server) run(gen int, req StartReq, plain, cached bool) {
 					s.set(gen, func() { s.phase = "ready"; s.mbps = 0; s.vision = vis })
 					s.remember("ready", "")
 					go s.benchmark(gen, req, port)
-				} else if resp.StatusCode == 503 {
-					s.set(gen, func() {
-						if s.phase == "downloading" { // der Server antwortet erst, wenn das Modell da ist
-							s.phase, s.mbps = "loading", 0
-						}
-					})
 				}
 			}
 		}

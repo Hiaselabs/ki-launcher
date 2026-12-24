@@ -1,4 +1,5 @@
 // Testmodell ersetzt llama-server im Android-Test. Es lädt nichts und antwortet mit festem Text.
+// Wie das echte llama-server startet es den HTTP-Dienst sofort und meldet 503, bis das Modell bereit ist.
 // Mit der Datei „LANGSAM“ im Modellordner schreibt es vorher zehn Sekunden lang einen Download.
 // Liegt im Modellordner eine Datei „HAENGT“, bleibt es beim Laden stehen wie ein Modell ohne genug RAM.
 package main
@@ -9,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sync/atomic"
 	"time"
 )
 
@@ -19,6 +21,16 @@ func main() {
 			port = os.Args[i+1]
 		}
 	}
+	var ready atomic.Bool
+	http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		if !ready.Load() {
+			w.WriteHeader(503)
+			return
+		}
+		fmt.Fprint(w, `{"status":"ok"}`)
+	})
+	ended := make(chan error, 1)
+	go func() { ended <- http.ListenAndServe("127.0.0.1:"+port, nil) }()
 	fmt.Println("srv llama_server: initializing ...", os.Args[1:])
 	if _, err := os.Stat(filepath.Join(dir, "LANGSAM")); err == nil {
 		b := filepath.Join(dir, "models--test--Modell-GGUF", "blobs")
@@ -41,7 +53,6 @@ func main() {
 		ram[i] = 1
 	}
 	defer runtime.KeepAlive(ram)
-	http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `{"status":"ok"}`) })
 	http.HandleFunc("/props", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `{"modalities":{"vision":true}}`) })
 	http.HandleFunc("/completion", func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, `{"timings":{"predicted_per_second":10.4,"prompt_per_second":36}}`)
@@ -50,5 +61,6 @@ func main() {
 		w.Header().Set("Content-Type", "text/event-stream")
 		fmt.Fprint(w, "data: {\"choices\":[{\"delta\":{\"content\":\"Servus aus dem Testmodell.\"}}]}\n\ndata: [DONE]\n\n")
 	})
-	fmt.Println(http.ListenAndServe("127.0.0.1:"+port, nil))
+	ready.Store(true)
+	fmt.Println(<-ended)
 }

@@ -25,6 +25,14 @@ func TestMain(m *testing.M) {
 		os.Exit(0)
 	}
 	fmt.Println("0.00.002 I srv  llama_server: initializing ...")
+	// Wie das echte llama-server: Der HTTP-Dienst läuft schon vor dem Download und meldet 503, bis das Modell bereit ist
+	ready := false
+	http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		if !ready {
+			w.WriteHeader(503)
+		}
+	})
+	go http.ListenAndServe("127.0.0.1:"+port, nil)
 	blobs := filepath.Join(os.Getenv("LLAMA_CACHE"), "models--X--Modell-GGUF", "blobs")
 	os.MkdirAll(blobs, 0o755)
 	part, chunk := filepath.Join(blobs, "abc.downloadInProgress"), make([]byte, 10_000_000)
@@ -43,13 +51,6 @@ func TestMain(m *testing.M) {
 	}
 	os.Rename(part, filepath.Join(blobs, "abc"))
 	fmt.Println("0.09.001 I srv    load_model: loading model 'X/Modell-GGUF:Q4_K_M'")
-	ready := false
-	http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
-		if !ready {
-			w.WriteHeader(503)
-		}
-	})
-	go http.ListenAndServe("127.0.0.1:"+port, nil)
 	var ram [][]byte
 	for i := 0; i < 8; i++ {
 		b := make([]byte, 10_000_000)
@@ -121,10 +122,10 @@ func TestModellgroesse(t *testing.T) {
 		t.Skip("keine Verweise")
 	}
 	os.Symlink("../../blobs/andere", filepath.Join(r, "snapshots/1/m.Q8_0.gguf"))
-	if n := modelBytes(d, "x/modell-gguf", "Q4_K_M", false, time.Now()); n != 3200 {
+	if n, _ := modelBytes(d, "x/modell-gguf", "Q4_K_M", false, time.Now()); n != 3200 {
 		t.Errorf("%d Bytes, erwartet 3200", n)
 	}
-	if n := modelBytes(d, "x/anderes-gguf", "Q4_K_M", false, time.Now()); n != 0 {
+	if n, _ := modelBytes(d, "x/anderes-gguf", "Q4_K_M", false, time.Now()); n != 0 {
 		t.Errorf("fremdes Modell mitgezählt: %d", n)
 	}
 }

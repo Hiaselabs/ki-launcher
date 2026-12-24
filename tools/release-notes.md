@@ -12,7 +12,12 @@ Die KI-Zentrale findet das beste lokale KI-Modell für deine Hardware, lädt es 
 | Android-Handy | `KI-Zentrale.apk` |
 | Nur ansehen, ohne Installation | `KI-Zentrale-Browser.html` |
 
-**Neu: Chat wieder ganz sichtbar, Berechtigungen erklärt**
+**Behoben: „In den RAM laden“ stand zu früh da**
+
+- llama.cpp meldet schon vor dem Herunterladen „noch nicht bereit“. Die App hielt das für das Laden in den RAM, zeigte „Herunterladen fertig“ und blieb scheinbar bei 0,0 GB hängen. Jetzt läuft der erste Balken bis zum Ende durch, erst dann kommt der zweite.
+- Das Neuverbinden bei hängendem Download greift dadurch jetzt auch wirklich.
+
+**Chat wieder ganz sichtbar, Berechtigungen erklärt**
 
 - **Behoben:** Lag ein Update bereit, rutschte im Chat das Eingabefeld aus dem Bild. Der Hinweis steht jetzt ganz unten unter „Modelle“ und „Mehr“, ein Punkt an „Mehr“ zeigt ihn an.
 - **Update auf zwei Wegen:** „APK herunterladen“ geht ohne besondere Erlaubnis. „In der App aktualisieren“ erklärt vorher, welche Erlaubnis es braucht, und macht danach von selbst weiter.

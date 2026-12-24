@@ -9,8 +9,8 @@ import (
 
 // modelBytes zählt, was vom gewählten Modell schon auf der Platte liegt: fertige Dateien der Variante
 // und Teile, an denen seit since geladen wird. Reste anderer Varianten zählen nicht mit.
-func modelBytes(dir, repo, tag string, vision bool, since time.Time) int64 {
-	var n int64
+// partial heißt: Es gibt noch einen unfertigen Teil.
+func modelBytes(dir, repo, tag string, vision bool, since time.Time) (n int64, partial bool) {
 	seen := map[string]bool{}
 	add := func(p string, fi os.FileInfo) {
 		if r, err := filepath.EvalSymlinks(p); err == nil {
@@ -39,6 +39,7 @@ func modelBytes(dir, repo, tag string, vision bool, since time.Time) int64 {
 			switch {
 			case partRe.MatchString(l):
 				if fi.ModTime().After(since) {
+					partial = true
 					add(p, fi)
 				}
 			case strings.HasSuffix(l, ".gguf"):
@@ -51,7 +52,7 @@ func modelBytes(dir, repo, tag string, vision bool, since time.Time) int64 {
 			return nil
 		})
 	}
-	return n
+	return n, partial
 }
 
 // loadPct schätzt, wie viel vom Modell schon im RAM ist. llama.cpp blendet die Datei ein und kopiert
