@@ -34,6 +34,7 @@ type Runtime struct {
 	latestTag  string
 	latestURL  string
 	latestName string
+	latestSum  string // Prüfsumme von GitHub („sha256:…“)
 	installing bool
 	pct        float64
 	err        string
@@ -155,8 +156,9 @@ type ghRelease struct {
 	Tag    string `json:"tag_name"`
 	Draft  bool   `json:"draft"`
 	Assets []struct {
-		Name string `json:"name"`
-		URL  string `json:"browser_download_url"`
+		Name   string `json:"name"`
+		URL    string `json:"browser_download_url"`
+		Digest string `json:"digest"`
 	} `json:"assets"`
 }
 
@@ -181,7 +183,7 @@ func ghGet(u string) ([]byte, error) {
 			req.Header.Set("Authorization", "Bearer "+t)
 		}
 	}
-	resp, err := (&http.Client{Timeout: 15 * time.Second}).Do(req)
+	resp, err := webClient(15 * time.Second).Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("GitHub nicht erreichbar: %v", err)
 	}
@@ -264,7 +266,7 @@ func (r *Runtime) CheckLatest(minBuild int) error {
 		return err
 	}
 	r.mu.Lock()
-	r.latestTag, r.latestURL, r.latestName = rel.Tag, rel.Assets[i].URL, rel.Assets[i].Name
+	r.latestTag, r.latestURL, r.latestName, r.latestSum = rel.Tag, rel.Assets[i].URL, rel.Assets[i].Name, rel.Assets[i].Digest
 	r.mu.Unlock()
 	return nil
 }
@@ -339,7 +341,7 @@ func (r *Runtime) Ensure(minBuild int, progress func(float64)) (string, error) {
 		}
 	}
 	r.mu.Lock()
-	latest, u, name := r.latestTag, r.latestURL, r.latestName
+	latest, u, name, sum := r.latestTag, r.latestURL, r.latestName, r.latestSum
 	r.mu.Unlock()
 	if cur != "" && buildNum(latest) <= curNum {
 		os.Chtimes(filepath.Join(r.dir, r.ver, "version.txt"), time.Now(), time.Now())
@@ -348,7 +350,7 @@ func (r *Runtime) Ensure(minBuild int, progress func(float64)) (string, error) {
 		r.mu.Unlock()
 		return cur, nil
 	}
-	err := r.install(latest, u, name, progress)
+	err := r.install(latest, u, name, sum, progress)
 	if err != nil {
 		r.mu.Lock()
 		r.err = err.Error()
@@ -365,7 +367,7 @@ func (r *Runtime) Ensure(minBuild int, progress func(float64)) (string, error) {
 	return r.Bin(), nil
 }
 
-func (r *Runtime) install(tag, u, name string, progress func(float64)) error {
+func (r *Runtime) install(tag, u, name, sum string, progress func(float64)) error {
 	r.mu.Lock()
 	if r.installing {
 		r.mu.Unlock()
@@ -381,7 +383,7 @@ func (r *Runtime) install(tag, u, name string, progress func(float64)) error {
 
 	tmp := filepath.Join(r.dir, "download-"+name)
 	defer os.Remove(tmp)
-	cl := &http.Client{Timeout: 15 * time.Minute}
+	cl := webClient(15 * time.Minute)
 	req, _ := http.NewRequest("GET", u, nil)
 	req.Header.Set("User-Agent", "KI-Zentrale/"+version)
 	resp, err := cl.Do(req)
@@ -426,6 +428,10 @@ func (r *Runtime) install(tag, u, name string, progress func(float64)) error {
 		}
 	}
 	f.Close()
+	// Erst prüfen, dann auspacken und starten
+	if err := pruefeSHA256(tmp, sum); err != nil {
+		return fmt.Errorf("llama.cpp: %v", err)
+	}
 
 	dest := filepath.Join(r.dir, tag)
 	os.RemoveAll(dest)

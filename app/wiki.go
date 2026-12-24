@@ -121,7 +121,7 @@ func (w *Wiki) Catalog(refresh bool) ([]WikiPkg, string) {
 }
 
 func fetchKiwixCatalog() ([]WikiPkg, error) {
-	cl := &http.Client{Timeout: 12 * time.Second}
+	cl := webClient(12 * time.Second)
 	req, _ := http.NewRequest("GET", "https://library.kiwix.org/catalog/v2/entries?category=wikipedia&lang=deu,eng&count=-1", nil)
 	req.Header.Set("User-Agent", "KI-Zentrale/"+version)
 	resp, err := cl.Do(req)
@@ -352,7 +352,7 @@ func (w *Wiki) download(ctx context.Context, d *WikiDL, u string) {
 		if have > 0 {
 			req.Header.Set("Range", fmt.Sprintf("bytes=%d-", have))
 		}
-		resp, err := (&http.Client{}).Do(req)
+		resp, err := webClient(0).Do(req)
 		if err != nil {
 			stall.Stop()
 			acancel()
@@ -535,7 +535,7 @@ func (w *Wiki) kiwixBin() (string, error) {
 }
 
 func fetchKiwix(u, dir, ext string) error {
-	cl := &http.Client{Timeout: 5 * time.Minute}
+	cl := webClient(5 * time.Minute)
 	req, _ := http.NewRequest("GET", u, nil)
 	req.Header.Set("User-Agent", "KI-Zentrale/"+version)
 	resp, err := cl.Do(req)
@@ -557,6 +557,12 @@ func fetchKiwix(u, dir, ext string) error {
 	defer os.Remove(tmp)
 	if err != nil {
 		return err
+	}
+	// Die Datei kann von einem Spiegelserver kommen, die Prüfsumme kommt von Kiwix selbst (falls angeboten)
+	if sum := fremdeSHA256(u); sum != "" {
+		if err := pruefeSHA256(tmp, sum); err != nil {
+			return err
+		}
 	}
 	want := map[string]bool{exeName("kiwix-serve"): true}
 	write := func(name string, r io.Reader) error {

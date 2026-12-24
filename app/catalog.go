@@ -53,7 +53,7 @@ func NewCatalog(dataDir string) *CatalogSvc {
 }
 
 func (c *CatalogSvc) Refresh(force bool) {
-	cl := &http.Client{Timeout: 8 * time.Second}
+	cl := webClient(8 * time.Second)
 	req, _ := http.NewRequest("GET", catalogURL+fmt.Sprintf("?t=%d", time.Now().Unix()/600), nil)
 	req.Header.Set("User-Agent", "KI-Zentrale/"+version)
 	resp, err := cl.Do(req)

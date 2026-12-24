@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Die Oberfläche kommt per http vom eigenen Gerät (127.0.0.1) oder vom PC im Heimnetz. -->
+<!--
+  Unverschlüsselt (http) braucht die App nur für die eigene Oberfläche auf dem Handy (127.0.0.1) und für den
+  PC im Heimnetz. Adressbereiche wie 192.168.x.x lassen sich hier nicht eintragen, deshalb bleibt http
+  grundsätzlich an. Die Grenze zieht Heimnetz.java: Die App öffnet und lädt http nur von privaten Adressen.
+  Für die Internet-Adressen, die sie nutzt, ist http zusätzlich hier ganz verboten.
+-->
 <network-security-config>
     <base-config cleartextTrafficPermitted="true" />
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <domain includeSubdomains="true">github.io</domain>
+        <domain includeSubdomains="true">huggingface.co</domain>
+        <domain includeSubdomains="true">hf.co</domain>
+        <domain includeSubdomains="true">kiwix.org</domain>
+        <domain includeSubdomains="true">opencode.ai</domain>
+        <domain includeSubdomains="true">npmjs.org</domain>
+    </domain-config>
 </network-security-config>

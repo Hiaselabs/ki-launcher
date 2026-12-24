@@ -107,7 +107,7 @@ func (a *App) apiAgentInstall(w http.ResponseWriter, r *http.Request) {
 // installOpenCodeBinary macht dasselbe wie das offizielle Installationsskript von OpenCode:
 // Version erfragen, das Paket für dieses System aus der npm-Registry laden, das Programm auspacken.
 func installOpenCodeBinary(dataDir string) error {
-	cl := &http.Client{Timeout: 15 * time.Second}
+	cl := webClient(15 * time.Second)
 	req, _ := http.NewRequest("GET", "https://opencode.ai/update/api/latest/cli/npm", nil)
 	req.Header.Set("User-Agent", "KI-Zentrale/"+version)
 	resp, err := cl.Do(req)
@@ -130,17 +130,53 @@ func installOpenCodeBinary(dataDir string) error {
 	}
 	target := osName + "-" + arch
 	scope := strings.TrimSuffix(meta.Package, "/cli")
-	u := fmt.Sprintf("https://registry.npmjs.org/%s/cli-%s/-/cli-%s-%s.tgz", scope, target, target, meta.Version)
-	cl.Timeout = 10 * time.Minute
-	resp, err = cl.Get(u)
+	return installNPM(cl, "https://registry.npmjs.org", scope+"/cli-"+target, meta.Version, filepath.Join(dataDir, "bin"))
+}
+
+// installNPM lädt ein Paket aus der npm-Registry, prüft es gegen deren Prüfsumme und packt erst dann OpenCode aus.
+func installNPM(cl *http.Client, registry, pkg, ver, dir string) error {
+	resp, err := cl.Get(registry + "/" + pkg + "/" + ver)
+	if err != nil {
+		return fmt.Errorf("npm-Registry nicht erreichbar")
+	}
+	var info struct {
+		Dist struct {
+			Tarball   string `json:"tarball"`
+			Integrity string `json:"integrity"`
+		} `json:"dist"`
+	}
+	err = json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&info)
+	resp.Body.Close()
+	if resp.StatusCode != 200 || err != nil || !strings.HasPrefix(info.Dist.Tarball, registry+"/") {
+		return fmt.Errorf("Paket %s %s nicht gefunden (%d)", pkg, ver, resp.StatusCode)
+	}
+	dl := *cl
+	dl.Timeout = 10 * time.Minute
+	resp, err = dl.Get(info.Dist.Tarball)
 	if err != nil {
 		return fmt.Errorf("Download fehlgeschlagen")
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
-		return fmt.Errorf("Paket %s nicht gefunden (%d)", target, resp.StatusCode)
+		return fmt.Errorf("Paket %s nicht gefunden (%d)", pkg, resp.StatusCode)
 	}
-	gz, err := gzip.NewReader(resp.Body)
+	os.MkdirAll(dir, 0o755)
+	pack, err := os.CreateTemp(dir, "opencode-*.tgz")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(pack.Name())
+	defer pack.Close()
+	if _, err := io.Copy(pack, resp.Body); err != nil {
+		return fmt.Errorf("Download abgebrochen")
+	}
+	if err := pruefeNPM(pack.Name(), info.Dist.Integrity); err != nil {
+		return fmt.Errorf("OpenCode: %v", err)
+	}
+	if _, err := pack.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+	gz, err := gzip.NewReader(pack)
 	if err != nil {
 		return err
 	}
@@ -154,8 +190,6 @@ func installOpenCodeBinary(dataDir string) error {
 		if h.Name != want {
 			continue
 		}
-		dir := filepath.Join(dataDir, "bin")
-		os.MkdirAll(dir, 0o755)
 		tmp := filepath.Join(dir, exeName("opencode")+".neu")
 		f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o755)
 		if err != nil {

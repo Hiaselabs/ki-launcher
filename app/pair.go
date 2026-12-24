@@ -332,12 +332,15 @@ func (a *App) apiPeers(w http.ResponseWriter, r *http.Request) {
 	pc.SetReadDeadline(time.Now().Add(1200 * time.Millisecond))
 	buf := make([]byte, 2048)
 	for {
-		n, _, err := pc.ReadFrom(buf)
+		n, from, err := pc.ReadFrom(buf)
 		if err != nil {
 			break
 		}
 		var p Peer
-		if json.Unmarshal(buf[:n], &p) != nil || p.App != "ki-zentrale" || !strings.HasPrefix(p.URL, "http://") || seen[p.URL] || p.URL == self {
+		if json.Unmarshal(buf[:n], &p) != nil || p.App != "ki-zentrale" || p.URL == self {
+			continue
+		}
+		if p.URL = peerURL(p.URL, from); p.URL == "" || p.URL == self || seen[p.URL] {
 			continue
 		}
 		seen[p.URL] = true

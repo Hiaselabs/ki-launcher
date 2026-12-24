@@ -71,7 +71,7 @@ func (f *FrontierSvc) Refresh() {
 	b, err := func() ([]byte, error) {
 		req, _ := http.NewRequest("GET", frontierURL, nil)
 		req.Header.Set("User-Agent", "KI-Zentrale/"+version)
-		resp, err := (&http.Client{Timeout: 8 * time.Second}).Do(req)
+		resp, err := webClient(8 * time.Second).Do(req)
 		if err != nil {
 			return nil, errors.New("GitHub nicht erreichbar")
 		}

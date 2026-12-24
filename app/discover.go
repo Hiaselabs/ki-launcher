@@ -122,7 +122,7 @@ func hfList(search, sort string) ([]hfModel, error) {
 	}
 	req, _ := http.NewRequest("GET", hfAPI+"?"+v.Encode(), nil)
 	req.Header.Set("User-Agent", "KI-Zentrale/"+version)
-	resp, err := (&http.Client{Timeout: 15 * time.Second}).Do(req)
+	resp, err := webClient(15 * time.Second).Do(req)
 	if err != nil {
 		return nil, errors.New("Hugging Face ist gerade nicht erreichbar")
 	}

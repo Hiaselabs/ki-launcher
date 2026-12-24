@@ -70,6 +70,7 @@ Jeder Push auf main baut auf GitHub alles, auch die APK, und legt ein Release `v
 | `app/discover.go` | Beliebte Modelle von Hugging Face |
 | `app/workspace.go` | Werkzeuge des eingebauten Agents: lesen, schreiben, ändern, suchen, Befehle; Rückgängig |
 | `app/wiki.go` | Offline-Wikipedia: Kiwix-Katalog, Download mit Fortsetzen, kiwix-serve, Suche und Lesen für den Chat |
+| `app/sicher.go` | Downloads nur verschlüsselt, Programme nur mit passender Prüfsumme |
 | `app/pair.go` | Kopplung von Handy und anderen Geräten, PC-Suche im WLAN |
 | `app/android.go` | Android: DNS, Zertifikate, Handy-Chip |
 | `app/harness.go` | OpenCode installieren und im Projektordner starten |
@@ -81,3 +82,14 @@ Schätzungen beruhen auf Speicherbandbreite und Rechenleistung. Sie sind Richtwe
 Vor jedem Release lädt `tools/pc-test.py` auf Windows und Linux llama.cpp und ein kleines Modell und chattet damit. Klappt das nicht, gibt es kein Release. Auf dem Mac läuft derselbe Test, hält das Release aber nicht auf.
 
 Jeder Push auf main startet zusätzlich den Android-Test im Emulator (`tools/android-test.sh`): eingefrorener alter Dienst, Download, RAM-Messung, Hänger beim Laden, Startfehlerseite. Das Ergebnis samt Bildern liegt danach im Zweig `ci-android`.
+
+## Sicherheit
+
+- **App-Update (Android):** lädt nur aus den eigenen GitHub-Releases über https und prüft vor dem Installieren App, Version und Signatur. Den Dialog zum Installieren zeigt Android.
+- **Programme am PC:** llama.cpp wird nur mit der Prüfsumme von GitHub installiert, OpenCode nur mit der Prüfsumme der npm-Registry. Fehlt sie oder passt sie nicht, wird nichts ausgepackt. kiwix-serve wird gegen die Prüfsumme von Kiwix geprüft, sofern der Server eine liefert.
+- **Unverschlüsselt (http)** geht nur zum eigenen Gerät und zu privaten Adressen im Heimnetz. Weiterleitungen von https auf http werden nicht befolgt.
+- Zwischen Handy und PC im WLAN bleibt die Verbindung unverschlüsselt. Nutze die Freigabe deshalb nur im eigenen WLAN.
+
+## Lizenz
+
+Der Code steht unter der [MIT-Lizenz](LICENSE). Die Schriften Inter und Space Grotesk stehen unter der SIL Open Font License (`app/web/lizenzen/`). llama.cpp, Kiwix und die Modelle haben eigene Lizenzen.
