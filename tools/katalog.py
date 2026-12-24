@@ -78,7 +78,7 @@ def frontier(c, pfad):
     d = json.load(open(pfad, encoding="utf-8"))
     ms = d["modelle"]
     kurz = [m for m in ms if m["offen"] != "nein"][:14] + [m for m in ms if m["offen"] == "nein"][:5]
-    c["frontier"] = {"stand": d["stand"], "modelle": [{k: m[k] for k in ("name", "firma", "datum", "offen", "score", "index_v5", "gb_4bit", "parameter") if m.get(k) is not None} for m in kurz]}
+    c["frontier"] = {"stand": d["stand"], "modelle": [{k: m[k] for k in ("name", "firma", "datum", "offen", "score", "index_v5", "gb_4bit", "geraet", "parameter") if m.get(k) is not None} for m in kurz]}
 
 
 if __name__ == "__main__":

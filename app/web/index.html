@@ -837,6 +837,7 @@ function newTab(){
     if(names.some(n=>n.startsWith(nrm(m.name))))return '<span class="st-ok">in deiner Liste</span>';
     if(m.offen!=='ja')return 'angekündigt, noch nicht zum Herunterladen';
     if(m.gb_4bit>cap)return `zu groß für dieses Gerät, braucht etwa ${f0(m.gb_4bit)} GB`;
+    if(!m.gb_4bit&&/^(mac|srv)$/.test(m.geraet||'')&&cap<100)return 'zu groß für dieses Gerät';
     return `noch nicht in deiner Liste${app?`. <button class="lnk" data-hf="${esc(m.name)}">Auf Hugging Face suchen</button>`:''}`;
   };
   $('#neu-n').textContent=`${mine.length?mine.length===1?'1 neues Modell':mine.length+' neue Modelle':'Nichts Neues'}, Liste vom ${tag2(CAT.version)}`;

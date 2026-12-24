@@ -23,6 +23,7 @@ type FrontierModel struct {
 	Score   float64 `json:"score,omitempty"`
 	IndexV5 float64 `json:"index_v5,omitempty"`
 	GB4bit  float64 `json:"gb_4bit,omitempty"`
+	Geraet  string  `json:"geraet,omitempty"` // lap, pc, ws, mac, srv
 	Param   string  `json:"parameter,omitempty"`
 }
 
