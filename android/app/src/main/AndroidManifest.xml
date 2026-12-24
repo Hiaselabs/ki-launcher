@@ -10,6 +10,13 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Für „Jetzt aktualisieren“ -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Für „Alte App entfernen“: öffnet nur die Rückfrage von Android -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <queries>
+        <!-- Die erste Fassung der KI-Zentrale unter ihrer alten Kennung -->
+        <package android:name="de.derschranner.kizentrale" />
+    </queries>
 
     <application
         android:allowBackup="false"

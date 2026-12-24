@@ -317,6 +317,7 @@ func (w *Wiki) StartDownload(id string) error {
 	w.mu.Lock()
 	w.dl = d
 	w.mu.Unlock()
+	logf("Wikipedia", "info", "Lädt %s, %s", p.File, gbText(float64(p.Size)/1e9))
 	go w.download(ctx, d, p.URL)
 	return nil
 }
@@ -331,7 +332,10 @@ func (w *Wiki) setDL(d *WikiDL, f func()) {
 
 func (w *Wiki) download(ctx context.Context, d *WikiDL, u string) {
 	part := filepath.Join(w.dir, d.File+".part")
-	fail := func(msg string) { w.setDL(d, func() { d.State, d.Error, d.Mbps = "error", msg, 0 }) }
+	fail := func(msg string) {
+		w.setDL(d, func() { d.State, d.Error, d.Mbps = "error", msg, 0 })
+		logf("Wikipedia", "fehler", "%s", msg)
+	}
 	for attempt := 0; attempt < 6; attempt++ {
 		if ctx.Err() != nil {
 			w.setDL(d, func() { d.State, d.Mbps = "paused", 0 })

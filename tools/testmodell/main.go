@@ -17,6 +17,10 @@ import (
 func main() {
 	port, dir := "8091", os.Getenv("LLAMA_CACHE")
 	for i, a := range os.Args {
+		if a == "--list-devices" {
+			fmt.Println("Available devices:")
+			return
+		}
 		if a == "--help" {
 			fmt.Println("--load-mode")
 			return

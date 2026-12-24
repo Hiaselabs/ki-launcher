@@ -193,6 +193,7 @@ func (a *App) apiPair(w http.ResponseWriter, r *http.Request) {
 			plim.fails = nil
 		}
 		plim.mu.Unlock()
+		logf("Heimnetz", "warn", "Kopplung mit falschem Code abgelehnt")
 		writeJSON(w, 403, map[string]any{"error": "Falscher oder abgelaufener Code. Der aktuelle Code steht am PC unter „Mehr“, „Handy und PC verbinden“."})
 		return
 	}
@@ -206,6 +207,7 @@ func (a *App) apiPair(w http.ResponseWriter, r *http.Request) {
 		}
 		s.PairCode, s.PairCodeAt = "", "" // Code ist verbraucht, der nächste wird neu erzeugt
 	})
+	logf("Heimnetz", "ok", "Gerät gekoppelt: %s", name)
 	http.SetCookie(w, &http.Cookie{Name: "kiz_t", Value: tok, Path: "/", MaxAge: 400 * 24 * 3600, HttpOnly: true, SameSite: http.SameSiteStrictMode})
 	writeJSON(w, 200, map[string]any{"ok": true, "name": name})
 }

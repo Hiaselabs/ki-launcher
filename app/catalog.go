@@ -58,10 +58,12 @@ func (c *CatalogSvc) Refresh(force bool) {
 	req.Header.Set("User-Agent", "KI-Zentrale/"+version)
 	resp, err := cl.Do(req)
 	if err != nil {
+		logf("Listen", "warn", "Modellliste: GitHub nicht erreichbar, nehme den Stand vom %s", c.Version())
 		return
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
+		logf("Listen", "warn", "Modellliste: GitHub antwortet mit %s", resp.Status)
 		return
 	}
 	b, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
@@ -70,8 +72,10 @@ func (c *CatalogSvc) Refresh(force bool) {
 	}
 	v, ok := catVersion(b)
 	if !ok {
+		logf("Listen", "fehler", "Modellliste von GitHub ist nicht lesbar")
 		return
 	}
+	logf("Listen", "ok", "Modellliste geprüft, Stand %s", v)
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if v >= c.ver || force {

@@ -12,6 +12,13 @@ Die KI-Zentrale findet das beste lokale KI-Modell für deine Hardware, lädt es 
 | Android-Handy | `KI-Zentrale.apk` |
 | Nur ansehen, ohne Installation | `KI-Zentrale-Browser.html` |
 
+**Neu: Ladebalken beim Start, Live-Protokoll**
+
+- **Startbildschirm** mit Prozentbalken und den Schritten, die gerade laufen. Hängt etwas, stehen Grund und Auswege gleich darunter.
+- **Live-Protokoll** unter „Mehr“: jede Aktion mit Uhrzeit, live, filterbar, zum Teilen. Auch der Lauf vor einem Absturz bleibt lesbar. Chats stehen nie darin.
+- **Benachrichtigung mit Ladebalken**, solange ein Modell lädt.
+- **Alte App erkannt:** Ist noch die erste KI-Zentrale (1.0.0) installiert, bietet die neue an, sie zu entfernen. Beide heißen gleich und kamen sich in die Quere.
+
 **Neu: aktuelle Modelle, jede Woche frisch**
 
 - **Neu dabei:** Muse Glimmer 1.5 30B (Meta, das schlauste für zu Hause), Mistral 5 Nano Preview, MiniCPM5 15B (schnell und schlau für normale PCs), Granite 4.2 in 3B und 8B, LFM2.5 8B-A1B und Nemotron 3.5 Bolt E4B fürs Handy. Muse und MiniCPM5 gibt es auch unzensiert.

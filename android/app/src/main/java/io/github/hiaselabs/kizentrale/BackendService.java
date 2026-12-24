@@ -38,6 +38,10 @@ public class BackendService extends Service {
     private static final String CHANNEL = "laufend";
 
     private static volatile Process proc;
+    /** Wie weit der Start ist: 0 App offen, 1 räumt auf, 2 startet den Dienst, 3 wartet auf ihn. */
+    static volatile int stage;
+    private int shownPct = -2;
+    private String shownText = "";
     private static final String[] OWN = {"/libkizentrale.so", "/libllamaserver.so", "/libkiwixserve.so"};
     private PowerManager.WakeLock lock;
 
@@ -75,16 +79,33 @@ public class BackendService extends Service {
         nm.createNotificationChannel(ch);
     }
 
+    /** Fortschritt aus dem Backend: Prozent (-1 unbekannt, -2 keiner) und Text für die Benachrichtigung. */
+    private void progress(String line) {
+        int i = line.indexOf('|');
+        if (i < 3) return;
+        try {
+            shownPct = Integer.parseInt(line.substring(2, i));
+        } catch (NumberFormatException e) {
+            return;
+        }
+        shownText = line.substring(i + 1);
+        if (running()) getSystemService(NotificationManager.class).notify(1, notification());
+    }
+
     private Notification notification() {
         Intent open = new Intent(this, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE);
         PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, BackendService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
-        return new Notification.Builder(this, CHANNEL)
+        boolean busy = shownPct > -2 && shownPct < 100;
+        Notification.Builder b = new Notification.Builder(this, CHANNEL);
+        if (busy) b.setProgress(100, Math.max(0, shownPct), shownPct < 0);
+        return b
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(getString(R.string.app_name))
-                .setContentText(getString(R.string.running))
+                .setContentText(shownText.isEmpty() ? getString(R.string.running) : shownText)
                 .setContentIntent(pi)
                 .setOngoing(true)
+                .setOnlyAlertOnce(true)
                 .addAction(new Notification.Action.Builder((android.graphics.drawable.Icon) null, getString(R.string.stop), stop).build())
                 .build();
     }
@@ -118,6 +139,9 @@ public class BackendService extends Service {
     private synchronized void restart(boolean safe, boolean force) {
         if (!force && running()) return;
         try {
+            stage = 1;
+            shownPct = -2;
+            shownText = "";
             Process p = proc;
             proc = null;
             if (p != null) p.destroyForcibly();
@@ -131,7 +155,9 @@ public class BackendService extends Service {
             port = choosePort();
             writeLog("Start " + new java.text.SimpleDateFormat("dd.MM. HH:mm:ss", java.util.Locale.GERMANY).format(new java.util.Date())
                     + ", Port " + port + ", alte Prozesse beendet: " + killed + (safe ? ", sicherer Start" : ""));
+            stage = 2;
             start(safe);
+            stage = 3;
         } catch (Exception e) {
             writeLog("Start fehlgeschlagen: " + e);
         }
@@ -257,29 +283,38 @@ public class BackendService extends Service {
         return sb.toString();
     }
 
-    /** Ausgabe des Backends lesen, sonst blockiert es, wenn der Puffer voll ist. Die letzten Zeilen landen in backend.log. */
+    private static final java.util.regex.Pattern PORT_LINE = java.util.regex.Pattern.compile("Oberfläche:\\s+http://127\\.0\\.0\\.1:(\\d+)/");
+
+    /**
+     * Ausgabe des Backends lesen, sonst blockiert es, wenn der Puffer voll ist. Sie landet in backend.log.
+     * Zeilen mit @@ sind Fortschritt für die Benachrichtigung und kommen nicht ins Protokoll.
+     */
     private void drain(InputStream in) {
         File f = new File(getFilesDir(), "backend.log");
-        byte[] buf = new byte[8192];
-        try (FileOutputStream out = new FileOutputStream(f, true)) {
+        try (FileOutputStream out = new FileOutputStream(f, true);
+             java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(in, "UTF-8"))) {
             long written = 0;
-            int n;
-            StringBuilder head = new StringBuilder();
-            while ((n = in.read(buf)) > 0) {
-                // Weicht das Backend selbst auf einen anderen Port aus, steht er in seiner ersten Ausgabe
-                if (head != null) {
-                    head.append(new String(buf, 0, n, "UTF-8"));
-                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("Oberfläche:\\s+http://127\\.0\\.0\\.1:(\\d+)/").matcher(head);
+            boolean portKnown = false;
+            String line;
+            while ((line = r.readLine()) != null) {
+                if (line.startsWith("@@")) {
+                    try {
+                        progress(line);
+                    } catch (Exception ignored) { // eine Benachrichtigung darf das Lesen nie anhalten
+                    }
+                    continue;
+                }
+                if (!portKnown) { // Weicht das Backend selbst auf einen anderen Port aus, steht er hier
+                    java.util.regex.Matcher m = PORT_LINE.matcher(line);
                     if (m.find()) {
                         port = Integer.parseInt(m.group(1));
-                        head = null;
-                    } else if (head.length() > 8000) {
-                        head = null;
+                        portKnown = true;
                     }
                 }
                 if (written < 2_000_000) {
-                    out.write(buf, 0, n);
-                    written += n;
+                    byte[] b = (line + "\n").getBytes("UTF-8");
+                    out.write(b);
+                    written += b.length;
                 }
             }
         } catch (Exception ignored) {

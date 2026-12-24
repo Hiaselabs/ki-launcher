@@ -89,10 +89,12 @@ func (f *FrontierSvc) Refresh() {
 	defer f.mu.Unlock()
 	if err != nil {
 		f.err = err.Error()
+		logf("Listen", "warn", "FrontierWatch: %s", f.err)
 		return
 	}
 	f.data, f.checked, f.err = d, time.Now(), ""
 	os.WriteFile(f.cache, b, 0o644)
+	logf("Listen", "ok", "FrontierWatch geprüft, Stand %s", d.Stand)
 }
 
 func (f *FrontierSvc) JSON() map[string]any {

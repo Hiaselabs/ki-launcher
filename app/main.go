@@ -67,13 +67,15 @@ func main() {
 	for _, d := range []string{dataDir, filepath.Join(dataDir, "models"), filepath.Join(dataDir, "runtime")} {
 		os.MkdirAll(d, 0o755)
 	}
+	logbuch.open(dataDir)
+	logf("Start", "info", "KI-Zentrale %s auf %s/%s", version, runtime.GOOS, runtime.GOARCH)
 	initJob()
 	platformInit(dataDir)
 
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *port))
 	if err != nil {
 		// Kurzes Zeitlimit: Ein eingefrorener alter Prozess hält den Port, antwortet aber nie.
-		fmt.Printf("Port %d ist belegt: %v\n", *port, err)
+		logf("Start", "warn", "Port %d ist belegt, suche einen freien", *port)
 		u := fmt.Sprintf("http://127.0.0.1:%d/", *port)
 		if r, e := (&http.Client{Timeout: 3 * time.Second}).Get(u + "api/ping"); e == nil && r.StatusCode == 200 {
 			r.Body.Close()
@@ -83,7 +85,7 @@ func main() {
 		}
 		ln, err = net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
-			fmt.Println("Kein freier Port:", err)
+			logf("Start", "fehler", "Kein freier Port: %v", err)
 			waitKey()
 			return
 		}
@@ -101,7 +103,14 @@ func main() {
 	}
 	a.hw = NewHWCache(a)
 	a.srv = NewServer(a)
+	go a.srv.progressLog()
 	a.checkLastStart()
+	if a.last != nil && a.last.Crashed {
+		logf("Start", "warn", "Beim letzten Mal brach der Start von %s mittendrin ab", a.last.Label)
+	}
+	if a.safe {
+		logf("Start", "info", "Sicherer Start ohne Modell")
+	}
 	a.chats = NewChats(filepath.Join(dataDir, "chats"))
 	a.disc = &Discover{}
 	a.ws = NewWorkspace()
@@ -118,6 +127,7 @@ func main() {
 	fmt.Println("Oberfläche:  ", u)
 	fmt.Println("Daten:       ", dataDir)
 	fmt.Println("Dieses Fenster offen lassen. Schließen beendet die KI-Zentrale und das laufende Modell.")
+	logf("Start", "ok", "Dienst läuft auf Port %d, bereit nach %s", a.port, sinceText(started))
 
 	if !offline() {
 		go a.rt.CheckLatest(0)
@@ -131,7 +141,15 @@ func main() {
 			time.Sleep(6 * time.Hour)
 		}
 	}()
-	go a.hw.Get(true)
+	go func() {
+		t := time.Now()
+		h := a.hw.Get(true)
+		g := ""
+		for _, x := range h.GPUs {
+			g += ", " + x.Name
+		}
+		logf("Hardware", "info", "%s, %s RAM, %s frei%s, erkannt in %s", h.CPU.Name, gbText(h.RAM.TotalGB), gbText(h.RAM.FreeGB), g, sinceText(t))
+	}()
 	if a.state.Get().LAN {
 		go a.setLAN(true)
 	}
@@ -142,7 +160,7 @@ func main() {
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
 	go func() {
 		<-sig
-		fmt.Println("Beende …")
+		logf("Start", "info", "Beende das Programm")
 		a.srv.Stop()
 		a.wiki.stopServer()
 		os.Exit(0)
@@ -200,6 +218,7 @@ func (a *App) handler(remote bool) http.Handler {
 	m.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"app": "ki-zentrale", "version": version})
 	})
+	m.HandleFunc("/api/log", a.apiLog)
 	m.HandleFunc("/api/chats", a.apiChats)
 	m.HandleFunc("/api/chats/save", a.apiChatSave)
 	m.HandleFunc("/api/chats/delete", a.apiChatDelete)
@@ -266,7 +285,7 @@ var lanOpen = map[string]bool{"GET /": true, "POST /api/pair": true}
 
 // Auch gekoppelte Geräte dürfen am PC keine Fenster öffnen oder die Freigabe ändern.
 var lanBlocked = map[string]bool{"POST /api/settings": true, "POST /api/pickfolder": true, "POST /api/agent/launch": true,
-	"POST /api/agent/install": true, "POST /api/pair/reset": true}
+	"POST /api/agent/install": true, "POST /api/pair/reset": true, "POST /api/log": true}
 
 func (a *App) guard(remote bool, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -402,13 +421,16 @@ func (a *App) apiSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Offline != nil {
 		a.state.Update(func(s *State) { s.Offline = *req.Offline })
+		logf("Einstellung", "info", "Offline-Modus %s", map[bool]string{true: "an", false: "aus"}[*req.Offline])
 	}
 	if req.LAN != nil {
 		if err := a.setLAN(*req.LAN); err != nil {
+			logf("Heimnetz", "fehler", "%v", err)
 			writeJSON(w, 500, map[string]any{"error": err.Error()})
 			return
 		}
 		a.state.Update(func(s *State) { s.LAN = *req.LAN })
+		logf("Heimnetz", "info", "Freigabe %s", map[bool]string{true: "an", false: "aus"}[*req.LAN])
 	}
 	writeJSON(w, 200, map[string]any{"ok": true})
 }
@@ -492,9 +514,11 @@ func (a *App) apiDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := deleteLocal(filepath.Join(a.dataDir, "models"), req.Key, a.srv.RunningRepo()); err != nil {
+		logf("Speicher", "fehler", "Löschen ging nicht: %v", err)
 		writeJSON(w, 400, map[string]any{"error": err.Error()})
 		return
 	}
+	logf("Speicher", "ok", "Modell gelöscht: %s", req.Key)
 	writeJSON(w, 200, map[string]any{"ok": true})
 }
 
@@ -510,7 +534,45 @@ func (a *App) proxy(w http.ResponseWriter, r *http.Request) {
 	r.Header.Del("Origin")
 	r.Header.Del("Cookie")
 	r.Header.Set("Authorization", "Bearer "+a.srv.Key())
-	p.ServeHTTP(w, r)
+	chat := strings.HasSuffix(r.URL.Path, "/chat/completions")
+	t, sw := time.Now(), &statusWriter{ResponseWriter: w, code: 200}
+	p.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
+		if r.Context().Err() == nil {
+			logf("Chat", "fehler", "Verbindung zum Modell abgerissen: %v", err)
+		}
+		w.WriteHeader(502)
+	}
+	if chat {
+		logf("Chat", "detail", "Anfrage läuft")
+	}
+	defer func() { // auch wenn die Verbindung mitten in der Antwort endet
+		switch {
+		case sw.code >= 400 && sw.code != 502:
+			logf("Chat", "fehler", "Das Modell antwortet mit %d nach %s", sw.code, sinceText(t))
+		case chat && r.Context().Err() != nil:
+			logf("Chat", "info", "Antwort abgebrochen nach %s", sinceText(t))
+		case chat && sw.code < 400:
+			logf("Chat", "ok", "Antwort fertig nach %s", sinceText(t))
+		}
+	}()
+	p.ServeHTTP(sw, r)
+}
+
+// statusWriter merkt sich den Antwortcode fürs Logbuch. Unwrap lässt das Streamen der Antwort weiter zu.
+type statusWriter struct {
+	http.ResponseWriter
+	code int
+}
+
+func (s *statusWriter) WriteHeader(c int) {
+	s.code = c
+	s.ResponseWriter.WriteHeader(c)
+}
+func (s *statusWriter) Unwrap() http.ResponseWriter { return s.ResponseWriter }
+func (s *statusWriter) Flush() {
+	if f, ok := s.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
 }
 
 // ---------- Hilfen ----------

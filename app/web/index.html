@@ -34,6 +34,23 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:ui-monospace
 </style>
 </head>
 <body>
+<style>
+#boot{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;overflow:auto}
+#boot[hidden]{display:none}
+#boot header{background:var(--co);color:#fff;padding:18px 20px}#boot h1{margin:0;font-size:26px}
+#boot .in{padding:22px 20px;max-width:640px;width:100%;box-sizing:border-box}
+#boot .hd{display:flex;justify-content:space-between;gap:12px;font-weight:600}
+#boot .prog{height:14px;border-radius:7px;background:var(--zone);margin:10px 0 6px}
+#boot .prog i{transition:width .35s ease-out}
+#boot .log{background:var(--zone);max-height:none;margin-top:20px;min-height:7em}
+</style>
+<div id="boot" hidden><header><h1>KI-Zentrale</h1></header><div class="in">
+  <div class="hd"><span id="boot-t" aria-live="polite">Startet</span><span class="num" id="boot-p"></span></div>
+  <div class="prog" role="progressbar" aria-label="Start" aria-valuemin="0" aria-valuemax="100"><i id="boot-b"></i></div>
+  <p class="small mute num" id="boot-s" style="margin:0"></p>
+  <div class="acts" id="boot-x" hidden style="margin-top:16px"></div>
+  <pre class="log" id="boot-l" aria-label="Startprotokoll"></pre>
+</div></div>
 
 <style>
 .top{background:var(--co);color:#fff}
@@ -93,6 +110,15 @@ main.wrap{padding-top:20px;padding-bottom:48px;max-width:980px}
 .pm-r+.pm-r{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}.pm-r p{margin:4px 0 10px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-left:6px;vertical-align:2px}
 .lnk{min-height:32px;padding:0 4px;border:0;background:transparent;color:var(--coi);text-decoration:underline;font-size:inherit}.nl{list-style:none;padding:0;margin:0 0 6px}.nl li{padding:10px 0;border-top:1px solid var(--line)}.nl li:first-child{border:0}.nl p{margin:2px 0 0}
+.prog i{transition:width .9s linear}
+.lb{height:min(56vh,480px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;background:var(--bg)}
+.ln{display:grid;grid-template-columns:auto 1fr;gap:0 9px;padding:3px 0}
+.ln time{color:var(--mute);font-variant-numeric:tabular-nums}.ln span{overflow-wrap:anywhere}.ln b{font-weight:600}
+.ln.ok b{color:var(--ok)}.ln.warn b,.ln.warn span{color:var(--warn)}.ln.fehler b,.ln.fehler span{color:var(--bad)}.ln.detail span{font:12px/1.45 ui-monospace,Consolas,monospace;color:var(--mute)}
+.ln.old{opacity:.7}.lb hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+.lv{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px}
+.lv .on{color:var(--ok);font-weight:600}.lv .on::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:7px}
+.lv .chips button[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
 .steps{display:grid;gap:16px;margin:14px 0 4px}
 .steps .hd{display:flex;justify-content:space-between;gap:12px;font-weight:500}
 .steps .hd span:last-child{white-space:nowrap}
@@ -151,6 +177,7 @@ td.r,th.r{text-align:right}
   </div>
   <p class="small mute kind-n" id="unc-note" hidden>Unzensierte Modelle lehnen fast nichts ab. Sie prüfen aber auch nichts und liegen oft falsch. Nichts für Kinder.</p>
   <div class="pan" id="runner" hidden><div id="run-body" aria-live="polite"></div></div>
+  <div class="note" id="oldapp" hidden style="margin-top:18px;border-color:var(--warn)"></div>
   <div class="note" id="crash" hidden style="margin-top:18px;border-color:var(--bad)"></div>
   <div class="one" id="one"></div>
   <p class="small mute" id="store-line" style="margin:12px 0 0"></p>
@@ -479,6 +506,13 @@ dialog::backdrop{background:rgba(5,7,13,.5)}
     <h3>Seit dem letzten Start</h3>
     <ul class="changes" id="changes"></ul>
   </div></details>
+  <details class="acc" id="d-log"><summary><h2>Live-Protokoll</h2><p class="mute small" id="log-n">Was die App gerade macht, Zeile für Zeile</p></summary><div class="acc-b">
+    <div class="lv"><span id="log-live" aria-live="polite"></span>
+      <div class="chips" role="group" aria-label="Was anzeigen"><button data-lf="main">Wichtiges</button><button data-lf="all">Alles</button><button data-lf="bad">Probleme</button></div></div>
+    <div class="lb" id="log-box" tabindex="0" role="log" aria-label="Live-Protokoll"></div>
+    <div class="acts" style="margin-top:12px"><button class="pri" id="log-share">Protokoll teilen</button><button id="log-copy">Kopieren</button><button id="log-clear">Leeren</button><button id="log-boot" hidden>Startbildschirm vorführen</button></div>
+    <p class="small mute">Bleibt auf deinem Gerät, auch der Lauf davor. Chats, Suchbegriffe und Schlüssel stehen nie darin.</p>
+  </div></details>
   <details class="acc" id="d-diag"><summary><h2>Diagnose</h2><p class="mute small">Warum diese Auswahl? Was ist schiefgegangen?</p></summary><div class="acc-b">
     <div id="dg-body"></div>
     <div class="acts" style="margin-top:14px"><button class="pri" id="dg-share">Bericht teilen</button><button id="dg-copy">Bericht kopieren</button><button id="dg-restart">Dienst neu starten</button><button id="dg-safe">Sicher starten, ohne Modell</button></div>
@@ -756,8 +790,8 @@ function stepsHTML(st){
   let a;
   if(st.phase==='runtime')a=row(1,'Vorbereiten',`${f0(st.runtimePct||0)} %`,st.runtimePct||0,'Lädt das Programm llama.cpp, das das Modell ausführt.');
   else if(st.phase==='starting')a=row(1,'Vorbereiten','',null,'');
-  else if(st.phase==='downloading')a=row(1,'1. Herunterladen',st.totalGB?`${f1(st.doneGB)} von ${f1(st.totalGB)} GB`:`${f1(st.doneGB)} GB`,st.doneGB>0&&st.totalGB?pct:null,
-    full?'Gleich fertig.':idle>=15?`Seit ${idle} Sekunden kommen keine Daten an. ${(st.retries||0)<5?'Die App verbindet von selbst neu.':'Prüfe dein WLAN.'}`:st.mbps>0.01?`${f1(st.mbps)} MB/s${st.totalGB?`, noch ${dur((st.totalGB-st.doneGB)*1000/st.mbps)}`:''}`:'Verbindet mit Hugging Face …');
+  else if(st.phase==='downloading')a=row(1,'1. Herunterladen',st.totalGB?`${f0(Math.floor(pct))} %`:`${f1(st.doneGB)} GB`,st.doneGB>0&&st.totalGB?pct:null,
+    full?'Gleich fertig.':idle>=15?`Seit ${idle} Sekunden kommen keine Daten an. ${(st.retries||0)<5?'Die App verbindet von selbst neu.':'Prüfe dein WLAN.'}`:st.mbps>0.01?`${st.totalGB?`${f1(st.doneGB)} von ${f1(st.totalGB)} GB, `:''}${f1(st.mbps)} MB/s${st.totalGB?`, noch ${dur((st.totalGB-st.doneGB)*1000/st.mbps)}`:''}`:'Verbindet mit Hugging Face …');
   else a=row(0,'1. Herunterladen',st.cached?'schon auf dem Gerät':'fertig',100,'');
   const l=st.phase==='loading',mem=st.memGB||0;
   return `<div class="steps">${a}${row(l,'2. In den RAM laden',l&&!n.gpu&&(!n.shared||st.sim)?`${f1(mem)} von ${f1(Math.max(n.gb,mem))} GB`:l?'':n.gpu?'':`braucht ${f1(n.gb)} GB`,l?(n.gpu||n.shared&&!st.sim||!(st.loadPct>0)?null:st.loadPct):0,l?((st.loadPct||0)>=99?'Gleich fertig.':(st.phaseSec??0)>5?`Seit ${dur(st.phaseSec)}`:''):'')}</div>`;
@@ -942,12 +976,15 @@ function runner(){
   if(st.phase==='loading'&&(st.phaseSec??0)>90)h+=`<p class="small st-warn">${(st.memGB||0)<0.3&&!runNeed(st).gpu?'Im RAM kommt nichts an. Stoppe und starte noch einmal. Hilft das nicht, schick einen Screenshot vom Protokoll.':'Das dauert ungewöhnlich lange. Wahrscheinlich ist der RAM zu knapp. Du kannst stoppen und ein kleineres Modell nehmen.'}</p>`;
   if(st.bench)h+=`<p class="num">${st.bench.sim?'Beispielmessung':'Gemessen'}: <b>${tps(st.bench.gen)} Tokens/s</b> schreiben, ${tps(st.bench.pp)} Tokens/s lesen${st.bench.est?` (geschätzt waren ${tps(st.bench.est)})`:''}.</p>`;
   if(st.error)h+=`<p class="st-bad small">${esc(st.error)}</p>`;
-  if(st.log&&st.log.length)h+=`<details${logOpen||(st.phase==='error'&&logOpen===undefined)?' open':''}><summary class="small mute">Protokoll</summary><pre class="log">${esc(st.log.slice(-14).join('\n'))}</pre></details>`;
+  h+=`<details${logOpen||(st.phase==='error'&&logOpen===undefined)?' open':''}><summary class="small mute">Live-Protokoll</summary><div class="lb" id="run-log" style="height:auto;max-height:190px"></div><p class="small" style="margin:8px 0 0"><a href="#d-log" style="color:var(--coi)">Ganzes Protokoll</a></p></details>`;
   const up=['ready','loading','downloading','starting','runtime'].includes(st.phase);
   h+=`<div class="acts" style="margin-top:10px">${st.phase==='ready'?'<a class="btn pri" href="#chat">Chatten</a>'+(phoneOnly()?'':'<a class="btn" href="#agent">Agent</a>'):''}${up?'<button id="stop">Stoppen</button>':''}${st.phase==='error'&&app?`${mById(mid)?`<button class="pri" data-start="${esc(mid)}|${esc(tg)}">Nochmal versuchen</button>`:''}${localOf(st)?`<button data-del="${esc(localOf(st).key)}">Modell löschen</button>`:''}<a class="btn" href="#d-diag">Diagnose</a>`:''}</div>`;
   const an=S.autoNote;
   if(an&&st.phase==='ready')h+=`<p class="note" style="margin:12px 0 0;background:var(--bg)">Gestartet, weil es schon geladen war. Besser wäre ${esc(an.better.m.name)} (${gb(an.better.q.diskGB)}). <button data-start="${esc(an.better.m.id)}|${esc(an.better.q.tag)}" style="min-height:36px;margin-left:6px">Laden</button></p>`;
-  box.innerHTML=h;
+  const old=[...box.querySelectorAll('.prog i')].map(i=>i.style.width),ph0=box.dataset.ph;
+  box.innerHTML=h;box.dataset.ph=st.phase;runLog();
+  /* Balken laufen weich weiter, statt bei jeder Meldung zu springen */
+  if(ph0===st.phase)box.querySelectorAll('.prog i').forEach((i,k)=>{const w=i.style.width;if(!w||!old[k]||old[k]===w)return;i.style.transition='none';i.style.width=old[k];i.offsetWidth;i.style.transition='';i.style.width=w});
 }
 /* Nach einem Absturz: sagen, was war, und nichts von selbst starten */
 function crashNote(){
@@ -1229,8 +1266,9 @@ const mByRepo=n=>(CAT.base||CAT.local).concat(CAT.unc||[]).find(m=>m.quants.some
 
 /* ---------- Diagnose: alles Wichtige auf einen Screenshot ---------- */
 S.errs=[];
-addEventListener('error',e=>{S.errs.push(`${e.message} (${e.lineno}:${e.colno})`);S.errs=S.errs.slice(-5)});
-addEventListener('unhandledrejection',e=>{S.errs.push(String(e.reason?.message||e.reason));S.errs=S.errs.slice(-5)});
+const pageErr=m=>{if(S.mode==='app'&&!S.status?.remote&&(pageErr.n=(pageErr.n||0)+1)<20)api('/api/log',{msg:m}).catch(()=>{})};
+addEventListener('error',e=>{pageErr(`${e.message} (${e.lineno}:${e.colno})`);S.errs.push(`${e.message} (${e.lineno}:${e.colno})`);S.errs=S.errs.slice(-5)});
+addEventListener('unhandledrejection',e=>{pageErr(String(e.reason?.message||e.reason));S.errs.push(String(e.reason?.message||e.reason));S.errs=S.errs.slice(-5)});
 const PH={idle:'keins',starting:'startet',runtime:'lädt llama.cpp',downloading:'lädt herunter',loading:'lädt in den RAM',ready:'läuft',error:'Fehler',stopped:'gestoppt',crashed:'beim Laden abgestürzt'};
 function diagRows(){
   const h=HW,a=h.ram.android,bs=CAT.local.map(m=>BEST[m.id]),cnt=f=>bs.filter(f).length,st=S.status?.server,l=S.status?.last,n=net(),b=oneBest();
@@ -1261,7 +1299,7 @@ function diagText(){
   let r='';try{r=APP.report()||''}catch(e){}
   const st=S.status?.server;
   return ['KI-Zentrale Diagnose, '+new Date().toLocaleString('de-DE'),...diagRows().map(([k,v])=>k+': '+v),'','Modelle:',...diagTop(),
-    ...(st?.args?.length?['','Aufruf: '+st.args.join(' ')]:[]),...(st?.log?.length?['','Modellprotokoll:',...st.log.slice(-25)]:[]),...(r?['','App:',r]:[])].join('\n');
+    ...(st?.args?.length?['','Aufruf: '+st.args.join(' ')]:[]),...(st?.log?.length?['','Modellprotokoll:',...st.log.slice(-25)]:[]),...(LOG.lines.length?['','Protokoll:',...LOG.lines.filter(x=>x.l!=='detail').slice(-60).map(logText)]:[]),...(r?['','App:',r]:[])].join('\n');
 }
 function diag(){
   if(!$('#d-diag').open)return;
@@ -1341,7 +1379,7 @@ async function netWatch(){
 }
 document.addEventListener('toggle',ev=>{const d=ev.target;
   if(d.dataset?.mo){const id=d.dataset.mo;if(!!S.open[id]!==d.open){S.open[id]=d.open;modelsTab()}return}
-  if(d.id==='d-wissen'&&d.open)wkLoad();if(d.id==='d-vergleich'&&d.open)compare();if(d.id==='d-diag'&&d.open)diag();
+  if(d.id==='d-wissen'&&d.open)wkLoad();if(d.id==='d-vergleich'&&d.open)compare();if(d.id==='d-diag'&&d.open)diag();if(d.id==='d-log'&&d.open)logPaint(true);
   if(d.classList?.contains('tc')&&d.dataset.i!=null){const it=AG.items[+d.dataset.i];if(it)it.uOpen=d.open}
   if(d.dataset?.th!=null&&S.chat[+d.dataset.th])S.chat[+d.dataset.th].tOpen=d.open;},true);
 document.addEventListener('click',async ev=>{
@@ -1352,6 +1390,14 @@ document.addEventListener('click',async ev=>{
   if(t.id==='wait-x'){S.wait=null;runner();oneClick();return}
   if(t.id==='crash-x'){S.crashSeen=true;crashNote();return}
   if(await chatClick(t))return;
+  if(t.dataset.lf){LOG.f=t.dataset.lf;LOG.stick=true;logPaint(true);return}
+  if(t.id==='log-end'){LOG.stick=true;logPaint(true);return}
+  if(t.id==='log-copy'){copyText(logAll(),t);return}
+  if(t.id==='log-share'){try{APP.shareText('KI-Zentrale Protokoll',logAll())}catch(e){copyText(logAll(),t)}return}
+  if(t.id==='log-clear'){LOG.lines=[];if(S.mode==='app')await api('/api/log',{clear:true}).catch(()=>{});logPaint(true);return}
+  if(t.id==='log-boot'){bootDemo();return}
+  if(t.id==='old-rm'){try{APP.removeOldApp()}catch(e){}return}
+  if(t.id==='old-x'){S.oldSeen=true;oldApp();return}
   if(t.id==='dg-copy'){copyText(diagText(),t);return}
   if(t.dataset.perm){try{APP.askPerm(t.dataset.perm)}catch(e){}return}
   if(t.id==='dg-share'){try{APP.shareText('KI-Zentrale Diagnose',diagText())}catch(e){copyText(diagText(),t)}return}
@@ -1462,7 +1508,7 @@ function simStart(mid,tag){
   const need=runNeed({alias:m.id,tag:q.tag}).gb;
   const srv={phase:'runtime',label:m.name,repo:q.repo,tag:q.tag,alias:m.id,totalGB:q.diskGB,doneGB:0,mbps:0,runtimePct:0,log:[],sim:true,gen,pp};
   S.status={...(S.status||{}),server:srv};
-  const t0=performance.now();const L=x=>{if(srv.log[srv.log.length-1]!==x)srv.log.push(x)};
+  let ten=0;const nm=m.name+(q.tag?' '+q.tag:''),t0=performance.now();const L=x=>{if(srv.log[srv.log.length-1]!==x){srv.log.push(x);demoLog('llama.cpp','detail',x)}};demoLog('Modell','info','Prüfe das Programm llama.cpp');
   S.simT=setInterval(()=>{
     const t=(performance.now()-t0)/1000,ph0=srv.phase;
     if(t<1.6){srv.runtimePct=Math.min(100,t/1.6*100);L('llama.cpp (Vulkan-Fassung) wird geladen')}
@@ -1470,6 +1516,8 @@ function simStart(mid,tag){
     else if(t<12.5){srv.phase='loading';srv.doneGB=q.diskGB;srv.mbps=0;srv.loadPct=(t-10)/2.5*100;srv.memGB=srv.memAnonGB=need*srv.loadPct/100;srv.phaseSec=Math.round(t-10);L('load_tensors: Modell wird in den Speicher geladen')}
     else{srv.phase='ready';srv.memGB=srv.memAnonGB=need;L('Server bereit, Tempo wird gemessen');const j=0.92+Math.random()*0.12;srv.bench={gen:gen*j,pp:pp*(0.9+Math.random()*0.15),est:gen,date:'sim',sim:true};clearInterval(S.simT);
       if(S.oneSim){const g=S.oneSim;S.oneSim=false;location.hash='#'+g;if(g==='agent'){$('#ag-in').value=DEMO[0].task;agRender()}}}
+    if(srv.phase==='downloading'){const d=Math.floor(srv.doneGB/q.diskGB*10);if(d>ten&&d<10){ten=d;demoLog('Modell','info',`Download ${d*10} %, 12,5 MB/s`)}}
+    if(ph0!==srv.phase){const s={downloading:['info',`Lädt ${nm} herunter, ${gb(q.diskGB)}`],loading:['info',`Lädt ${nm} in den RAM, ${f1(HW.ram.freeGB)} GB sind frei`],ready:['ok',`${nm} ist bereit`]}[srv.phase];if(srv.phase==='loading')demoLog('Modell','ok',`Download fertig, ${gb(q.diskGB)}`);if(s)demoLog('Modell',...s);if(srv.bench)demoLog('Modell','ok',`Tempo gemessen: ${tps(srv.bench.gen)} Tokens/s schreiben, ${tps(srv.bench.pp)} lesen`)}
     runner();chatState();if(ph0!==srv.phase){oneClick();modelsTab();if(srv.phase==='ready')chatReady()}
   },200);
   location.hash='#modelle';scrollTo(0,0);runner();chatState();oneClick();modelsTab();
@@ -1923,6 +1971,12 @@ async function wikiChat(a,sig){
 
 /* ---------- Update der Android-App ---------- */
 const APP=window.KizApp||null,UPD={v:'',url:''};
+/* Die erste Fassung hieß genauso, hat aber eine andere Kennung. Beide zusammen stören sich. */
+function oldApp(){
+  let on=false;try{on=!!APP.oldApp()}catch(e){}
+  const el=$('#oldapp');el.hidden=!on||S.oldSeen;if(el.hidden)return;
+  el.innerHTML='<p style="margin:0"><b>Die alte KI-Zentrale ist noch installiert.</b> Sie heißt genauso, startet aber nicht mehr, weil diese hier schon läuft. Beim Entfernen werden nur die Modelle und Chats der alten App gelöscht. Hier bleibt alles.</p><div class="acts" style="margin-top:10px"><button class="pri" id="old-rm">Alte App entfernen</button><button id="old-x">Später</button></div>';
+}
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false};
 function updLog(){let l='';try{l=APP.errorLog()||''}catch(e){}$('#upd-log').textContent=l;$('#upd-logbox').hidden=!l}
 async function checkUpdate(manual){
@@ -1952,6 +2006,7 @@ function updButtons(){
   if(!run.disabled)run.textContent=may?'Jetzt aktualisieren':'In der App aktualisieren';$('#upd-why').hidden=may;
 }
 window.kizPerms=()=>{
+  oldApp();
   const p=perms();$('#d-rechte').hidden=!p;if(!p)return;
   const row=(k,n,on,x,b)=>`<div class="pm-r"><b>${n}:</b> <span class="${on?'st-ok':'mute'}">${on?'erlaubt':'nicht erlaubt'}</span><p class="small">${x}</p><button data-perm="${k}">${b}</button></div>`;
   $('#pm-n').textContent=`Benachrichtigung ${p.notify?'erlaubt':'aus'}, Installieren ${p.install?'erlaubt':'aus'}`;
@@ -2003,7 +2058,61 @@ async function loadDisc(){
   if(n!==discSeq)return;S.discBusy=false;S.disc=r.models||[];S.discErr=r.error||'';discTab();
 }
 
-async function init(){
+/* ---------- Live-Protokoll ---------- */
+const LOG={lines:[],last:0,f:'main',stick:true,on:false};
+const hms=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const dmy=t=>new Date(t).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+const logText=x=>`${dmy(x.t)} ${hms(x.t)} ${x.l==='fehler'?'FEHLER ':x.l==='warn'?'Achtung ':''}${x.a}: ${x.m}`;
+const logAll=()=>LOG.lines.map(logText).join('\n');
+const logShow=x=>LOG.f==='all'||(LOG.f==='bad'?x.l==='fehler'||x.l==='warn':x.l!=='detail');
+const logRow=x=>`<div class="ln ${esc(x.l)}${x.o?' old':''}"><time>${hms(x.t)}</time><span><b>${esc(x.a)}</b> ${esc(x.m)}</span></div>`;
+function logRows(l){let h='';for(const x of l){const p=LOG.prev;if(p&&(p.o&&!x.o||dmy(p.t)!==dmy(x.t)))h+=`<hr><p class="small mute" style="margin:0 0 4px">${x.o?dmy(x.t):'Dieser Start, '+dmy(x.t)}</p>`;LOG.prev=x;h+=logRow(x)}return h}
+function logPaint(full,add){
+  runLog();
+  const box=$('#log-box'),bad=LOG.lines.filter(x=>!x.o&&x.l==='fehler').length,l=LOG.lines[LOG.lines.length-1];
+  $('#log-n').textContent=bad?`${bad===1?'Ein Fehler':bad+' Fehler'} seit dem Start`:l?`Zuletzt ${hms(l.t)}: ${l.a}`:'Was die App gerade macht, Zeile für Zeile';
+  if(!$('#d-log').open)return;
+  document.querySelectorAll('[data-lf]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lf===LOG.f));$('#log-boot').hidden=S.mode==='app';$('#log-share').hidden=!(APP&&APP.shareText);
+  if(full){LOG.prev=null;box.innerHTML=logRows(LOG.lines.filter(logShow).slice(-600))||'<p class="mute" style="margin:0">Noch keine Einträge.</p>'}
+  else if(add?.length){if(!box.querySelector('.ln'))box.innerHTML='';box.insertAdjacentHTML('beforeend',logRows(add.filter(logShow)));while(box.children.length>700)box.firstChild.remove()}
+  if(LOG.stick)box.scrollTop=box.scrollHeight;logState();
+}
+function logState(){$('#log-live').innerHTML=!LOG.on?'<span class="mute">Verbindung weg, versucht es weiter</span>':LOG.stick?'<span class="on">Live</span>':'<button id="log-end" style="min-height:34px">Angehalten, zum Ende springen</button>'}
+function runLog(){const el=$('#run-log');if(!el)return;const l=LOG.lines.filter(x=>!x.o&&(x.a==='Modell'||x.a==='llama.cpp')).slice(-14);el.innerHTML=l.map(logRow).join('')||'<p class="mute" style="margin:0">Noch keine Einträge.</p>';el.scrollTop=el.scrollHeight}
+$('#log-box').addEventListener('scroll',()=>{const b=$('#log-box'),s=b.scrollHeight-b.scrollTop-b.clientHeight<30;if(s!==LOG.stick){LOG.stick=s;logState()}},{passive:true});
+function logAdd(l){LOG.lines.push(...l);if(LOG.lines.length>1500)LOG.lines=LOG.lines.slice(-1300);logPaint(false,l)}
+async function logLoop(){
+  for(;;){
+    if(document.hidden){await new Promise(r=>document.addEventListener('visibilitychange',r,{once:true}));continue}
+    try{
+      const j=await api(`/api/log?after=${LOG.last}&wait=1`),l=j.lines||[];
+      if(!LOG.on){LOG.on=true;logState()}
+      if(l.length&&l[0].n<=LOG.last)LOG.lines=[];
+      LOG.last=j.last||0;
+      if(l.length){logAdd(l);if(l.some(x=>!x.o&&x.a==='Modell'))poll(true)}else await new Promise(r=>setTimeout(r,300));
+    }catch(e){LOG.on=false;logState();await new Promise(r=>setTimeout(r,2500))}
+  }
+}
+const demoLog=(a,l,m,ago=0)=>logAdd([{n:++LOG.last,t:Date.now()-ago*1000,a,l,m}]);
+/* ---------- Startbildschirm ---------- */
+const BOOT={on:false,t0:0};
+function boot(p,txt){if(!BOOT.on)return;$('#boot-t').textContent=txt;$('#boot-p').textContent=Math.round(p)+' %';$('#boot-b').style.width=p+'%';$('#boot-b').parentNode.setAttribute('aria-valuenow',Math.round(p))}
+function bootOpen(from){
+  BOOT.on=true;BOOT.t0=Date.now();$('#boot').hidden=false;$('#boot-x').hidden=true;$('#boot-b').style.width=from+'%';
+  clearInterval(BOOT.i);BOOT.i=setInterval(()=>{const s=Math.round((Date.now()-BOOT.t0)/1000);$('#boot-s').textContent=s>=2?`Seit ${s} Sekunden`:'';if(s>=15&&$('#boot-x').hidden)bootHelp('Das dauert ungewöhnlich lange. Unten steht, woran die App gerade arbeitet.')},500);
+}
+function bootLines(l){const el=$('#boot-l');el.textContent=l.filter(x=>!x.o&&x.l!=='detail').slice(-9).map(x=>`${hms(x.t)} ${x.a}: ${x.m}`).join('\n')}
+function bootHelp(txt){const x=$('#boot-x');x.hidden=false;x.innerHTML=`<p style="margin:0;flex-basis:100%">${esc(txt)}</p>${APP&&APP.restart?'<button class="pri" onclick="KizApp.restart(false)">Neu starten</button><button onclick="KizApp.restart(true)">Sicher starten, ohne Modell</button>':'<button class="pri" onclick="location.reload()">Neu laden</button>'}${APP&&APP.shareReport?'<button onclick="KizApp.shareReport()">Fehlerbericht teilen</button>':''}`}
+function bootFail(txt){if(!BOOT.on)bootOpen(75);clearInterval(BOOT.i);$('#boot-t').textContent='Start hat nicht geklappt';$('#boot-p').textContent='';$('#boot-s').textContent='';bootHelp(txt)}
+function bootDone(){if(!BOOT.on)return;boot(100,'Fertig');clearInterval(BOOT.i);BOOT.on=false;setTimeout(()=>$('#boot').hidden=true,180)}
+async function bootWatch(){while(BOOT.on&&!BOOT.demo){try{const j=await api('/api/log?after=0');bootLines(j.lines||[])}catch(e){}await new Promise(r=>setTimeout(r,500))}}
+async function bootDemo(){
+  const l=[];BOOT.demo=true;bootOpen(0);$('#boot-l').textContent='';
+  for(const[p,t,a,m]of[[15,'Räumt auf','Start','Alte Prozesse beendet: 0'],[35,'Startet den Dienst','Start','KI-Zentrale 1.3 auf android/arm64'],[60,'Wartet auf den Dienst','Start','Dienst läuft auf Port 7777, bereit nach 0,3 s'],[80,'Erkennt CPU und RAM','Hardware','Snapdragon 8 Gen 3, 10,8 GB RAM, 4,5 GB frei'],[90,'Lädt die Modellliste','Listen',`Modellliste geprüft, Stand ${CAT.version}`],[96,'Lädt deine Chats','Chat','3 Chats gefunden']]){boot(p,t);l.push({t:Date.now(),a,m,l:'info'});bootLines(l);await new Promise(r=>setTimeout(r,700))}
+  bootDone();BOOT.demo=false;
+}
+async function init(){try{await init2()}catch(e){pageErr('Start: '+(e.stack||e.message));bootFail('Die Oberfläche hat einen Fehler gemeldet: '+e.message)}}
+async function init2(){
   const saved=store.get();
   if(saved.settings)S.settings={...S.settings,...saved.settings};
   if(saved.calib)S.calib=saved.calib;if(saved.preset)S.preset=saved.preset;if(saved.custom)S.custom=saved.custom;
@@ -2012,16 +2121,17 @@ async function init(){
   if(location.protocol.startsWith('http')){
     /* Vom eigenen Dienst geladen: geduldig sein. Sonst (GitHub Pages) kurz probieren und als Vorführung weiter. */
     const own=/^(127\.|localhost$|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|100\.)/.test(location.hostname);
+    if(own){bootOpen(APP?75:20);boot(80,'Erkennt CPU und RAM');bootWatch()}
     for(let i=0;i<(own?4:1)&&!st;i++){
-      try{const c=new AbortController();const to=setTimeout(()=>c.abort(),own?9000:1500);const r=await fetch('/api/status',{cache:'no-store',signal:c.signal});clearTimeout(to);if(r.ok){const j=await r.json();if(j.app==='ki-zentrale')st=j}else if(r.status===401){const j=await r.json().catch(()=>({}));if(j.pair){pairScreen();return}}}catch(e){}
+      try{const c=new AbortController();const to=setTimeout(()=>c.abort(),own?9000:1500);const r=await fetch('/api/status',{cache:'no-store',signal:c.signal});clearTimeout(to);if(r.ok){const j=await r.json();if(j.app==='ki-zentrale')st=j}else if(r.status===401){const j=await r.json().catch(()=>({}));if(j.pair){bootDone();pairScreen();return}}}catch(e){}
       if(own&&!st)await new Promise(r=>setTimeout(r,800));
     }
-    if(own&&!st){$('main').innerHTML='<h2>Der Hintergrunddienst antwortet nicht</h2><p>Die Oberfläche ist da, aber der Dienst dahinter reagiert nicht.</p><div class="acts"><button class="pri" onclick="window.KizApp&&KizApp.restart?KizApp.restart(false):location.reload()">Neu starten</button></div>';return}
+    if(own&&!st){bootFail('Die Oberfläche ist da, aber der Dienst dahinter antwortet nicht.');return}
   }
   if(st){
     S.mode='app';S.status=st;S.hwRaw=st.hw;
     if(st.state){if(st.state.settings)S.settings={...S.settings,...st.state.settings};S.calib=st.state.calib||[];S.prevSnap=st.state.snap||null}
-    await loadCatalog(false);loadFront(false).then(()=>{if(CAT&&HW)newTab()});
+    boot(88,'Lädt die Modellliste');await loadCatalog(false);loadFront(false).then(()=>{if(CAT&&HW)newTab()});
   }else{
     $('#demobar').hidden=false;
     if(!saved.preset)S.preset='laptop';
@@ -2031,8 +2141,9 @@ async function init(){
       if(parts.length)$('#browserhw').textContent='Dein Browser meldet: '+parts.join(', ')+'. Genauer misst nur das Programm.';
     }catch(e){}
   }
-  if(!CAT){document.body.insertAdjacentHTML('afterbegin','<p style="padding:20px">Der Modellkatalog fehlt.</p>');return}
-  await chatInit();render();route();footer();checkUpdate(false);
+  if(!CAT){bootDone();document.body.insertAdjacentHTML('afterbegin','<p style="padding:20px">Der Modellkatalog fehlt.</p>');return}
+  boot(94,'Lädt deine Chats');await chatInit();boot(98,'Baut die Oberfläche auf');render();route();footer();bootDone();checkUpdate(false);
+  if(S.mode==='app')logLoop();else{LOG.on=true;for(const x of[['Start','info','KI-Zentrale 1.3 auf windows/amd64',9],['Start','ok','Dienst läuft auf Port 7777, bereit nach 0,2 s',9],['Hardware','info',`${HW.cpu.name}, ${f1(HW.ram.totalGB)} GB RAM, ${f1(HW.ram.freeGB)} GB frei`,8],['Listen','ok',`Modellliste geprüft, Stand ${CAT.version}`,7],['Listen','ok',`FrontierWatch geprüft, Stand ${CAT.frontier?.stand||CAT.version}`,7]])demoLog(...x);logState()}
   const snap=snapshot();
   wkLoad();
   if(S.mode==='app'){api('/api/state',{snap}).catch(()=>{});loadLocal().then(()=>{renderLive();settingsTab();autoStart()});loadAgent().then(()=>{agentTab();if(S.agent?.lastDir&&!AG.root)agOpen(S.agent.lastDir,true)});loadDisc();poll(false);peersPanel();if(st.os==='android'||!st.remote)findPeers()}

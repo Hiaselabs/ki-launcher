@@ -218,10 +218,8 @@ func (s *Server) brake(gen int, c *exec.Cmd, done <-chan struct{}) {
 		if low++; low < 2 {
 			continue
 		}
-		s.set(gen, func() {
-			s.braked = true
-			s.log = append(s.log, fmt.Sprintf("— Notbremse: nur noch %.1f GB RAM frei, Modell gestoppt —", free))
-		})
+		s.set(gen, func() { s.braked = true })
+		s.note(gen, fmt.Sprintf("Notbremse: nur noch %.1f GB RAM frei, Modell gestoppt", free))
 		c.Process.Kill()
 		return
 	}

@@ -144,14 +144,19 @@ func (s *Server) Ready() (alias, label string, ctx int, ok bool) {
 
 func (s *Server) set(gen int, f func()) bool {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if gen != s.gen {
+		s.mu.Unlock()
 		return false
 	}
-	ph := s.phase
+	ph, at := s.phase, s.phaseAt
 	f()
-	if s.phase != ph {
+	now := s.phase
+	if now != ph {
 		s.phaseAt = time.Now()
+	}
+	s.mu.Unlock()
+	if now != ph {
+		s.logPhase(ph, now, at)
 	}
 	return true
 }
@@ -164,6 +169,9 @@ func (s *Server) addLog(gen int, line string) {
 		return
 	}
 	line = strings.ReplaceAll(line, s.key, "…")
+	if !isProgressLine(line) {
+		logf("llama.cpp", "detail", "%s", line)
+	}
 	begins := false
 	s.set(gen, func() {
 		// Fortschrittsbalken von llama.cpp überschreiben die letzte Zeile statt das Protokoll zu fluten
@@ -201,7 +209,11 @@ func (s *Server) Stop() {
 	if s.phase != "idle" && s.phase != "error" {
 		s.phase = "stopped"
 	}
+	was, at := s.phase, s.phaseAt
 	s.mu.Unlock()
+	if c != nil && was == "stopped" {
+		s.logPhase("", "stopped", at)
+	}
 	if c != nil && c.Process != nil {
 		c.Process.Kill()
 	}
@@ -412,10 +424,8 @@ func (s *Server) run(gen int, req StartReq, plain, cached bool) {
 			if stuck { // Verbindung steht, aber es kommt nichts mehr: neu verbinden, der Teil bleibt erhalten
 				c.Process.Kill()
 				<-exited
-				s.set(gen, func() {
-					s.retries++
-					s.log = append(s.log, "— Seit einer Minute kamen keine Daten an, neue Verbindung —")
-				})
+				s.set(gen, func() { s.retries++ })
+				s.note(gen, "Seit einer Minute kamen keine Daten an, neue Verbindung")
 				s.run(gen, req, plain, false)
 				return
 			}
@@ -452,17 +462,17 @@ func (s *Server) exited(gen int, req StartReq, err error, plain, cached bool) {
 			s.fail(gen, "Vom Modell fehlt noch ein Teil. Geh ins WLAN und starte es noch einmal, dann lädt der Rest nach.")
 			return
 		}
-		s.set(gen, func() { s.log = append(s.log, "— Neuer Versuch mit Internet, es fehlt noch etwas —") })
+		s.note(gen, "Neuer Versuch mit Internet, es fehlt noch etwas")
 		s.run(gen, req, false, false)
 		return
 	}
 	if ph != "ready" && !plain && regexp.MustCompile(`(?i)(unknown|invalid|unrecognized) (argument|option)|error: unknown`).MatchString(logs) {
-		s.set(gen, func() { s.log = append(s.log, "— Neuer Versuch ohne Zusatzoptionen —") })
+		s.note(gen, "Neuer Versuch ohne Zusatzoptionen")
 		s.run(gen, req, true, false)
 		return
 	}
 	if ph == "loading" && mode == loadFast && strings.Contains(how, "killed") {
-		s.set(gen, func() { s.log = append(s.log, "— Der RAM wurde knapp. Neuer Versuch, sparsam geladen —") })
+		s.note(gen, "Der RAM wurde knapp. Neuer Versuch, sparsam geladen")
 		req.Tight = true
 		s.run(gen, req, false, cached)
 		return
@@ -551,6 +561,7 @@ func (s *Server) benchmark(gen int, req StartReq, port int) {
 	if !s.set(gen, func() { s.bench = b }) {
 		return
 	}
+	logf("Modell", "ok", "Tempo gemessen: %s Tokens/s schreiben, %s lesen", num1(b.Gen), num1(b.Pp))
 	if req.HW != "" && req.ModelID != "" && req.EstGen > 0 {
 		s.a.state.Update(func(st *State) {
 			st.Calib = append(st.Calib, map[string]any{

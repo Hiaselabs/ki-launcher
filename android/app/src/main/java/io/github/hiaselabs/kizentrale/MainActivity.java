@@ -44,6 +44,7 @@ import java.nio.charset.StandardCharsets;
  */
 public class MainActivity extends Activity {
     static final String FINISH = "io.github.hiaselabs.kizentrale.FINISH";
+    private static final String OLD_APP = "de.derschranner.kizentrale";
     private static final int PICK = 7, ASK_NOTIFY = 1;
     private long askedAt;
 
@@ -263,7 +264,24 @@ public class MainActivity extends Activity {
     }
 
     private void showStatus(String msg) {
-        web.loadDataWithBaseURL(null, page("<p>" + msg + "</p>"), "text/html", "UTF-8", null);
+        startedAt = SystemClock.elapsedRealtime();
+        web.loadDataWithBaseURL(null, page("<div class='in'><div class='hd'><span id='t'>" + msg + "</span><span id='p'></span></div>"
+                + "<div class='bar'><i id='b'></i></div><div class='s' id='s'></div><pre id='l'></pre></div>"
+                + "<script>function S(p,t,s,l){var g=function(i){return document.getElementById(i)};g('b').style.width=p+'%';g('p').textContent=p+' %';"
+                + "g('t').textContent=t;g('s').textContent=s;g('l').textContent=l}</script>"), "text/html", "UTF-8", null);
+    }
+
+    private long startedAt;
+    private static final String[] STAGES = {"Die KI-Zentrale startet", "Räumt alte Prozesse auf", "Startet den Dienst", "Wartet auf den Dienst"};
+    private static final int[] STAGE_PCT = {5, 15, 35, 55};
+
+    /** Zeigt auf der Startseite, wie weit der Start ist, und die letzten Zeilen aus dem Protokoll. */
+    private void showStage(boolean answered) {
+        int st = Math.max(0, Math.min(3, BackendService.stage));
+        long sec = (SystemClock.elapsedRealtime() - startedAt) / 1000;
+        String log = tail(new File(getFilesDir(), "backend.log"), 1200);
+        web.evaluateJavascript("window.S&&S(" + (answered ? 72 : STAGE_PCT[st]) + "," + JSONObject.quote(answered ? "Öffnet die Oberfläche" : STAGES[st]) + ","
+                + JSONObject.quote(sec >= 2 ? "Seit " + sec + " Sekunden" : "") + "," + JSONObject.quote(log) + ")", null);
     }
 
     private static String page(String body) {
@@ -272,6 +290,8 @@ public class MainActivity extends Activity {
                 + "header{background:#1240e0;color:#fff;padding:18px 20px}h1{margin:0;font-size:26px}h2{font-size:20px;margin:20px 20px 0}p{margin:12px 20px}"
                 + "button{display:block;width:calc(100% - 40px);margin:10px 20px;min-height:52px;border-radius:10px;border:1px solid var(--l);background:transparent;color:inherit;font:600 16px system-ui,sans-serif}"
                 + "button.p{background:#1240e0;color:#fff;border-color:#1240e0}"
+                + ".in{padding:22px 20px}.hd{display:flex;justify-content:space-between;gap:12px;font-weight:600}.bar{height:14px;border-radius:7px;overflow:hidden;background:var(--z);margin:10px 0 6px}"
+                + ".bar i{display:block;height:100%;width:3%;background:#1240e0;transition:width .35s ease-out}.s{font-size:14px;opacity:.75;min-height:21px}.in pre{margin:20px 0 0;min-height:7em;font-size:12px}"
                 + "pre{margin:12px 20px 30px;padding:12px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.45;background:var(--z)}</style></head>"
                 + "<body><header><h1>KI-Zentrale</h1></header>" + body + "</body></html>";
     }
@@ -314,11 +334,15 @@ public class MainActivity extends Activity {
                     ui.post(() -> {
                         if (!loaded && run == waitRun && !isDestroyed()) {
                             loaded = true;
+                            showStage(true);
                             web.loadUrl(home());
                         }
                     });
                     return;
                 }
+                ui.post(() -> {
+                    if (!loaded && run == waitRun && !isDestroyed()) showStage(false);
+                });
                 // Antwortet nach zwölf Sekunden nichts, einmal selbst aufräumen und sicher neu starten
                 if (!again && System.currentTimeMillis() - t0 > 12_000) {
                     again = true;
@@ -329,7 +353,7 @@ public class MainActivity extends Activity {
                     });
                 }
                 try {
-                    Thread.sleep(400);
+                    Thread.sleep(250);
                 } catch (InterruptedException e) {
                     return;
                 }
@@ -442,6 +466,29 @@ public class MainActivity extends Activity {
                     if (notifyOn()) notifySettings();
                     else askNotify();
                 } else if ("install".equals(what)) updater.askInstall();
+            });
+        }
+
+        /** Ist die erste Fassung unter ihrer alten Kennung noch installiert? */
+        @JavascriptInterface
+        public boolean oldApp() {
+            try {
+                getPackageManager().getPackageInfo(OLD_APP, 0);
+                return true;
+            } catch (PackageManager.NameNotFoundException e) {
+                return false;
+            }
+        }
+
+        /** Öffnet die Rückfrage von Android zum Deinstallieren der alten Fassung, sonst nichts. */
+        @JavascriptInterface
+        public void removeOldApp() {
+            if (own) ui.post(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + OLD_APP)));
+                } catch (Exception e) {
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + OLD_APP)));
+                }
             });
         }
 
