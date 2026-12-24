@@ -12,6 +12,13 @@ Die KI-Zentrale findet das beste lokale KI-Modell für deine Hardware, lädt es 
 | Android-Handy | `KI-Zentrale.apk` |
 | Nur ansehen, ohne Installation | `KI-Zentrale-Browser.html` |
 
+**Neu: aktuelle Modelle, jede Woche frisch**
+
+- **Neu dabei:** Muse Glimmer 1.5 30B (Meta, das schlauste für zu Hause), Mistral 5 Nano Preview, MiniCPM5 15B (schnell und schlau für normale PCs), Granite 4.2 in 3B und 8B, LFM2.5 8B-A1B und Nemotron 3.5 Bolt E4B fürs Handy. Muse und MiniCPM5 gibt es auch unzensiert.
+- **„Mehr“, „Neue Modelle“:** zeigt, was neu ist und ob es auf dein Gerät passt. Dazu prüft die App FrontierWatch auf neue offene Modelle.
+- **Die Liste kommt ohne App-Update:** beim Start, alle sechs Stunden und auf Knopfdruck.
+- **Geschätzte Bewertungen** kleiner Modelle sind an gemessenen Werten neu ausgerichtet.
+
 **Behoben: Am PC ließ sich llama.cpp nicht laden**
 
 - „Keine passende llama.cpp-Fassung für windows/amd64 gefunden“ kam bei jedem Start. llama.cpp legt seine Programme seit August 2026 an einer anderen Stelle ab, die App findet sie jetzt wieder. Das galt auch für Mac und Linux.

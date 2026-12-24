@@ -11,7 +11,7 @@ on:
     types: [published]
   push:
     branches: ['main']
-    paths-ignore: ['README.md', 'logo.svg']
+    paths-ignore: ['README.md', 'logo.svg', 'catalog/**', 'tools/katalog.py']
 
 permissions:
   contents: write

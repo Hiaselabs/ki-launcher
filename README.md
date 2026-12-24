@@ -28,7 +28,7 @@ Findet das beste lokale KI-Modell für die Hardware, die du gerade hast, lädt e
 
 ## Neue Modelle ohne Update
 
-Der Modellkatalog liegt in [`catalog/models.json`](catalog/models.json). Das Programm lädt ihn bei jedem Start von GitHub. Ein neues Modell eintragen, pushen, fertig. Zusätzlich zeigt der Reiter „Modelle“ die gerade beliebten GGUF-Modelle von Hugging Face, die noch nicht im Katalog stehen.
+Der Modellkatalog liegt in [`catalog/models.json`](catalog/models.json). Das Programm lädt ihn beim Start und alle sechs Stunden von GitHub. Ein neues Modell eintragen, mit `python3 tools/katalog.py pruefen` kontrollieren, pushen, fertig. `tools/katalog.py offen` zeigt, welche offenen Modelle aus FrontierWatch noch fehlen. Zusätzlich zeigt der Reiter „Modelle“ die gerade beliebten GGUF-Modelle von Hugging Face, die noch nicht im Katalog stehen.
 
 ## Starten
 
@@ -64,6 +64,7 @@ Jeder Push auf main baut auf GitHub alles, auch die APK, und legt ein Release `v
 | `app/hw*.go` | Hardware-Erkennung je System, freier Grafikspeicher über llama.cpp |
 | `app/runtime.go` | llama.cpp herunterladen und aktuell halten |
 | `app/server.go` | Modell starten, Download-Fortschritt, Tempo-Messung, Fehlertexte |
+| `app/frontier.go` | Prüft [FrontierWatch](https://github.com/Hiaselabs/frontierwatch) auf neue Modelle |
 | `app/ram.go` | Fortschritt beim Herunterladen und beim Laden in den RAM, RAM des laufenden Modells |
 | `app/catalog.go` | Katalog von GitHub, Zwischenspeicher |
 | `app/discover.go` | Beliebte Modelle von Hugging Face |

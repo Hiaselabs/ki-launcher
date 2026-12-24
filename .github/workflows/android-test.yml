@@ -3,7 +3,7 @@ name: Android-Test
 on:
   push:
     branches: ['main']
-    paths-ignore: ['README.md', 'logo.svg']
+    paths-ignore: ['README.md', 'logo.svg', 'catalog/**', 'tools/katalog.py']
   workflow_dispatch:
 permissions:
   contents: read

@@ -37,6 +37,7 @@ type App struct {
 	dataDir string
 	state   *Store
 	cat     *CatalogSvc
+	front   *FrontierSvc
 	rt      *Runtime
 	srv     *Server
 	hw      *HWCache
@@ -93,6 +94,7 @@ func main() {
 	a.port = ln.Addr().(*net.TCPAddr).Port
 	a.state = NewStore(filepath.Join(dataDir, "state.json"))
 	a.cat = NewCatalog(dataDir)
+	a.front = NewFrontier(dataDir)
 	a.rt = NewRuntime(filepath.Join(dataDir, "runtime"))
 	if *llamaFlag != "" {
 		a.rt.SetFixed(*llamaFlag)
@@ -118,9 +120,17 @@ func main() {
 	fmt.Println("Dieses Fenster offen lassen. Schließen beendet die KI-Zentrale und das laufende Modell.")
 
 	if !offline() {
-		go a.cat.Refresh(false)
 		go a.rt.CheckLatest(0)
 	}
+	go func() { // neue Modelle: beim Start und danach alle sechs Stunden
+		for {
+			if !offline() {
+				a.cat.Refresh(false)
+				a.front.Refresh()
+			}
+			time.Sleep(6 * time.Hour)
+		}
+	}()
 	go a.hw.Get(true)
 	if a.state.Get().LAN {
 		go a.setLAN(true)
@@ -204,6 +214,12 @@ func (a *App) handler(remote bool) http.Handler {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(a.cat.JSON())
+	})
+	m.HandleFunc("/api/frontier", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("refresh") == "1" && !offline() {
+			a.front.Refresh()
+		}
+		writeJSON(w, 200, a.front.JSON())
 	})
 	m.HandleFunc("/api/state", a.apiState)
 	m.HandleFunc("/api/settings", a.apiSettings)
@@ -336,6 +352,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		"last":    a.last,
 		"safe":    a.safe,
 		"uptime":  int(time.Since(started).Seconds()),
+		"cat":     a.cat.Version(),
 		"runtime": a.rt.Status(),
 		"server":  a.srv.Status(),
 		"lan":     lan,

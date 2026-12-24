@@ -81,6 +81,12 @@ func (c *CatalogSvc) Refresh(force bool) {
 	}
 }
 
+func (c *CatalogSvc) Version() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.ver
+}
+
 func (c *CatalogSvc) Raw() []byte {
 	c.mu.Lock()
 	defer c.mu.Unlock()

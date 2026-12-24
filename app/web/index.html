@@ -92,6 +92,7 @@ main.wrap{padding-top:20px;padding-bottom:48px;max-width:980px}
 .upd h2{font-size:18px}.upd p{margin:0}.upd .acts{margin:0}
 .pm-r+.pm-r{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}.pm-r p{margin:4px 0 10px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-left:6px;vertical-align:2px}
+.lnk{min-height:32px;padding:0 4px;border:0;background:transparent;color:var(--coi);text-decoration:underline;font-size:inherit}.nl{list-style:none;padding:0;margin:0 0 6px}.nl li{padding:10px 0;border-top:1px solid var(--line)}.nl li:first-child{border:0}.nl p{margin:2px 0 0}
 .steps{display:grid;gap:16px;margin:14px 0 4px}
 .steps .hd{display:flex;justify-content:space-between;gap:12px;font-weight:500}
 .steps .hd span:last-child{white-space:nowrap}
@@ -137,7 +138,7 @@ td.r,th.r{text-align:right}
 .mo-d .pan{margin-top:6px;padding:14px}
 .mo-d td{padding:8px 6px}
 .more{width:100%;margin-top:14px}
-.b-u{color:var(--warn)}.b-r{color:var(--coi)}
+.b-n{background:var(--co);border-color:var(--co);color:#fff}.b-u{color:var(--warn)}.b-r{color:var(--coi)}
 </style>
 <main class="wrap">
 <section class="view" id="v-modelle">
@@ -403,6 +404,7 @@ dialog::backdrop{background:rgba(5,7,13,.5)}
 .dlg{padding:22px;display:grid;gap:12px}
 </style>
 <section class="view" id="v-mehr">
+  <details class="acc" id="d-neu"><summary><h2>Neue Modelle</h2><p class="mute small" id="neu-n"></p></summary><div class="acc-b" id="neu"></div></details>
   <details class="acc" id="d-wissen"><summary><h2>Offline-Wikipedia</h2><p class="mute small">Zum Nachschlagen ohne Internet, ab 5 GB</p></summary><div class="acc-b">
   <p class="mute">Die ganze Wikipedia auf deinem Gerät, auch ohne Netz. Im Chat kann das Modell darin nachschlagen und nennt die Artikel, auf die es sich stützt.</p>
   <div class="pan wk-disk" id="wk-disk"></div>
@@ -487,7 +489,7 @@ dialog::backdrop{background:rgba(5,7,13,.5)}
         <p class="small" style="margin:0 0 8px">Chats, Fotos, Dateien und Befehle des Agents, Wikipedia-Suchen und deine Einstellungen bleiben auf deinem Gerät. Chats werden dort gespeichert, bis du sie löschst, private Chats nie. Es gibt kein Konto und keine Statistik. Das gilt für jedes Modell, auch für unzensierte.</p>
         <p class="small mute" style="margin:0 0 6px">Verbindungen ins Internet gibt es nur zu diesen Diensten. Sie sehen dabei deine IP-Adresse, wie bei jedem Download:</p>
         <ul class="small mute" style="margin:0 0 10px;padding-left:18px">
-          <li>GitHub: Modellkatalog beim Start, llama.cpp höchstens einmal pro Woche, in der Android-App die Frage nach einer neuen Version</li>
+          <li>GitHub: Modellliste und FrontierWatch beim Start und alle sechs Stunden, llama.cpp höchstens einmal pro Woche, in der Android-App die Frage nach einer neuen Version</li>
           <li>Hugging Face: die Modelle, die du lädst, die Liste weiterer Modelle und was du ins Suchfeld für Modelle tippst</li>
           <li>Kiwix: Wikipedia-Liste und -Pakete</li>
           <li>opencode.ai und npm: nur wenn du OpenCode installierst</li>
@@ -681,10 +683,11 @@ function cloudTime(c,task){
 }
 const PLACE={gpu:['Passt in die Grafikkarte','st-ok'],uni:['Passt','st-ok'],split:['Grafikkarte und RAM','st-ok'],ram:['Passt in den RAM','st-ok'],tight:['Grenzwertig','st-warn'],ssd:['Zu groß','st-bad']};
 let ALL=[],BEST={},PICKS={};
+function splitCat(){if(!CAT.base){CAT.base=CAT.local;CAT.unc=(CAT.uncensored||[]).map(m=>({...m,unc:true}))}}
 /* Umschalter: normal, unc (nur unzensierte) oder all. Alles auf der Seite richtet sich danach. */
 const kind=()=>S.settings.kind||(S.settings.uncensored?'all':'normal');
 function applyKind(){
-  if(!CAT.base){CAT.base=CAT.local;CAT.unc=(CAT.uncensored||[]).map(m=>({...m,unc:true}))}
+  splitCat();
   const k=kind();CAT.local=k==='unc'?CAT.unc:k==='all'?CAT.base.concat(CAT.unc):CAT.base;
 }
 const HFM={};
@@ -712,7 +715,7 @@ function compute(){
     if(max.need>room&&airy&&airy.idx>=0.9*max.idx)max=airy;
   }
   const used=new Set(max?[max.m.id]:[]);
-  let fast=arg(ok.filter(e=>!used.has(e.m.id)&&e.idx>=0.6&&(!max||e.gen>=max.gen*1.3)),e=>Math.min(e.gen,60)+e.idx*0.5);
+  let fast=arg(ok.filter(e=>!used.has(e.m.id)&&e.idx>=0.6&&(!max||e.gen>=max.gen*1.3)),e=>Math.min(e.gen,40)+e.idx*4);
   if(!fast&&max){const alt=arg(ok.filter(e=>e.m.id===max.m.id&&e.gen>=max.gen*1.25),e=>e.gen);fast=alt||null}
   if(fast)used.add(fast.m.id);
   let bal=arg(ok.filter(e=>e.gen>=6&&!used.has(e.m.id)),balF);
@@ -818,12 +821,40 @@ const smart=i=>i==null?'':i<0.6?'Sehr einfach':i<1.7?'Einfach':i<3.5?'Ordentlich
 const speed=g=>g<3?'Sehr langsam':g<7?'Gemütlich':g<15?'Flott':'Schnell';
 const runs=e=>e.fits||e.place==='tight';
 let discN=12,showBig=false;
+/* Neu: in den letzten 30 Tagen in die Liste gekommen oder in den letzten 45 Tagen erschienen */
+const young=(d,n)=>/^\d{4}-\d\d-\d\d$/.test(d||'')&&Date.parse(CAT.version)-Date.parse(d)<n*864e5;
+const isNew=m=>!m.hf&&(young(m.added,30)||young(m.released,45));
+const nrm=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');
+const tag2=d=>String(d||'').split('-').reverse().join('.');
+/* Was gibt es Neues? Die eigene Liste und der Stand von FrontierWatch */
+function newTab(){
+  const F=S.front?.modelle?.length?S.front:CAT.frontier||{modelle:[]},app=S.mode==='app';
+  splitCat();const mine=CAT.base.filter(isNew).sort((a,b)=>!!BEST[b.id]?.ok-!!BEST[a.id]?.ok||(a.released<b.released?1:-1)),names=CAT.base.map(m=>nrm(m.name));
+  const cap=HW.ram.freeGB+(HW.gpu&&!HW.gpu.unified?HW.gpu.vramFreeGB:0);
+  const fit=m=>{const e=BEST[m.id];return !e?'':e.ok?`${e.gen<5?'läuft auf diesem Gerät, aber langsam':'<span class="st-ok">passt auf dieses Gerät</span>'}, etwa ${tps(e.gen)} Tokens/s`:'zu groß für dieses Gerät'};
+  const open=F.modelle.filter(m=>m.offen!=='nein').slice(0,8),shut=F.modelle.filter(m=>m.offen==='nein').slice(0,4);
+  const verdict=m=>{
+    if(names.some(n=>n.startsWith(nrm(m.name))))return '<span class="st-ok">in deiner Liste</span>';
+    if(m.offen!=='ja')return 'angekündigt, noch nicht zum Herunterladen';
+    if(m.gb_4bit>cap)return `zu groß für dieses Gerät, braucht etwa ${f0(m.gb_4bit)} GB`;
+    return `noch nicht in deiner Liste${app?`. <button class="lnk" data-hf="${esc(m.name)}">Auf Hugging Face suchen</button>`:''}`;
+  };
+  $('#neu-n').textContent=`${mine.length?mine.length===1?'1 neues Modell':mine.length+' neue Modelle':'Nichts Neues'}, Liste vom ${tag2(CAT.version)}`;
+  $('#neu').innerHTML=`<p class="small">Die Liste wird jeden Montag erneuert. Die App holt sie von selbst, ohne Update.</p>
+    ${app?`<div class="acts"><button id="neu-check"${S.neuBusy?' disabled':''}>${S.neuBusy?'Prüft …':'Jetzt nach neuen Modellen suchen'}</button></div>`:''}${S.neuMsg?`<p class="small" role="status">${esc(S.neuMsg)}</p>`:''}
+    ${mine.length?`<h3>Neu in deiner Liste</h3><ul class="nl">${mine.map(m=>`<li><b>${esc(m.name)}</b> <span class="mute small">${esc(m.maker)}, ${tag2(m.released)}</span><p class="small">${esc(m.summary)}</p><p class="small mute num">${fit(m)}</p></li>`).join('')}</ul><p class="small"><button class="lnk" id="neu-list">Alle nach Datum zeigen</button></p>`:''}
+    ${open.length?`<h3>Neue offene Modelle laut FrontierWatch</h3><ul class="nl">${open.map(m=>`<li><b>${esc(m.name)}</b> <span class="mute small">${esc(m.firma)}, ${tag2(m.datum)}</span><p class="small mute num">${m.score?`Score ${f0(m.score)} von 100, `:''}${verdict(m)}</p></li>`).join('')}</ul>
+    <p class="small mute">Zum Vergleich, nur online: ${shut.map(m=>esc(m.name)+(m.score?` (${f0(m.score)})`:'')).join(', ')}.</p>
+    <p class="small mute">Stand ${tag2(F.stand)}, von <a href="https://github.com/Hiaselabs/frontierwatch" target="_blank" rel="noopener">deinem FrontierWatch</a>.${S.front?.error?' '+esc(S.front.error)+', deshalb der letzte bekannte Stand.':''}</p>`:''}`;
+}
+async function loadFront(force){try{S.front=await api('/api/frontier'+(force?'?refresh=1':''))}catch(e){}}
+const effort=()=>{const m=mById(S.status?.server?.modelId||'');return m?.effort?{reasoning_effort:thinkOn()?m.effort.on:m.effort.off}:{}};
 function moRow(e,tag){
   const m=e.m,st=S.status?.server,on=st&&['ready','loading','downloading','starting','runtime'].includes(st.phase)&&(st.repo||'').toLowerCase()===e.q.repo.toLowerCase();
   const have=S.mode==='app'&&isDownloaded(m,e.q),open=S.open[m.id],bad=!runs(e);
   const bt=on?`<button disabled>${st.phase==='ready'?'Läuft':'Lädt …'}</button>`:`<button${bad?'':' class="pri"'} data-start="${esc(m.id)}|${esc(e.q.tag)}" aria-label="${esc(m.name)} ${have?'starten':'laden'}">${have?'Starten':'Laden'}</button>`;
   const vs=open?m.quants.map(q=>estimate(m,q)):[];
-  return `<li><div class="mo"><div><h3>${esc(m.unc?m.name.replace(' unzensiert',''):m.name)}${tag?`<span class="badge b-r">${tag}</span>`:''}${m.unc&&kind()==='all'?'<span class="badge b-u">Unzensiert</span>':''}${have&&!on?'<span class="badge st-ok">Geladen</span>':''}</h3>
+  return `<li><div class="mo"><div><h3>${esc(m.unc?m.name.replace(' unzensiert',''):m.name)}${tag?`<span class="badge b-r">${tag}</span>`:''}${isNew(m)?'<span class="badge b-n">Neu</span>':''}${m.unc&&kind()==='all'?'<span class="badge b-u">Unzensiert</span>':''}${have&&!on?'<span class="badge st-ok">Geladen</span>':''}</h3>
     ${m.summary?`<p class="small">${esc(m.summary)}</p>`:''}
     <p class="mo-f num"><b>${m.approxSize?'ca. ':''}${gb(e.q.diskGB)}</b>${m.index==null?'':`<span>${smart(m.index)}</span>`}${bad?'<span class="st-bad">Zu groß für dieses Gerät</span>':`<span>${speed(e.gen)}, ${e.meas?'gemessen':'etwa'} ${tps(e.gen)} Tokens/s</span>`}${e.place==='tight'?`<span class="st-warn">${HW.ram.android?'Grenzwertig, einen Versuch wert':'Knapp: vorher Programme schließen'}</span>`:''}${m.vision?'<span>Versteht Fotos</span>':''}${e.bad?`<span class="st-bad">Letztes Mal gescheitert: ${esc(e.bad)}</span>`:''}</p></div>${bt}</div>
     <details class="mo-d" data-mo="${esc(m.id)}"${open?' open':''}><summary>Details</summary>${open?`<div class="pan"><p class="small" style="margin:0 0 8px">${m.note?esc(m.note)+' ':''}Von ${esc(m.maker)}${m.released?', '+esc(m.released):''}. ${f1(m.totalB)} Mrd. Parameter${m.index==null?'':`, Intelligenz ${f1(m.index)} von 70`}. Lizenz: ${esc(m.license||'siehe Hugging Face')}. <a href="${esc(m.source)}" target="_blank" rel="noopener" style="color:var(--coi)">Auf Hugging Face</a></p>
@@ -929,7 +960,7 @@ function crashNote(){
 function storeLine(){
   const el=$('#store-line');if(S.mode!=='app'){el.innerHTML='<a href="#d-diag" style="color:var(--coi)">Warum genau diese Auswahl?</a>';return}
   const n=S.local.length,sum=S.local.reduce((a,l)=>a+(l.sizeGB||0),0),w=net();
-  el.innerHTML=`${w.type==='cell'?'<b class="st-warn">Du bist nicht im WLAN.</b> ':w.type==='none'?'<b class="st-warn">Kein Internet.</b> ':''}${n?`${n===1?'Ein Modell':n+' Modelle'} geladen, ${gb(sum)} belegt`:'Noch kein Modell geladen'}${HW.diskFreeGB?`, ${gb(HW.diskFreeGB)} Speicher frei`:''}. <a href="#localm" style="color:var(--coi)">Verwalten</a>, <a href="#d-diag" style="color:var(--coi)">warum diese Auswahl?</a>`;
+  el.innerHTML=`${w.type==='cell'?'<b class="st-warn">Du bist nicht im WLAN.</b> ':w.type==='none'?'<b class="st-warn">Kein Internet.</b> ':''}${n?`${n===1?'Ein Modell':n+' Modelle'} geladen, ${gb(sum)} belegt`:'Noch kein Modell geladen'}${HW.diskFreeGB?`, ${gb(HW.diskFreeGB)} Speicher frei`:''}. <a href="#localm" style="color:var(--coi)">Verwalten</a>, <a href="#d-diag" style="color:var(--coi)">warum diese Auswahl?</a>${CAT.base.some(isNew)?`, <a href="#d-neu" style="color:var(--coi)">was ist neu?</a>`:''}`;
 }
 /* ---------- Chat ---------- */
 const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');
@@ -1078,7 +1109,7 @@ async function chatRun(){
     if(S.sim)await simReply(q.img?.length?'__foto':q.files?.length?'__datei':q.c,a,ctl.signal);
     else if(S.settings.chatWiki!==false&&WK.inst.length&&!q.img?.length)await wikiChat(a,ctl.signal);
     else{
-      const ai={text:'',think:''},body={model:S.status?.server?.alias||'lokal',stream:true,messages:chatApi(a),chat_template_kwargs:{enable_thinking:thinkOn()}};
+      const ai={text:'',think:''},body={model:S.status?.server?.alias||'lokal',stream:true,messages:chatApi(a),chat_template_kwargs:{enable_thinking:thinkOn()},...effort()};
       if(S.settings.chatStyle==='kreativ')body.temperature=1;
       const x=await agStream(body,ai,ctl.signal,()=>{a.c=ai.text;a.think=ai.think;if(cur===CH.cur)chatTick()});
       a.c=ai.text;a.think=ai.think;const sec=(performance.now()-t0)/1000;
@@ -1142,6 +1173,7 @@ function agentTab(){
   $('#snips').innerHTML=sn.map(([t,c])=>`<div class="pan"><div class="row" style="justify-content:space-between"><h3>${esc(t)}</h3><button data-copy="${esc(c)}" style="min-height:36px">Kopieren</button></div><pre><code>${esc(c)}</code></pre></div>`).join('');
 }
 function settingsTab(){
+  newTab();
   $('#autostart').checked=!!S.settings.autostart;$('#auto-l').hidden=S.mode!=='app';
   $('#ctx').value=String(ctxNow());$('#res').value=S.settings.reserve;$('#resv').textContent=f1(S.settings.reserve)+' GB';$('#res-l').hidden=$('#tight-l').hidden=HW.ram.android;$('#tight').checked=!!S.settings.tight;
   const app=S.mode==='app';
@@ -1365,6 +1397,13 @@ document.addEventListener('click',async ev=>{
   if(t.id==='stop'){if(S.sim){clearInterval(S.simT);S.status.server.phase='stopped';runner();chatState();oneClick();return}await api('/api/model/stop',{}).catch(()=>{});poll(true);return}
   if(t.id==='hwref'){await refreshHw();return}
   if(t.id==='cal-reset'){const k=hwKey();S.calib=S.calib.filter(c=>c.hw!==k);persist({calibReset:k});render();return}
+  if(t.id==='neu-check'){
+    const old=CAT.version,ids=new Set(CAT.base.concat(CAT.unc).map(m=>m.id));S.neuBusy=true;S.neuMsg='';newTab();
+    await Promise.all([loadCatalog(true),loadFront(true)]);S.neuBusy=false;const neu=CAT.base.concat(CAT.unc).filter(m=>!ids.has(m.id));
+    S.neuMsg=S.status?.state?.offline?'Der Offline-Modus ist an, deshalb wurde nichts geprüft.':neu.length?`Neu dazu: ${neu.slice(0,6).map(m=>m.name).join(', ')}.`:CAT.version!==old?`Liste aktualisiert, Stand ${tag2(CAT.version)}.`:`Du hast den neuesten Stand vom ${tag2(CAT.version)}.`;
+    render();return}
+  if(t.id==='neu-list'){location.hash='#modelle';$('#sort').value='new';$('#sort').dispatchEvent(new Event('change',{bubbles:true}));return}
+  if(t.dataset.hf){$('#q').value=t.dataset.hf;location.hash='#modelle';$('#q').dispatchEvent(new Event('input',{bubbles:true}));loadDisc();return}
   if(t.id==='cat-reload'){await loadCatalog(true);render();return}
   if(t.id==='oc-inst'){t.disabled=true;t.textContent='Installiert…';try{await api('/api/agent/install',{});await loadAgent()}catch(e){dialog(`<p>${esc(e.message)}</p>`)}agentTab();return}
   if(t.id==='oc-check'){await loadAgent();agentTab();return}
@@ -1864,7 +1903,7 @@ async function wikiChat(a,sig){
   const model=S.status?.server?.alias||'lokal';const t0=performance.now();
   for(let step=0;step<6;step++){
     const ai={text:'',think:''};
-    const r=await agStream({model,messages:msgs,tools:WTOOLS,stream:true,chat_template_kwargs:{enable_thinking:thinkOn()}},ai,sig,()=>{a.c=ai.text;a.think=ai.think;chatTick()});
+    const r=await agStream({model,messages:msgs,tools:WTOOLS,stream:true,chat_template_kwargs:{enable_thinking:thinkOn()},...effort()},ai,sig,()=>{a.c=ai.text;a.think=ai.think;chatTick()});
     msgs.push({role:'assistant',content:r.content||'',...(r.calls.length?{tool_calls:r.calls.map(c=>({id:c.id,type:'function',function:{name:c.name,arguments:c.args||'{}'}}))}:{})});
     if(!r.calls.length){a.c=ai.text;break}
     for(const c of r.calls){
@@ -1942,6 +1981,7 @@ async function poll(fast){
     if(st.hw){const old=S.hwRaw;S.hwRaw=st.hw;if(!old||Math.abs((old.ram?.freeGB||0)-(st.hw.ram?.freeGB||0))>0.4||Math.abs(((old.gpus||[])[0]?.vramFreeGB||0)-((st.hw.gpus||[])[0]?.vramFreeGB||0))>0.4)renderLive()}
     if(st.state?.calib)S.calib=st.state.calib;
     runner();chatState();oneClick();diag();
+    if(st.cat&&st.cat>CAT.version&&!S.catBusy){S.catBusy=true;await loadCatalog(false);await loadFront(false);S.catBusy=false;render()}
     if(was&&was!==st.server?.phase&&['error','stopped'].includes(st.server?.phase)){await loadLocal();renderLive();settingsTab()}
     if(was!=='ready'&&st.server?.phase==='ready'){agentTab();await loadLocal();renderLive();
       if(S.oneclick){const g=S.oneclick;S.oneclick='';if(g==='agent'&&!AG.root&&S.agent?.lastDir)await agOpen(S.agent.lastDir,true);location.hash='#'+g}
@@ -1952,7 +1992,7 @@ async function poll(fast){
   pollT=setTimeout(poll,busy||fast?1500:document.hidden?10000:4000);
 }
 async function refreshHw(){try{const h=await api('/api/hw?refresh=1');S.hwRaw=h;render()}catch(e){}}
-async function loadCatalog(force){try{const c=await api('/api/catalog'+(force?'?refresh=1':''));if(c&&c.local){S.catSource=c._source;delete c._source;CAT=c}}catch(e){}}
+async function loadCatalog(force){try{const c=await api('/api/catalog'+(force?'?refresh=1':''));if(c&&c.local){S.catSource=c._source;delete c._source;CAT=c;splitCat()}}catch(e){}}
 async function loadLocal(){try{S.local=(await api('/api/local')).models||[]}catch(e){S.local=[]}}
 async function loadAgent(){try{S.agent={...(S.agent||{}),...(await api('/api/agent'))}}catch(e){}}
 let discSeq=0;
@@ -1980,7 +2020,7 @@ async function init(){
   if(st){
     S.mode='app';S.status=st;S.hwRaw=st.hw;
     if(st.state){if(st.state.settings)S.settings={...S.settings,...st.state.settings};S.calib=st.state.calib||[];S.prevSnap=st.state.snap||null}
-    await loadCatalog(false);
+    await loadCatalog(false);loadFront(false).then(()=>{if(CAT&&HW)newTab()});
   }else{
     $('#demobar').hidden=false;
     if(!saved.preset)S.preset='laptop';
