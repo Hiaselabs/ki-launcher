@@ -1,0 +1,40 @@
+== Bisherige Fassung (nur zum Vergleich)
+OK      alt: erster Start
+        eingefroren: 4524 State:	T (stopped), Port 7777 belegt: 1
+FEHLER  alt: startet trotz eingefrorenem altem Dienst
+        Protokoll: 
+== Neue Fassung
+OK      neu: erster Start
+        eingefroren: 7522 State:	T (stopped), Port 7777 belegt: 1
+OK      neu: startet trotz eingefrorenem altem Dienst
+        Protokoll: as laufende Modell.|11:51:14 Start: Dienst läuft auf Port 45867, bereit nach 0,0 s|11:51:14 Hardware: AOSP ranchu, Google sdk_gphone64_x86_64, 3,8 GB RAM, 2,1 GB frei, erkannt in 0,0 s|11:51:15 Listen: Modellliste geprüft, Stand 2026-12-24|11:51:15 Listen: FrontierWatch geprüft, Stand 2026-12-24|
+OK      neu: wieder normal
+        Start 25.12. 11:51:27, Port 7777, alte Prozesse beendet: 0
+OK      ohne Schlüssel kein Zugriff (403)
+OK      Live-Protokoll läuft mit
+        Hardware: {"os":"android","arch":"amd64","cpu":{"name":"AOSP ranchu, Google sdk_gphone64_x86_64","cores":2,"threads":2,"fast":2},"ram":{"totalGB":3.830455780029297,"freeGB":2.0311317443847656,"type":"LPDDR5X","bwGBs":51.2,"swapGB":2.8728370666503906},"gpus":[],"diskFreeGB":5.092626432,"diskTotalGB":6.228115456,"detected":"Android"}
+        Download: "doneGB":0.07 "idleSec":0 "mbps":10 
+OK      Download wird als Download angezeigt
+OK      Benachrichtigung zeigt den Ladebalken (android.text=String (Testmodell: 70 % von 0,1 GB geladen) android.progress=Integer (70))
+OK      Modell startet
+OK      RAM des Modells gemessen ("memGB":0.1)
+OK      Fotos erkannt
+OK      Chat antwortet
+OK      Chat speichern
+        Aufruf: "args":["-hf","test/Modell-GGUF:Q4_K_M","-c","4096","--host","127.0.0.1","--port","36831","--api-key","…","--alias","lokal","--jinja","--no-mmproj","--parallel","1","--cache-ram","0","--threads","2","--no-repack"]
+OK      Dienst neu gestartet
+OK      alter Modellprozess wird dabei beendet (8429)
+        Stand: "phase":"stopped" "log":["srv llama_server: initializing ... [-hf test/Modell-GGUF:Q4_K_M -c 4096 --host 127.0.0.1 --port 36831 --api-key … --alias lokal --jinja --no-mmproj --parallel 1 --cache-ram 0 --threads 2 --no-repack] "log":["srv llama_server: initializing ... [-hf test/Modell-GGUF:Q4_K_M 
+OK      Modell hängt beim Laden
+OK      Neustart nach Hänger beim Laden
+OK      Absturz wurde bemerkt
+OK      Chat ist noch da
+OK      Dienst bleibt dabei stumm, Fehlerseite im Bild neu-startfehler
+OK      „Neu versuchen“ startet wieder
+OK      Benachrichtigung wird erklärt
+OK      fragt danach nicht noch einmal
+== Urfassung 1.0.0 daneben
+OK      startet auch neben der Urfassung
+OK      „Alte App entfernen“ öffnet die Rückfrage von Android
+OK      alte App lässt sich aus der neuen entfernen
+OK      keine Abstürze der App selbst

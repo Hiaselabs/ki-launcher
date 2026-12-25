@@ -1,0 +1,10 @@
+Start 25.12. 11:51:27, Port 7777, alte Prozesse beendet: 0
+11:51:28 Start: KI-Zentrale 1.3 auf android/amd64
+KI-Zentrale 1.3
+Oberfläche:   http://127.0.0.1:7777/
+Daten:        /data/user/0/io.github.hiaselabs.kizentrale/files
+Dieses Fenster offen lassen. Schließen beendet die KI-Zentrale und das laufende Modell.
+11:51:28 Start: Dienst läuft auf Port 7777, bereit nach 0,1 s
+11:51:28 Hardware: AOSP ranchu, Google sdk_gphone64_x86_64, 3,8 GB RAM, 2,0 GB frei, erkannt in 0,1 s
+11:51:28 Listen: Modellliste geprüft, Stand 2026-12-24
+11:51:28 Listen: FrontierWatch geprüft, Stand 2026-12-24
