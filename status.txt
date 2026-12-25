@@ -1,0 +1,244 @@
+commit: ea8e0933e32b0c0ec19a1b2cd262d0ffc0ab0b40
+desktop: success
+android: success
+pc: success
+mac: success
+release: success
+pages: success
+ref: main (push)
+zeit: 2026-12-25T11:54:53Z
+
+===== log-android/go.log (Ende) =====
+
+===== log-android/gradle.log (Ende) =====
+> Task :app:processReleaseNavigationResources
+> Task :app:generateReleaseResValues
+> Task :app:compileReleaseNavigationResources
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:mergeReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:parseReleaseLocalResources
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:desugarReleaseFileDependencies
+> Task :app:mergeReleaseStartupProfile
+> Task :app:mergeReleaseArtProfile
+> Task :app:processReleaseManifestForPackage
+> Task :app:mergeExtDexRelease
+> Task :app:mergeReleaseNativeLibs
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:processReleaseJavaRes NO-SOURCE
+> Task :app:collectReleaseDependencies
+> Task :app:mergeReleaseJavaResource
+> Task :app:stripReleaseDebugSymbols
+> Task :app:processReleaseResources
+> Task :app:sdkReleaseDependencyData
+> Task :app:extractReleaseNativeSymbolTables
+
+> Task :app:compileReleaseJavaWithJavac
+Note: /home/runner/work/ki-launcher/ki-launcher/android/app/src/main/java/io/github/hiaselabs/kizentrale/MainActivity.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:dexBuilderRelease
+> Task :app:mergeReleaseGlobalSynthetics
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:optimizeReleaseResources
+> Task :app:mergeDexRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_5-1798198908049.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/ki-launcher/ki-launcher/android/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 18s
+43 actionable tasks: 43 executed
+
+===== log-android/kiwix-version.txt (Ende) =====
+https://download.kiwix.org/release/kiwix-tools/kiwix-tools_linux-aarch64-musl.tar.gz
+
+===== log-android/kiwix.log (Ende) =====
+Versuche https://download.kiwix.org/release/kiwix-tools/kiwix-tools_linux-aarch64-musl.tar.gz
+./kiwix-tools_linux-aarch64-musl-4.0.0/kiwix-serve: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, stripped
+
+===== log-android/llama-version.txt (Ende) =====
+llama-b13710
+
+===== log-android/llama.log (Ende) =====
+Versuche b13710
+total 326472
+drwxr-xr-x 2 runner runner     4096 Dec 25 11:41 .
+drwxr-xr-x 3 runner runner     4096 Dec 25 11:41 ..
+-rwxr-xr-x 1 runner runner  8764760 Dec 25 11:41 libggml-base.so
+-rwxr-xr-x 1 runner runner  5822768 Dec 25 11:41 libggml-cpu-android_armv8.0_1.so
+-rwxr-xr-x 1 runner runner  6091376 Dec 25 11:41 libggml-cpu-android_armv8.2_1.so
+-rwxr-xr-x 1 runner runner  6075944 Dec 25 11:41 libggml-cpu-android_armv8.2_2.so
+-rwxr-xr-x 1 runner runner  6186280 Dec 25 11:41 libggml-cpu-android_armv8.6_1.so
+-rwxr-xr-x 1 runner runner  6330816 Dec 25 11:41 libggml-cpu-android_armv9.0_1.so
+-rwxr-xr-x 1 runner runner  6330816 Dec 25 11:41 libggml-cpu-android_armv9.2_1.so
+-rwxr-xr-x 1 runner runner  6330816 Dec 25 11:41 libggml-cpu-android_armv9.2_2.so
+-rwxr-xr-x 1 runner runner  7425656 Dec 25 11:41 libggml-rpc.so
+-rwxr-xr-x 1 runner runner  4930384 Dec 25 11:41 libggml.so
+-rwxr-xr-x 1 runner runner  8651105 Dec 25 11:41 libkizentrale.so
+-rwxr-xr-x 1 runner runner   666768 Dec 25 11:41 libllama-batched-bench-impl.so
+-rwxr-xr-x 1 runner runner  3986872 Dec 25 11:41 libllama-bench-impl.so
+-rwxr-xr-x 1 runner runner  2890376 Dec 25 11:41 libllama-cli-impl.so
+-rwxr-xr-x 1 runner runner 96194176 Dec 25 11:41 libllama-common.so
+-rwxr-xr-x 1 runner runner  1430264 Dec 25 11:41 libllama-completion-impl.so
+-rwxr-xr-x 1 runner runner   636896 Dec 25 11:41 libllama-fit-params-impl.so
+-rwxr-xr-x 1 runner runner  1698928 Dec 25 11:41 libllama-perplexity-impl.so
+-rwxr-xr-x 1 runner runner  1415288 Dec 25 11:41 libllama-quantize-impl.so
+-rwxr-xr-x 1 runner runner 79183544 Dec 25 11:41 libllama-server-impl.so
+-rwxr-xr-x 1 runner runner 48353952 Dec 25 11:41 libllama.so
+-rwxr-xr-x 1 runner runner     7192 Dec 25 11:41 libllamaserver.so
+-rwxr-xr-x 1 runner runner 24852064 Dec 25 11:41 libmtmd.so
+
+===== log-desktop/build.log (Ende) =====
+ok  	kizentrale	20.712s
+Heimnetz: ok
+total 48728
+drwxr-xr-x 2 runner runner    4096 Dec 25 11:42 .
+drwxr-xr-x 9 runner runner    4096 Dec 25 11:41 ..
+-rwxr-xr-x 1 runner runner 7959552 Dec 25 11:42 KI-Zentrale-arm64.exe
+-rwxr-xr-x 1 runner runner 7864504 Dec 25 11:42 KI-Zentrale-linux-arm64
+-rwxr-xr-x 1 runner runner 8372516 Dec 25 11:42 KI-Zentrale-linux-x64
+-rwxr-xr-x 1 runner runner 8077458 Dec 25 11:42 KI-Zentrale-mac-apple-silicon
+-rwxr-xr-x 1 runner runner 8522864 Dec 25 11:42 KI-Zentrale-mac-intel
+-rwxr-xr-x 1 runner runner 8578560 Dec 25 11:41 KI-Zentrale.exe
+-rw-r--r-- 1 runner runner  493787 Dec 25 11:42 index.html
+
+===== log-pc-linux/pc-linux.log (Ende) =====
+Hardware: {"os": "linux", "arch": "amd64", "cpu": {"name": "INTEL(R) XEON(R) PLATINUM 8573C", "cores": 2, "threads": 4}, "ram": {"totalGB": 15.608291625976562, "freeGB": 14.64011001586914}, "gpus": [], "diskFreeGB": 91.03437824, "diskTotalGB": 154.894188544, "detected": "Linux"}
+   0.0 s  runtime      llama.cpp 0 %  0.00/0.40 GB  0 MB/s  RAM 0.00 GB
+   2.0 s  downloading  llama.cpp 100 %  0.00/0.40 GB  0 MB/s  RAM 0.02 GB
+   4.0 s  loading      llama.cpp 100 %  0.35/0.40 GB  0 MB/s  RAM 0.03 GB
+   6.0 s  ready        llama.cpp 100 %  0.40/0.40 GB  0 MB/s  RAM 1.09 GB
+Laufzeit: {'error': '', 'installed': True, 'installing': False, 'latest': 'b13368', 'pct': 100, 'version': 'b13368'}
+Aufruf: -hf unsloth/Qwen3-0.6B-GGUF:Q4_K_M -c 4096 --host 127.0.0.1 --port 40187 --api-key … --alias qwen3-06b --jinja --no-mmproj --cache-ram 1598
+Antwort: Bayern
+Messung: {'gen': 19.83, 'pp': 206.92, 'est': 20, 'date': '2026-12-25T11:43:09Z'}
+Ausgabe des Programms:
+11:42:52 Start: KI-Zentrale 1.3 auf linux/amd64
+KI-Zentrale 1.3
+Oberfläche:   http://127.0.0.1:7823/
+Daten:        /tmp/kiz-test
+Dieses Fenster offen lassen. Schließen beendet die KI-Zentrale und das laufende Modell.
+11:42:52 Start: Dienst läuft auf Port 7823, bereit nach 0,0 s
+11:42:52 Hardware: INTEL(R) XEON(R) PLATINUM 8573C, 15,6 GB RAM, 14,6 GB frei, erkannt in 0,1 s
+11:42:52 Modell: Prüfe das Programm llama.cpp
+11:42:52 Listen: Modellliste geprüft, Stand 2026-12-24
+11:42:52 Listen: FrontierWatch geprüft, Stand 2026-12-24
+11:42:54 Modell: Lädt Qwen3 0.6B Q4_K_M herunter, 0,4 GB
+11:42:55 Modell: Download 10 %
+11:42:56 Modell: Download fertig, 0,4 GB in 2,2 s
+11:42:56 Modell: Lädt Qwen3 0.6B Q4_K_M in den RAM, Ladeart standard, 14,6 GB sind frei
+11:42:58 Modell: Qwen3 0.6B Q4_K_M ist bereit, gesamt 5,7 s
+11:42:58 Chat: Antwort fertig nach 0,2 s
+11:43:09 Modell: Tempo gemessen: 19,8 Tokens/s schreiben, 206,9 lesen
+11:43:09 Modell: Qwen3 0.6B Q4_K_M gestoppt
+11:43:09 Start: Beende das Programm
+
+OK      llama.cpp geladen, Modell geladen, Chat antwortet
+
+===== log-pc-mac/pc-mac.log (Ende) =====
+Hardware: {"os": "darwin", "arch": "arm64", "cpu": {"name": "Apple M1 (Virtual)", "cores": 3, "threads": 3}, "ram": {"totalGB": 7, "freeGB": 3.0349884033203125, "type": "unified"}, "gpus": [{"name": "Apple M1 (Virtual)", "integrated": true}], "diskFreeGB": 103.020306432, "diskTotalGB": 343.07309568, "detected": "macOS"}
+   0.0 s  runtime      llama.cpp 0 %  0.00/0.40 GB  0 MB/s  RAM 0.00 GB
+  15.2 s  runtime      llama.cpp 100 %  0.00/0.40 GB  0 MB/s  RAM 0.00 GB
+  20.7 s  downloading  llama.cpp 100 %  0.00/0.40 GB  0 MB/s  RAM 0.06 GB
+  32.2 s  loading      llama.cpp 100 %  0.33/0.40 GB  0 MB/s  RAM 0.10 GB
+  34.6 s  ready        llama.cpp 100 %  0.40/0.40 GB  0 MB/s  RAM 1.05 GB
+Laufzeit: {'error': '', 'installed': True, 'installing': False, 'latest': 'b13368', 'pct': 100, 'version': 'b13368'}
+Aufruf: -hf unsloth/Qwen3-0.6B-GGUF:Q4_K_M -c 4096 --host 127.0.0.1 --port 49205 --api-key … --alias qwen3-06b --jinja --no-mmproj --cache-ram 716
+Antwort: Bayern
+Messung: {'gen': 2.11, 'pp': 136.65, 'est': 20, 'date': '2026-12-25T11:54:41Z'}
+Ausgabe des Programms:
+11:52:59 Start: KI-Zentrale 1.3 auf darwin/arm64
+KI-Zentrale 1.3
+Oberfläche:   http://127.0.0.1:7823/
+Daten:        /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/kiz-test
+Dieses Fenster offen lassen. Schließen beendet die KI-Zentrale und das laufende Modell.
+11:52:59 Start: Dienst läuft auf Port 7823, bereit nach 0,0 s
+11:52:59 Hardware: Apple M1 (Virtual), 7,0 GB RAM, 3,0 GB frei, Apple M1 (Virtual), erkannt in 0,1 s
+11:52:59 Modell: Prüfe das Programm llama.cpp
+11:52:59 Listen: Modellliste geprüft, Stand 2026-12-24
+11:52:59 Listen: FrontierWatch geprüft, Stand 2026-12-24
+11:53:15 Modell: Lädt Qwen3 0.6B Q4_K_M herunter, 0,4 GB
+11:53:30 Modell: Download 40 %
+11:53:31 Modell: Download 80 %, 147,6 MB/s
+11:53:31 Modell: Download fertig, 0,3 GB in 15,5 s
+11:53:31 Modell: Lädt Qwen3 0.6B Q4_K_M in den RAM, Ladeart standard, 3,0 GB sind frei
+11:53:33 Modell: Qwen3 0.6B Q4_K_M ist bereit, gesamt 34,4 s
+11:53:34 Chat: Antwort fertig nach 0,6 s
+11:54:41 Modell: Tempo gemessen: 2,1 Tokens/s schreiben, 136,7 lesen
+11:54:41 Modell: Qwen3 0.6B Q4_K_M gestoppt
+11:54:41 Start: Beende das Programm
+
+OK      llama.cpp geladen, Modell geladen, Chat antwortet
+
+===== log-pc-windows/pc-windows.log (Ende) =====
+Hardware: {"os": "windows", "arch": "amd64", "cpu": {"name": "AMD EPYC 9V74 80-Core Processor", "cores": 2, "threads": 4}, "ram": {"totalGB": 15.994869232177734, "freeGB": 13.391216278076172, "modules": 2}, "gpus": [], "diskFreeGB": 26.771873792, "diskTotalGB": 160.939618304, "detected": "Windows"}
+   0.0 s  runtime      llama.cpp 0 %  0.00/0.40 GB  0 MB/s  RAM 0.00 GB
+   4.0 s  downloading  llama.cpp 100 %  0.00/0.40 GB  0 MB/s  RAM 0.02 GB
+  10.6 s  loading      llama.cpp 100 %  0.40/0.40 GB  0 MB/s  RAM 0.03 GB
+  13.6 s  ready        llama.cpp 100 %  0.40/0.40 GB  0 MB/s  RAM 1.10 GB
+Laufzeit: {'error': '', 'installed': True, 'installing': False, 'latest': 'b13368', 'pct': 100, 'version': 'b13368'}
+Aufruf: -hf unsloth/Qwen3-0.6B-GGUF:Q4_K_M -c 4096 --host 127.0.0.1 --port 50040 --api-key … --alias qwen3-06b --jinja --no-mmproj --cache-ram 1637
+Antwort: Bayern
+Messung: {'gen': 30.28, 'pp': 248.04, 'est': 20, 'date': '2026-12-25T11:43:33Z'}
+Ausgabe des Programms:
+11:43:03 Start: KI-Zentrale 1.3 auf windows/amd64
+KI-Zentrale 1.3
+Oberfläche:   http://127.0.0.1:7823/
+Daten:        C:\Users\RUNNER~1\AppData\Local\Temp\kiz-test
+Dieses Fenster offen lassen. Schließen beendet die KI-Zentrale und das laufende Modell.
+11:43:03 Start: Dienst läuft auf Port 7823, bereit nach 0,1 s
+11:43:04 Listen: Modellliste geprüft, Stand 2026-12-24
+11:43:04 Listen: FrontierWatch geprüft, Stand 2026-12-24
+11:43:11 Hardware: AMD EPYC 9V74 80-Core Processor, 16,0 GB RAM, 13,4 GB frei, erkannt in 7,8 s
+11:43:11 Modell: Prüfe das Programm llama.cpp
+11:43:15 Modell: Lädt Qwen3 0.6B Q4_K_M herunter, 0,4 GB
+11:43:18 Modell: Download 10 %
+11:43:19 Modell: Download 40 %
+11:43:20 Modell: Download 70 %
+11:43:21 Modell: Download fertig, 0,3 GB in 6,9 s
+11:43:22 Modell: Lädt Qwen3 0.6B Q4_K_M in den RAM, Ladeart standard, 13,2 GB sind frei
+11:43:25 Modell: Qwen3 0.6B Q4_K_M ist bereit, gesamt 13,5 s
+11:43:25 Chat: Antwort fertig nach 0,1 s
+11:43:33 Modell: Tempo gemessen: 30,3 Tokens/s schreiben, 248,0 lesen
+11:43:33 Modell: Qwen3 0.6B Q4_K_M gestoppt
+
+OK      llama.cpp geladen, Modell geladen, Chat antwortet
+
+===== log-release/release.log (Ende) =====
+total 143440
+drwxr-xr-x 2 runner runner     4096 Dec 25 11:43 .
+drwxr-xr-x 9 runner runner     4096 Dec 25 11:43 ..
+-rw-r--r-- 1 runner runner   493787 Dec 25 11:43 KI-Zentrale-Browser.html
+-rw-r--r-- 1 runner runner  7959552 Dec 25 11:43 KI-Zentrale-arm64.exe
+-rw-r--r-- 1 runner runner  7864504 Dec 25 11:43 KI-Zentrale-linux-arm64
+-rw-r--r-- 1 runner runner  8372516 Dec 25 11:43 KI-Zentrale-linux-x64
+-rw-r--r-- 1 runner runner  8077458 Dec 25 11:43 KI-Zentrale-mac-apple-silicon
+-rw-r--r-- 1 runner runner  8522864 Dec 25 11:43 KI-Zentrale-mac-intel
+-rw-r--r-- 1 runner runner 96980305 Dec 25 11:43 KI-Zentrale.apk
+-rw-r--r-- 1 runner runner  8578560 Dec 25 11:43 KI-Zentrale.exe
+-rw-r--r-- 1 runner runner      705 Dec 25 11:43 SHA256SUMS.txt
+https://github.com/Hiaselabs/ki-launcher/releases/tag/v1.3.38
+Hochgeladen: 9 Dateien
