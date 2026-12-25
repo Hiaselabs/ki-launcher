@@ -78,3 +78,5 @@ Die KI-Zentrale findet das beste lokale KI-Modell für deine Hardware, lädt es 
 **Android:** APK öffnen und Installation aus dieser Quelle erlauben. Die App rechnet entweder selbst auf dem Handy oder nutzt einen PC im WLAN: Am PC unter „Mehr“, „Handy und PC verbinden“ die Freigabe im Heimnetz einschalten, die App findet den PC dann von selbst. Beim ersten Verbinden den Code eingeben, der am PC steht.
 
 Der Signierschlüssel liegt nicht mehr im Repository, sondern verschlüsselt beim Build. **Seit Dezember 2026 gibt es einen neuen Schlüssel:** Wer die App vorher installiert hat, deinstalliert sie einmal und installiert diese Version neu. Danach klappen Updates wieder über die installierte App. Prüfsummen stehen in `SHA256SUMS.txt`, die Herkunft lässt sich mit `gh attestation verify <Datei> -R Hiaselabs/ki-launcher` prüfen.
+
+Passt über installierte Apps mit Schlüssel (SHA-256): fee033da41959bd8ce0eafc4f5027dba9862afa961740d336a462cbf409330a5

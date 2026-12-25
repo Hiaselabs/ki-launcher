@@ -482,6 +482,12 @@ public class MainActivity extends Activity {
             return true;
         }
 
+        /** Warnung, falls sich die Version nicht über die installierte App installieren lässt, sonst "". */
+        @JavascriptInterface
+        public String updateWarning(String notes, String version) {
+            return updater.updateWarning(notes, version);
+        }
+
         @JavascriptInterface
         public void installUpdate(String url) {
             updater.installUpdate(url);

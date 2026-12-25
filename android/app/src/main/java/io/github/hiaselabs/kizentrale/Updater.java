@@ -28,10 +28,13 @@ import java.io.StringWriter;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Update in der App, wie im Ladebuch: neueste Version bei GitHub erfragen, APK herunterladen,
@@ -44,7 +47,7 @@ public final class Updater {
     static final String ASSET = "KI-Zentrale.apk";
     static final String RELEASES = "https://github.com/" + REPO + "/releases/latest";
     private static final String APP = "KI-Zentrale";
-    private static final String KEY_HELP = "Lösung: App einmal deinstallieren und die neue Version aus dem Browser installieren. Geladene Modelle musst du danach neu laden.";
+    private static final String KEY_HELP = "So geht es: Wichtige Chats kopieren, App deinstallieren, APK im Browser laden und installieren. Modelle lädst du danach neu, einen PC koppelst du neu.";
     private static final String DOWNLOADS = "https://github.com/" + REPO + "/releases/download/";
     private static final String LOG_FILE = "fehler.log";
 
@@ -148,7 +151,9 @@ public final class Updater {
                             JSONObject a = assets.getJSONObject(i);
                             if (ASSET.equals(a.optString("name"))) url = a.optString("browser_download_url");
                         }
-                        msg = "Version " + tag + " ist da (du hast " + mine + ").";
+                        String warn = updateWarning(j.optString("body"), tag);
+                        if (!warn.isEmpty()) url = null; // darüber installieren geht nicht, nur über den Browser
+                        msg = warn.isEmpty() ? "Version " + tag + " ist da (du hast " + mine + "). Deine Daten bleiben erhalten." : warn;
                     } else {
                         msg = "Du hast die neueste Version (" + mine + ").";
                     }
@@ -170,6 +175,41 @@ public final class Updater {
             int n;
             while ((n = s.read(buf)) > 0) out.write(buf, 0, n);
             return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        }
+    }
+
+    // ---------------------------------------------------------------- Passt das Update über die installierte App?
+
+    private static final Pattern SCHLUESSEL = Pattern.compile("Schlüssel \\(SHA-256\\):([^\\n]*[0-9a-f]{64}[^\\n]*)");
+
+    /**
+     * Im Release-Text stehen die Schlüssel, über deren Apps sich das Update installieren lässt.
+     * Ohne diese Angabe gilt es erst einmal als passend, die Prüfung nach dem Download entscheidet dann.
+     */
+    static boolean fits(String notes, String mine) {
+        Matcher m = SCHLUESSEL.matcher(notes == null ? "" : notes);
+        return mine.isEmpty() || !m.find() || m.group(1).contains(mine);
+    }
+
+    /** "" oder die Warnung, dass erst gesichert und neu installiert werden muss. */
+    public String updateWarning(String notes, String version) {
+        return fits(notes, fingerprint()) ? "" : conflict(version);
+    }
+
+    private static String conflict(String version) {
+        return "Achtung, erst sichern: Version " + version + " hat einen neuen Schlüssel und lässt sich nicht einfach darüber installieren. " + KEY_HELP;
+    }
+
+    @SuppressWarnings("deprecation")
+    private String fingerprint() {
+        try {
+            int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+            byte[] cert = signers(activity.getPackageManager().getPackageInfo(activity.getPackageName(), flags))[0].toByteArray();
+            StringBuilder s = new StringBuilder();
+            for (byte b : MessageDigest.getInstance("SHA-256").digest(cert)) s.append(String.format("%02x", b));
+            return s.toString();
+        } catch (Exception e) {
+            return "";
         }
     }
 
@@ -287,7 +327,7 @@ public final class Updater {
             throw new Exception("Du hast schon die neueste Version (" + alt.versionName + ").");
         }
         if (!sameKey(neu, alt)) {
-            throw new Exception("Das Update ist mit einem anderen Schlüssel signiert als deine installierte App. " + KEY_HELP);
+            throw new Exception(conflict(neu.versionName));
         }
     }
 

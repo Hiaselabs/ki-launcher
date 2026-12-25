@@ -2005,8 +2005,9 @@ async function checkUpdate(manual){
     if(!r.ok)throw new Error('HTTP '+r.status);
     const j=await r.json(),tag=String(j.tag_name||'').replace(/^v/,''),a=(j.assets||[]).find(x=>x.name==='KI-Zentrale.apk');
     if(a&&/^[\d.]+$/.test(tag)&&newer(tag,UPD.v)){
-      UPD.url=a.browser_download_url;
-      $('#upd-txt').textContent=`Version ${tag} ist da, du hast ${UPD.v}. Modelle und Chats bleiben.`;
+      UPD.url=a.browser_download_url;UPD.warn='';
+      try{UPD.warn=APP.updateWarning(String(j.body||''),tag)||''}catch(e){}
+      $('#upd-txt').textContent=UPD.warn||`Version ${tag} ist da, du hast ${UPD.v}. Modelle und Chats bleiben.`;
       $('#upd-apk').href=UPD.url;$('#updbar').hidden=$('#upd-dot').hidden=false;updButtons();
       $('#appver-t').textContent=`Android-App ${UPD.v}. Version ${tag} ist da, siehe ganz unten.`;
       if(manual)$('#updbar').scrollIntoView({block:'center'});
@@ -2016,9 +2017,9 @@ async function checkUpdate(manual){
 /* Ohne Erlaubnis ist der einfache Weg die APK im Browser, mit Erlaubnis das Update in der App */
 function perms(){try{return JSON.parse(APP.perms())}catch(e){return null}}
 function updButtons(){
-  const p=perms(),run=$('#upd-run'),apk=$('#upd-apk'),may=!p||p.install;
-  run.hidden=!APP.canSelfUpdate;run.className=may?'pri':'';apk.className=may?'btn':'btn pri';run.parentNode.prepend(may?run:apk);
-  if(!run.disabled)run.textContent=may?'Jetzt aktualisieren':'In der App aktualisieren';$('#upd-why').hidden=may;
+  const p=perms(),run=$('#upd-run'),apk=$('#upd-apk'),may=!UPD.warn&&(!p||p.install);
+  run.hidden=!APP.canSelfUpdate||!!UPD.warn;run.className=may?'pri':'';apk.className=may?'btn':'btn pri';run.parentNode.prepend(may?run:apk);
+  if(!run.disabled)run.textContent=may?'Jetzt aktualisieren':'In der App aktualisieren';$('#upd-why').hidden=may||!!UPD.warn;
 }
 window.kizPerms=()=>{
   oldApp();
