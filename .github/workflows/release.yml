@@ -1,8 +1,8 @@
 name: Bauen und veröffentlichen
 
 # Android: Einmalig nötig ist das Repository-Secret ANDROID_KEYSTORE_PASSWORD (langes Zufallspasswort)
-# unter Settings → Secrets and variables → Actions. Beim ersten Lauf wird damit ein neuer
-# Signaturschlüssel erzeugt, verschlüsselt im Branch "android-signing" abgelegt und wiederverwendet.
+# unter Settings → Secrets and variables → Actions. Es öffnet den Signaturschlüssel, der verschlüsselt im
+# Branch "android-signing" liegt. Nur der Job „signieren“ bekommt es zu sehen, der Bau mit fremden Paketen nicht.
 
 # Jeder Push auf main baut alles und legt ein Release v1.3.<Build-Nummer> an. Danach fragt die Android-App.
 # Ein von Hand veröffentlichtes Release baut ebenfalls alles und hängt die Dateien an.
@@ -162,6 +162,11 @@ jobs:
             gh release view -R ggml-org/llama.cpp --json assets --jq '.assets[].name' | tee -a /tmp/llama.log
             exit 1
           fi
+          # GitHub nennt zu jeder Datei eines Releases die Prüfsumme. Ohne passende Prüfsumme kommt nichts in die App.
+          f=$(ls *-bin-android-arm64.tar.gz)
+          sum=$(gh api "repos/ggml-org/llama.cpp/releases/tags/$ok" --jq ".assets[] | select(.name == \"$f\") | .digest" | sed 's/^sha256://')
+          [ "${#sum}" = 64 ] || { echo "error: GitHub nennt keine Prüfsumme zu $f" | tee -a /tmp/llama.log; exit 1; }
+          echo "$sum  $f" | sha256sum -c - 2>&1 | tee -a /tmp/llama.log
           tar xzf *.tar.gz
           srv=$(find . -name llama-server -type f | head -1)
           test -n "$srv" || { echo "llama-server fehlt im Paket" | tee -a /tmp/llama.log; exit 1; }
@@ -175,62 +180,41 @@ jobs:
         run: |
           set -eo pipefail
           mkdir -p /tmp/kiwix && cd /tmp/kiwix
+          # Nur genau das geprüfte Programm aus tools/kiwix-android.sha256 kommt in die App, egal unter welcher Adresse es liegt.
+          # Neue Fassung: bewusst prüfen und dort die neue Prüfsumme eintragen.
           ok=""
-          for v in "" -3.8.2 -3.8.1 -3.8.0 -3.7.0; do
+          for v in "" -3.9.0 -3.8.4 -3.8.3 -3.8.2 -3.8.1 -3.8.0 -3.7.0; do
             u="https://download.kiwix.org/release/kiwix-tools/kiwix-tools_linux-aarch64-musl$v.tar.gz"
             echo "Versuche $u" | tee -a /tmp/kiwix.log
-            if curl -fsSL "$u" -o k.tar.gz 2>>/tmp/kiwix.log; then ok=$u; break; fi
+            rm -rf neu && mkdir neu
+            curl -fsSL --proto-redir '=https' "$u" -o k.tar.gz 2>>/tmp/kiwix.log || continue
+            tar xzf k.tar.gz -C neu
+            srv=$(find neu -name kiwix-serve -type f | head -1)
+            [ -n "$srv" ] || continue
+            cp "$srv" kiwix-serve
+            if sha256sum -c "$GITHUB_WORKSPACE/tools/kiwix-android.sha256" >>/tmp/kiwix.log 2>&1; then ok=$u; break; fi
+            echo "Andere Fassung als geprüft, wird nicht verwendet" | tee -a /tmp/kiwix.log
           done
-          test -n "$ok" || { echo "Kein kiwix-tools-Paket gefunden" | tee -a /tmp/kiwix.log; exit 1; }
-          tar xzf k.tar.gz
-          srv=$(find . -name kiwix-serve -type f | head -1)
-          test -n "$srv" || { echo "kiwix-serve fehlt im Paket" | tee -a /tmp/kiwix.log; exit 1; }
-          file "$srv" | tee -a /tmp/kiwix.log
-          file "$srv" | grep -Eq "statically linked|static-pie linked" || { echo "kiwix-serve ist nicht statisch gelinkt" | tee -a /tmp/kiwix.log; exit 1; }
-          cp "$srv" "$GITHUB_WORKSPACE/android/app/src/main/jniLibs/arm64-v8a/libkiwixserve.so"
+          test -n "$ok" || { echo "error: Das geprüfte kiwix-serve (tools/kiwix-android.sha256) ist nicht mehr zu finden" | tee -a /tmp/kiwix.log; exit 1; }
+          file kiwix-serve | tee -a /tmp/kiwix.log
+          file kiwix-serve | grep -Eq "statically linked|static-pie linked" || { echo "error: kiwix-serve ist nicht statisch gelinkt" | tee -a /tmp/kiwix.log; exit 1; }
+          cp kiwix-serve "$GITHUB_WORKSPACE/android/app/src/main/jniLibs/arm64-v8a/libkiwixserve.so"
           echo "$ok" > /tmp/kiwix-version.txt
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '17'
-      # fest auf einen Commit gepinnt (v4.4.4): läuft im selben Job wie der Signaturschlüssel
+      # fest auf einen Commit gepinnt (v4.4.4)
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
         with:
           gradle-version: '8.14.3'
-      - name: Signaturschlüssel bereitstellen
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: |
-          if [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
-            echo "::error title=Secret fehlt::Lege unter Settings → Secrets and variables → Actions das Repository-Secret ANDROID_KEYSTORE_PASSWORD an und starte den Lauf neu."
-            exit 1
-          fi
-          KS="$RUNNER_TEMP/release.p12"
-          if git fetch --depth=1 origin android-signing 2>/dev/null; then
-            git show FETCH_HEAD:release.p12.enc > "$RUNNER_TEMP/release.p12.enc"
-            openssl enc -d -aes-256-cbc -pbkdf2 -iter 1000000 -in "$RUNNER_TEMP/release.p12.enc" -out "$KS" -pass env:ANDROID_KEYSTORE_PASSWORD \
-              || { echo "::error::Der Signaturschlüssel ließ sich nicht entschlüsseln. Stimmt ANDROID_KEYSTORE_PASSWORD noch?"; exit 1; }
-            echo "Vorhandener Signaturschlüssel wird verwendet."
-          else
-            # Nie einen neuen erzeugen: Mit einem anderen Schlüssel ließe sich die installierte App nicht mehr aktualisieren.
-            echo "::error title=Schlüssel::Der Zweig android-signing mit dem Signierschlüssel fehlt oder ist gerade nicht erreichbar."; exit 1
-          fi
-          echo "ANDROID_KEYSTORE_FILE=$KS" >> "$GITHUB_ENV"
-      - name: APK bauen
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      - name: APK bauen (ohne Schlüssel, unsigniert)
         run: |
           set -o pipefail
           export KIZ_VERSION="${TAG#v}"
           export KIZ_VERSION_CODE=$(( $(date +%s) / 60 - 29000000 ))
           cd android && gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee /tmp/gradle.log
-          cp app/build/outputs/apk/release/app-release*.apk "$GITHUB_WORKSPACE/KI-Zentrale.apk"
-          rm -f "${ANDROID_KEYSTORE_FILE:-/nix}"
-          ls -la "$GITHUB_WORKSPACE/KI-Zentrale.apk"
-          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          "$BT/apksigner" verify --print-certs "$GITHUB_WORKSPACE/KI-Zentrale.apk" | grep -q fee033da41959bd8ce0eafc4f5027dba9862afa961740d336a462cbf409330a5 \
-            || { echo "::error title=Falscher Schlüssel::Das Zertifikat passt nicht zu den bisherigen Versionen."; exit 1; }
-          { echo "### Signatur"; echo '```'; "$BT/apksigner" verify --print-certs "$GITHUB_WORKSPACE/KI-Zentrale.apk" 2>&1 | grep -E "DN|SHA-256|DOES NOT"; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$GITHUB_WORKSPACE/roh.apk"
       - name: Fehler melden
         if: failure()
         run: |
@@ -251,13 +235,52 @@ jobs:
           if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
+          name: roh
+          path: roh.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  # Eigener Job: Nur hier gibt es den Signaturschlüssel. Der Bau mit fremden Paketen sieht ihn nicht.
+  signieren:
+    needs: [android]
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: roh
+      - name: Signieren und prüfen
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ZERTIFIKAT: fee033da41959bd8ce0eafc4f5027dba9862afa961740d336a462cbf409330a5
+        run: |
+          set -euo pipefail
+          [ -n "$ANDROID_KEYSTORE_PASSWORD" ] || { echo "::error title=Secret fehlt::Das Repository-Secret ANDROID_KEYSTORE_PASSWORD fehlt (Settings → Secrets and variables → Actions)."; exit 1; }
+          # Hier wird nie ein neuer Schlüssel erzeugt: Mit einem anderen ließe sich die installierte App nicht mehr aktualisieren.
+          git fetch -q --depth=1 origin android-signing || { echo "::error title=Schlüssel::Der Zweig android-signing mit dem Signaturschlüssel fehlt. Es wird nichts veröffentlicht."; exit 1; }
+          KS="$RUNNER_TEMP/release.p12"; trap 'rm -f "$KS" "$KS.enc"' EXIT
+          git show FETCH_HEAD:release.p12.enc > "$KS.enc"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 1000000 -in "$KS.enc" -out "$KS" -pass env:ANDROID_KEYSTORE_PASSWORD \
+            || { echo "::error::Der Signaturschlüssel ließ sich nicht entschlüsseln. Stimmt ANDROID_KEYSTORE_PASSWORD noch?"; exit 1; }
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BT/zipalign" -f -P 16 4 roh.apk KI-Zentrale.apk
+          "$BT/apksigner" sign --ks "$KS" --ks-key-alias kiz --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false KI-Zentrale.apk
+          "$BT/apksigner" verify --print-certs KI-Zentrale.apk | tee zert.txt
+          grep -q "$ZERTIFIKAT" zert.txt || { echo "::error title=Falscher Schlüssel::Das Zertifikat passt nicht zu den bisherigen Versionen. Es wird nichts veröffentlicht."; exit 1; }
+          "$BT/zipalign" -c -P 16 4 KI-Zentrale.apk
+          "$BT/aapt2" dump badging KI-Zentrale.apk | head -1
+          { echo "### Signatur"; echo '```'; grep -E "DN|SHA-256" zert.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
           name: android
           path: KI-Zentrale.apk
           if-no-files-found: error
 
   release:
     if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
-    needs: [desktop, android, pc]
+    needs: [desktop, signieren, pc]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -349,7 +372,7 @@ jobs:
 
   report:
     if: always()
-    needs: [desktop, android, pc, mac, release, pages]
+    needs: [desktop, android, signieren, pc, mac, release, pages]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -363,6 +386,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RD: ${{ needs.desktop.result }}
           RA: ${{ needs.android.result }}
+          RS: ${{ needs.signieren.result }}
           RR: ${{ needs.release.result }}
           RC: ${{ needs.pc.result }}
           RM: ${{ needs.mac.result }}
@@ -373,6 +397,7 @@ jobs:
             echo "commit: $GITHUB_SHA"
             echo "desktop: $RD"
             echo "android: $RA"
+            echo "signieren: $RS"
             echo "pc: $RC"
             echo "mac: $RM"
             echo "release: $RR"

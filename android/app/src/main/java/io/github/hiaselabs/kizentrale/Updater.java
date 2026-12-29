@@ -152,7 +152,6 @@ public final class Updater {
                             if (ASSET.equals(a.optString("name"))) url = a.optString("browser_download_url");
                         }
                         String warn = updateWarning(j.optString("body"), tag);
-                        if (!warn.isEmpty()) url = null; // darüber installieren geht nicht, nur über den Browser
                         msg = warn.isEmpty() ? "Version " + tag + " ist da (du hast " + mine + "). Deine Daten bleiben erhalten." : warn;
                     } else {
                         msg = "Du hast die neueste Version (" + mine + ").";
@@ -191,13 +190,20 @@ public final class Updater {
         return mine.isEmpty() || !m.find() || m.group(1).contains(mine);
     }
 
-    /** "" oder die Warnung, dass erst gesichert und neu installiert werden muss. */
+    /**
+     * "" oder ein Hinweis, dass der Release-Text einen anderen Schlüssel nennt. Der Text ist kein Beweis: Zum Deinstallieren
+     * rät die App erst, wenn die heruntergeladene Datei wirklich anders signiert ist (verify).
+     */
     public String updateWarning(String notes, String version) {
-        return fits(notes, fingerprint()) ? "" : conflict(version);
+        return fits(notes, fingerprint()) ? "" : hint(version);
     }
 
-    private static String conflict(String version) {
-        return "Achtung, erst sichern: Version " + version + " hat einen neuen Schlüssel und lässt sich nicht einfach darüber installieren. " + KEY_HELP;
+    static String hint(String version) {
+        return "Version " + version + " ist da. Laut Beschreibung hat sie einen neuen Schlüssel. Ob das stimmt, prüft die App nach dem Laden. Bitte noch nichts löschen.";
+    }
+
+    static String conflict(String version) {
+        return "Version " + version + " ist wirklich mit einem anderen Schlüssel signiert und lässt sich nicht darüber installieren. An deiner App hat sich nichts geändert. Kommt das unerwartet, lies erst auf GitHub nach, bevor du etwas löschst. " + KEY_HELP;
     }
 
     @SuppressWarnings("deprecation")
