@@ -339,6 +339,7 @@ td.r,th.r{text-align:right}
 .ag-more{margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
 .ag-more>summary{cursor:pointer;font-family:var(--hd);font-size:17px;font-weight:600}
 .scen{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+#ag-form{display:flex;gap:10px;align-items:flex-end}#ag-form textarea{flex:1;min-height:84px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font:inherit;resize:vertical}
 .sr{margin:14px 0 0;padding:0;border:0}
 .sr legend{font-family:var(--hd);font-weight:600;font-size:15px;padding:0;margin:0 0 8px}
 .sr-w{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
@@ -1695,7 +1696,7 @@ function agRender(){
   const ready=agReady();
   $('#ag-in').disabled=!ready||(!AG.demo&&!AG.root);
   const go=$('#ag-go');go.textContent=AG.busy?'Stopp':'Los';go.classList.toggle('pri',!AG.busy);go.disabled=!AG.busy&&$('#ag-in').disabled;
-  $('#ag-sub').textContent=AG.demo?'Vorführung mit einem Beispielprojekt. Im Programm arbeitet der Agent in deinem eigenen Ordner, mit dem Modell auf deinem Rechner.':'Der Agent liest dein Projekt, ändert Dateien und führt Tests aus, mit dem Modell auf deinem Rechner. Er arbeitet nur im gewählten Ordner, Befehle laufen erst nach deiner Freigabe und im Schutzraum.';
+  $('#ag-sub').textContent=AG.demo?'Vorführung mit einem Beispielprojekt. Im Programm arbeitet der Agent in deinem eigenen Ordner, mit dem Modell auf deinem Rechner.':'Der Agent liest dein Projekt, ändert Dateien und führt Tests aus, mit dem Modell auf deinem Rechner. Dateien ändert er nur im gewählten Ordner, Befehle laufen erst nach deiner Freigabe'+(S.status?.schutz?.yolo?', im YOLO-Modus direkt auf dem Rechner.':' und im Schutzraum.');
   agSide();agSchutz();
   log.lastElementChild?.scrollIntoView({block:'nearest'});
 }
