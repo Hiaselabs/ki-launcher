@@ -115,27 +115,6 @@ func freigeben(dir string) error {
 	return nil
 }
 
-// sperren stellt einen Ordner oder eine Datei im freigegebenen Projekt wieder auf die normale Stufe.
-func sperren(p string) error {
-	niedrigMu.Lock()
-	defer niedrigMu.Unlock()
-	if !istNiedrig(p) && niedrigOK["zu:"+p] {
-		return nil
-	}
-	stufe := "M"
-	if fi, err := os.Stat(p); err == nil && fi.IsDir() {
-		stufe = "(OI)(CI)M"
-	}
-	c := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "System32", "icacls.exe"), p, "/setintegritylevel", stufe, "/T", "/C", "/Q")
-	hideProc(c)
-	out, err := c.CombinedOutput()
-	if istNiedrig(p) {
-		return fmt.Errorf("%s lässt sich nicht schützen (%v %s).", p, err, strings.TrimSpace(decodeOutput(out)))
-	}
-	niedrigOK["zu:"+p] = true
-	return nil
-}
-
 func schutzStart(root, command string, netz bool, env []string) (*schutzLauf, error) {
 	tmp := filepath.Join(os.TempDir(), "kiz-schutzraum")
 	if err := os.MkdirAll(tmp, 0o755); err != nil {
@@ -143,11 +122,6 @@ func schutzStart(root, command string, netz bool, env []string) (*schutzLauf, er
 	}
 	for _, d := range []string{tmp, root} {
 		if err := freigeben(d); err != nil {
-			return nil, err
-		}
-	}
-	for _, p := range gitGeschuetzt(root) {
-		if err := sperren(p); err != nil {
 			return nil, err
 		}
 	}
@@ -160,6 +134,7 @@ func schutzStart(root, command string, netz bool, env []string) (*schutzLauf, er
 	c.Env = schutzUmgebung(env, tmp)
 	c.SysProcAttr.Token = tok
 	c.SysProcAttr.CreationFlags |= 0x4 // CREATE_SUSPENDED: erst in das Job-Objekt, dann loslaufen
+	git := gitMerken(root)
 	job, _, e := procCreateJobObject.Call(0, 0)
 	if job == 0 {
 		tok.Close()
@@ -184,6 +159,7 @@ func schutzStart(root, command string, netz bool, env []string) (*schutzLauf, er
 	}, aufraeumen: func() {
 		procTerminateJobObject.Call(job, 1)
 		syscall.CloseHandle(syscall.Handle(job))
+		git.zurueck() // Windows kann Unterordner eines freigegebenen Ordners nicht verlässlich sperren
 		tok.Close()
 	}}, nil
 }

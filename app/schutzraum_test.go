@@ -115,6 +115,39 @@ func TestSchutzraumSchreibtNurImProjekt(t *testing.T) {
 	}
 }
 
+func TestSchutzGitWirdWiederhergestellt(t *testing.T) {
+	root := t.TempDir()
+	h := filepath.Join(root, ".git", "hooks")
+	os.MkdirAll(filepath.Join(h, "unter"), 0o755)
+	cfg := filepath.Join(root, ".git", "config")
+	os.WriteFile(cfg, []byte("[core]"), 0o644)
+	os.WriteFile(filepath.Join(h, "eigener"), []byte("bleibt"), 0o755)
+	os.WriteFile(filepath.Join(h, "leer"), nil, 0o755)
+	s := gitMerken(root)
+	os.WriteFile(filepath.Join(h, "pre-commit"), []byte("boese"), 0o755)
+	os.WriteFile(filepath.Join(h, "eigener"), []byte("boese"), 0o755)
+	os.WriteFile(cfg, []byte("boese"), 0o644)
+	os.WriteFile(filepath.Join(root, ".git", "index"), []byte("neu"), 0o644)
+	s.zurueck()
+	lies := func(p string) string { b, _ := os.ReadFile(p); return string(b) }
+	if _, err := os.Stat(filepath.Join(h, "pre-commit")); err == nil || lies(filepath.Join(h, "eigener")) != "bleibt" || lies(cfg) != "[core]" {
+		t.Fatal("nicht wiederhergestellt")
+	}
+	if _, err := os.Stat(filepath.Join(h, "leer")); err != nil || lies(filepath.Join(root, ".git", "index")) != "neu" {
+		t.Fatal("zu viel zurückgesetzt", err)
+	}
+	fremd := t.TempDir()
+	os.WriteFile(filepath.Join(fremd, "pre-commit"), []byte("boese"), 0o755)
+	os.RemoveAll(h)
+	if os.Symlink(fremd, h) == nil { // unter Windows oft nicht erlaubt
+		s.zurueck()
+		if fi, err := os.Lstat(h); err != nil || !fi.IsDir() || lies(filepath.Join(fremd, "pre-commit")) != "boese" {
+			t.Fatal("Verweis nicht ersetzt oder sein Ziel verändert", err)
+		}
+	}
+	gitMerken(t.TempDir()).zurueck() // kein Git-Projekt
+}
+
 func TestSchutzraumNetz(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows sperrt das Internet nicht")

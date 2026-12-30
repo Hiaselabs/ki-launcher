@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"net/http"
@@ -161,6 +162,75 @@ func gitGeschuetzt(root string) []string {
 		}
 	}
 	return out
+}
+
+// gitStand merkt sich die geschützten Git-Dateien vor einem Befehl und stellt sie danach wieder her.
+type gitStand struct {
+	root    string
+	dateien map[string][]byte // Pfad ab .git, nil steht für einen Ordner
+}
+
+func gitMerken(root string) *gitStand {
+	if len(gitGeschuetzt(root)) == 0 {
+		return nil
+	}
+	return &gitStand{root, gitLesen(root)}
+}
+
+func gitLesen(root string) map[string][]byte {
+	out := map[string][]byte{}
+	g := filepath.Join(root, ".git")
+	if b, err := os.ReadFile(filepath.Join(g, "config")); err == nil {
+		out["config"] = b
+	}
+	filepath.WalkDir(filepath.Join(g, "hooks"), func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		rel, _ := filepath.Rel(g, p)
+		if d.IsDir() {
+			out[rel] = nil
+		} else if b, err := os.ReadFile(p); err == nil {
+			out[rel] = append([]byte{}, b...)
+		}
+		return nil
+	})
+	return out
+}
+
+func (s *gitStand) zurueck() {
+	if s == nil {
+		return
+	}
+	g := filepath.Join(s.root, ".git")
+	if fi, err := os.Lstat(g); err != nil || !fi.IsDir() {
+		return
+	}
+	jetzt := gitLesen(s.root)
+	gleich := len(jetzt) == len(s.dateien)
+	for k, v := range s.dateien {
+		w, da := jetzt[k]
+		gleich = gleich && da && (v == nil) == (w == nil) && bytes.Equal(v, w)
+	}
+	if fi, err := os.Lstat(filepath.Join(g, "hooks")); err != nil || !fi.IsDir() { // zum Beispiel durch einen Verweis ersetzt
+		gleich = false
+	}
+	if gleich {
+		return
+	}
+	logf("Agent", "warn", "Ein Befehl wollte Git-Hooks oder Git-Einstellungen ändern, das wurde rückgängig gemacht")
+	os.RemoveAll(filepath.Join(g, "hooks"))
+	os.RemoveAll(filepath.Join(g, "config"))
+	for k, v := range s.dateien {
+		if v == nil {
+			os.MkdirAll(filepath.Join(g, k), 0o755)
+		}
+	}
+	for k, v := range s.dateien {
+		if v != nil {
+			os.WriteFile(filepath.Join(g, k), v, 0o755)
+		}
+	}
 }
 
 // Zwischenspeicher der Paketverwaltungen liegen im Schutzraum in einem eigenen Ordner, ihr üblicher Platz ist gesperrt.
