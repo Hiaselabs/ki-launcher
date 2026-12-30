@@ -25,6 +25,7 @@ import (
 type Workspace struct {
 	mu      sync.Mutex
 	backups map[string]*backup // Originalinhalt vor der ersten Änderung, für „Rückgängig“
+	schutz  func() (yolo, netz bool)
 }
 
 type backup struct {
@@ -511,35 +512,41 @@ func (ws *Workspace) runCommand(root, command string, timeout int) (string, map[
 	if timeout > 900 {
 		timeout = 900
 	}
+	env := append(agentEnv(os.Environ()), "KIZ_AGENT=1", "PYTHONIOENCODING=utf-8", "PYTHONUTF8=1", "NO_COLOR=1", "CI=1")
+	yolo, netz := false, false
+	if ws.schutz != nil {
+		yolo, netz = ws.schutz()
+	}
+	var l *schutzLauf
+	if yolo {
+		c := shellCmd(command)
+		c.Dir, c.Env = root, env
+		l = &schutzLauf{cmd: c}
+	} else {
+		if err := schutzGeht(); err != nil {
+			return "", map[string]any{"schutz": "fehlt"}, schutzFehler(err)
+		}
+		var err error
+		if l, err = schutzStart(root, command, netz, env); err != nil {
+			return "", map[string]any{"schutz": "fehlt"}, schutzFehler(err)
+		}
+		if netz || !schutzNetz { // der Befehl kann 127.0.0.1 erreichen
+			schutzOffen.Add(1)
+			defer schutzOffen.Add(-1)
+		}
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeout)*time.Second)
 	defer cancel()
-	c := shellCmd(command)
-	c.Dir = root
-	c.Env = append(agentEnv(os.Environ()), "KIZ_AGENT=1", "PYTHONIOENCODING=utf-8", "PYTHONUTF8=1", "NO_COLOR=1", "CI=1")
-	var buf bytes.Buffer
-	out1 := &capWriter{b: &buf, max: 4 << 20} // ein gemeinsamer Schreiber, sonst kommen sich Ausgabe und Fehler in die Quere
-	c.Stdout, c.Stderr = out1, out1
-	prepTree(c)
 	t0 := time.Now()
-	if err := c.Start(); err != nil {
+	raw, timedOut, werr, err := laufen(ctx, l)
+	if err != nil {
 		return "", nil, err
 	}
-	done := make(chan error, 1)
-	go func() { done <- c.Wait() }()
-	var werr error
-	timedOut := false
-	select {
-	case werr = <-done:
-	case <-ctx.Done():
-		timedOut = true
-		killTree(c)
-		werr = <-done
-	}
 	code := 0
-	if c.ProcessState != nil {
-		code = c.ProcessState.ExitCode()
+	if l.cmd.ProcessState != nil {
+		code = l.cmd.ProcessState.ExitCode()
 	}
-	out := decodeOutput(buf.Bytes())
+	out := decodeOutput(raw)
 	out = ansiRe.ReplaceAllString(out, "")
 	if len(out) > maxOutput {
 		out = out[:maxOutput/4] + fmt.Sprintf("\n… %d Zeichen ausgelassen …\n", len(out)-maxOutput) + out[len(out)-maxOutput*3/4:]
@@ -554,7 +561,47 @@ func (ws *Workspace) runCommand(root, command string, timeout int) (string, map[
 	if strings.TrimSpace(out) == "" {
 		out = "(keine Ausgabe)"
 	}
-	return status + "\n" + out, map[string]any{"code": code, "seconds": round2(secs), "timedOut": timedOut}, nil
+	if !yolo && code != 0 && schutzMuster.MatchString(out) {
+		out += "\n[Schutzraum: Schreiben geht nur im Projektordner" + map[bool]string{true: ", Internet ist gesperrt", false: ""}[schutzNetz && !netz] +
+			". Liegt der Fehler daran, nicht umgehen, sondern dem Nutzer sagen, was gebraucht wird. Er kann das unter dem Eingabefeld umstellen.]"
+	}
+	return status + "\n" + out, map[string]any{"code": code, "seconds": round2(secs), "timedOut": timedOut, "schutz": map[bool]string{true: "yolo", false: "an"}[yolo]}, nil
+}
+
+// laufen startet einen vorbereiteten Befehl, wartet auf sein Ende und räumt auf.
+func laufen(ctx context.Context, l *schutzLauf) (out []byte, timedOut bool, werr, err error) {
+	c := l.cmd
+	if l.aufraeumen != nil {
+		defer l.aufraeumen()
+	}
+	var buf bytes.Buffer
+	out1 := &capWriter{b: &buf, max: 4 << 20} // ein gemeinsamer Schreiber, sonst kommen sich Ausgabe und Fehler in die Quere
+	c.Stdout, c.Stderr = out1, out1
+	c.WaitDelay = 3 * time.Second // ein zurückgelassener Hintergrundprozess hält die Ausgabe sonst ewig offen
+	prepTree(c)
+	if err := c.Start(); err != nil {
+		return nil, false, nil, err
+	}
+	if l.gestartet != nil {
+		if err := l.gestartet(); err != nil {
+			c.Process.Kill()
+			c.Wait()
+			return nil, false, nil, err
+		}
+	}
+	done := make(chan error, 1)
+	go func() { done <- c.Wait() }()
+	select {
+	case werr = <-done:
+	case <-ctx.Done():
+		timedOut = true
+		killTree(c)
+		werr = <-done
+	}
+	if errors.Is(werr, exec.ErrWaitDelay) {
+		werr = nil
+	}
+	return out1.Bytes(), timedOut, werr, nil
 }
 
 type capWriter struct {
@@ -570,6 +617,12 @@ func (w *capWriter) Write(p []byte) (int, error) {
 		w.b.Write(p)
 	}
 	return len(p), nil
+}
+
+func (w *capWriter) Bytes() []byte {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return append([]byte{}, w.b.Bytes()...)
 }
 
 // decodeOutput macht aus der Ausgabe gültiges UTF-8 (cmd.exe schreibt oft in Codepage 850).

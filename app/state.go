@@ -18,7 +18,9 @@ type State struct {
 	Devices    []PairedDevice      `json:"devices"`
 	Offline    bool                `json:"offline"`
 	Wiki       map[string]WikiMeta `json:"wiki,omitempty"`
-	Failed     map[string]string   `json:"failed,omitempty"` // Repo:Variante → warum der letzte Start scheiterte
+	Yolo       bool                `json:"yolo,omitempty"`       // Befehle des Agents laufen ohne Schutzraum
+	SchutzNetz bool                `json:"schutzNetz,omitempty"` // Internet im Schutzraum erlaubt
+	Failed     map[string]string   `json:"failed,omitempty"`     // Repo:Variante → warum der letzte Start scheiterte
 }
 
 type Store struct {

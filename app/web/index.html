@@ -339,6 +339,14 @@ td.r,th.r{text-align:right}
 .ag-more{margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
 .ag-more>summary{cursor:pointer;font-family:var(--hd);font-size:17px;font-weight:600}
 .scen{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.sr{margin:14px 0 0;padding:0;border:0}
+.sr legend{font-family:var(--hd);font-weight:600;font-size:15px;padding:0;margin:0 0 8px}
+.sr-w{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.sr-w label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;font-size:14px}
+.sr-w label:has(input:checked){border-color:var(--coi);box-shadow:inset 0 0 0 1px var(--coi)}
+.sr-w label.yo:has(input:checked){border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
+.sr-w input{margin-top:4px;flex:none}.sr-w b{display:block;font-size:15px}
+.sr p{margin:8px 0 0}
 </style>
 <section class="view" id="v-agent">
   <h2>Coding-Agent</h2>
@@ -351,6 +359,7 @@ td.r,th.r{text-align:right}
         <textarea id="ag-in" aria-label="Aufgabe für den Agent" placeholder="Was soll der Agent tun? Zum Beispiel: Die Tests schlagen fehl. Finde den Fehler und behebe ihn."></textarea>
         <button class="pri" id="ag-go">Los</button>
       </form>
+      <fieldset class="sr" id="ag-schutz" hidden></fieldset>
       <label class="check small" style="margin-top:10px"><input type="checkbox" id="ag-autorun"> Befehle ohne Nachfrage ausführen</label>
     </div>
     <aside class="pan ag-side" id="ag-side"></aside>
@@ -1428,6 +1437,7 @@ document.addEventListener('click',async ev=>{
     if(WK.st?.demo){clearInterval(WK.demo.t);WK.demo.download=null;WK.demo.installed=WK.demo.installed.filter(i=>i.file!==f);wkLoad();return}
     try{await api('/api/wiki/delete',{file:f})}catch(e){dialog(`<p>${esc(e.message)}</p>`)}await wkLoad();return}
   if(t.dataset.wkdemo){dialog('<h3>Vorführung</h3><p>Im Programm öffnet sich hier die Wikipedia, komplett offline, mit Suche und allen Artikeln des Pakets.</p>');return}
+  if(t.id==='ag-yolo-ok'){$('#dlg').close();await agSchutzSet({yolo:true});return}
   if(t.dataset.ag){const[k,i]=t.dataset.ag.split('|');const it=AG.items[+i];if(it?._res){if(k==='always')AG.always=true;it._res(k!=='no');it._res=null}return}
   if(t.dataset.scen!==undefined){const d=DEMO[+t.dataset.scen];AG.items=[];AG.changed=[];agRun(d.task);return}
   if(t.dataset.undo!==undefined){
@@ -1631,13 +1641,14 @@ const TOOLS=[
 ];
 function agSys(){
   const os=S.status?.os||'windows';const sh=os==='windows'?'cmd.exe on Windows':'bash';
+  const z=S.status?.schutz;const box=z&&!z.yolo?`\n6. Commands run in a sandbox: they can only write inside the project folder${z.netzZu&&!z.netz?', and there is no internet access':''}. Do not try to work around it. If a task needs more, say so.`:'';
   return `You are a careful coding agent working in the user's project "${AG.name}". You run on the user's own computer (${os}) and can only act through the tools: they read and change files inside the project folder and run commands there.
 How to work:
 1. Look first: list_files, then read the files that matter. Never guess what a file contains.
 2. Make small, targeted changes with edit_file. Use write_file for new files or complete rewrites.
 3. After changing code, check it with run_command (shell: ${sh}), for example by running the tests. Fix what fails.
 4. No destructive commands (deleting user files, git push, git reset --hard) unless the user asks. Avoid commands that wait for input or never finish.
-5. Paths are relative to the project folder.
+5. Paths are relative to the project folder.${box}
 When you are done, reply with a short summary: what was wrong or what you built, which files you changed, how you checked it. Reply in the language of the user's request.`;
 }
 function tLabel(n,a){const p=a?.path||'';return {list_files:'Sieht sich '+(p&&p!=='.'?p:'das Projekt')+' an',read_file:'Liest '+p,search:'Sucht „'+(a?.pattern||'')+'“',edit_file:'Ändert '+p,write_file:'Schreibt '+p,run_command:'Befehl: '+(a?.command||'')}[n]||n}
@@ -1684,8 +1695,8 @@ function agRender(){
   const ready=agReady();
   $('#ag-in').disabled=!ready||(!AG.demo&&!AG.root);
   const go=$('#ag-go');go.textContent=AG.busy?'Stopp':'Los';go.classList.toggle('pri',!AG.busy);go.disabled=!AG.busy&&$('#ag-in').disabled;
-  $('#ag-sub').textContent=AG.demo?'Vorführung mit einem Beispielprojekt. Im Programm arbeitet der Agent in deinem eigenen Ordner, mit dem Modell auf deinem Rechner.':'Der Agent liest dein Projekt, ändert Dateien und führt Tests aus, mit dem Modell auf deinem Rechner. Er arbeitet nur im gewählten Ordner, Befehle laufen erst nach deiner Freigabe.';
-  agSide();
+  $('#ag-sub').textContent=AG.demo?'Vorführung mit einem Beispielprojekt. Im Programm arbeitet der Agent in deinem eigenen Ordner, mit dem Modell auf deinem Rechner.':'Der Agent liest dein Projekt, ändert Dateien und führt Tests aus, mit dem Modell auf deinem Rechner. Er arbeitet nur im gewählten Ordner, Befehle laufen erst nach deiner Freigabe und im Schutzraum.';
+  agSide();agSchutz();
   log.lastElementChild?.scrollIntoView({block:'nearest'});
 }
 function agProj(){
@@ -1698,6 +1709,31 @@ function agProj(){
     box.innerHTML=`<label class="small mute" for="ag-dir">Projektordner</label><div class="row"><input type="text" id="ag-dir" value="${esc(S.agent?.lastDir||'')}" placeholder="${os==='windows'?'C:\\Users\\du\\projekte\\mein-projekt':'/home/du/projekte/mein-projekt'}">${os!=='android'?'<button id="ag-pick">Ordner wählen</button>':''}<button class="pri" id="ag-open">Öffnen</button></div>${rec.length?`<div class="chips">${rec.map(d=>`<button data-agdir="${esc(d)}" title="${esc(d)}">${esc(d.split(/[\\/]/).pop()||d)}</button>`).join('')}</div>`:''}<p class="small" id="ag-dmsg" style="margin:0"></p>`;
   }else box.innerHTML=`<div class="row" style="justify-content:space-between"><div><b>${esc(AG.name)}</b> ${AG.git?'<span class="badge">Git</span>':''}<p class="mute small" style="margin:4px 0 0;overflow-wrap:anywhere">${esc(AG.root)}</p></div><div class="acts"><button id="ag-new" ${AG.busy?'disabled':''}>Neue Aufgabe</button><button id="ag-close" ${AG.busy?'disabled':''}>Anderer Ordner</button></div></div>`;
 }
+/* Schutzraum (ab Werk an) oder YOLO-Modus */
+function agSchutz(){
+  const box=$('#ag-schutz'),z=S.status?.schutz,rem=S.status?.remote;
+  box.hidden=!AG.demo&&(!z||S.status?.os==='android'&&!rem);if(box.hidden)return;
+  const d=AG.demo?{yolo:!!AG.dYolo,netz:!!AG.dNetz,ok:true,lesen:true,netzZu:true,geprueft:true}:z;
+  const key=JSON.stringify([d,rem,AG.busy]);if(box.dataset.k===key)return;box.dataset.k=key;
+  const dis=rem||AG.busy?'disabled':'';
+  const was=d.lesen?'Befehle sehen und ändern nur diesen Projektordner. Deine anderen Dateien bleiben verborgen.':'Befehle können nur in diesem Projektordner etwas ändern. Andere Dateien lesen und ins Internet gehen können sie unter Windows trotzdem.';
+  box.innerHTML=`<legend>Wo laufen die Befehle?</legend><div class="sr-w">
+    <label><input type="radio" name="ag-sr" value="0" ${d.yolo?'':'checked'} ${dis}><span><b>Schutzraum</b>${was}</span></label>
+    <label class="yo"><input type="radio" name="ag-sr" value="1" ${d.yolo?'checked':''} ${dis}><span><b>YOLO-Modus</b>Befehle laufen direkt auf ${rem?'dem PC':'diesem Rechner'}, mit all deinen Rechten und ohne Schutz.</span></label></div>`
+    +(!d.yolo&&d.netzZu?`<label class="check small" style="margin-top:10px"><input type="checkbox" id="ag-netz" ${d.netz?'checked':''} ${dis}> Internet im Schutzraum erlauben, zum Beispiel zum Laden von Paketen</label>`:'')
+    +(!d.yolo&&d.geprueft&&!d.ok?`<p class="small st-bad">Der Schutzraum geht auf diesem Rechner noch nicht, deshalb laufen gerade keine Befehle. ${esc(d.grund)}</p>`:'')
+    +(rem?'<p class="small mute">Umstellen geht nur direkt am PC.</p>':'');
+}
+async function agSchutzSet(b){
+  if(AG.demo){if('yolo' in b)AG.dYolo=b.yolo;if('netz' in b)AG.dNetz=b.netz}
+  else try{const z=await api('/api/ws/schutz',b);if(S.status)S.status.schutz=z}catch(e){dialog(`<p>${esc(e.message)}</p>`)}
+  $('#ag-schutz').dataset.k='';agSchutz();
+}
+$('#ag-schutz').addEventListener('change',e=>{const t=e.target;
+  if(t.id==='ag-netz')return agSchutzSet({netz:t.checked});
+  if(t.value==='0')return agSchutzSet({yolo:false});
+  $('#ag-schutz').dataset.k='';agSchutz();/* erst nach dem Ja umstellen */
+  dialog(`<h3>YOLO-Modus einschalten?</h3><p>Befehle des Agenten laufen dann direkt auf deinem Rechner. Ein falscher Befehl kann auch Dateien außerhalb des Projekts löschen oder verschicken.</p><p>Nachgefragt wird weiter vor jedem Befehl, außer du hast das abgeschaltet. Der Modus bleibt an, bis du wieder „Schutzraum“ wählst.</p><div class="acts"><button class="pri" id="ag-yolo-ok">YOLO-Modus einschalten</button></div>`)});
 function agSide(){
   const st=S.status?.server;const e=oneBest();
   let h=`<h3>Modell</h3><p class="small" style="margin:0 0 14px">${AG.demo?esc((e?.m.name||'')+', geschätzt '+tps(e?.gen||0)+' Tokens/s'):agReady()?esc(st.label||st.repo)+(AG.tps?`, ${tps(AG.tps)} Tokens/s`:''):'Kein Modell gestartet.'}</p>`;
@@ -2050,13 +2086,13 @@ let pollT=null;
 function fernAsk(){
   const q=(S.status?.lan?.asks||[])[0],box=$('#fern'),key=q?q.id:'';if(box.dataset.k===key)return;box.dataset.k=key;box.hidden=!q;
   if(!q){box.innerHTML='';return}
-  box.innerHTML=`<b>${esc(q.device)} möchte auf diesem PC einen Befehl ausführen</b><pre>${esc(q.command)}</pre><p class="small mute">Ordner: ${esc(q.root)}. Der Befehl läuft mit deinen normalen Rechten.</p><div class="acts"><button data-fern="${esc(q.id)}" data-ok="0">Ablehnen</button><button data-fern="${esc(q.id)}" data-ok="1">Erlauben</button></div>`;
+  box.innerHTML=`<b>${esc(q.device)} möchte auf diesem PC einen Befehl ausführen</b><pre>${esc(q.command)}</pre><p class="small mute">Ordner: ${esc(q.root)}. ${S.status?.schutz?.yolo?'YOLO-Modus: Der Befehl läuft direkt auf dem Rechner, mit deinen normalen Rechten.':'Der Befehl läuft im Schutzraum und kann nur diesen Ordner ändern.'}</p><div class="acts"><button data-fern="${esc(q.id)}" data-ok="0">Ablehnen</button><button data-fern="${esc(q.id)}" data-ok="1">Erlauben</button></div>`;
   document.title='Befehl bestätigen – KI-Zentrale';setTimeout(()=>{document.title='KI-Zentrale'},8000);
 }
 async function poll(fast){
   clearTimeout(pollT);
   try{
-    const st=await api('/api/status');const was=S.status?.server?.phase;S.status=st;S.lost=0;peersPanel();netWatch();fernAsk();
+    const st=await api('/api/status');const was=S.status?.server?.phase;S.status=st;S.lost=0;peersPanel();netWatch();fernAsk();agSchutz();
     if(st.hw){const old=S.hwRaw;S.hwRaw=st.hw;if(!old||Math.abs((old.ram?.freeGB||0)-(st.hw.ram?.freeGB||0))>0.4||Math.abs(((old.gpus||[])[0]?.vramFreeGB||0)-((st.hw.gpus||[])[0]?.vramFreeGB||0))>0.4)renderLive()}
     if(st.state?.calib)S.calib=st.state.calib;
     runner();chatState();oneClick();diag();

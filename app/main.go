@@ -115,6 +115,10 @@ func main() {
 	a.chats = NewChats(filepath.Join(dataDir, "chats"))
 	a.disc = &Discover{}
 	a.ws = NewWorkspace()
+	a.ws.schutz = func() (bool, bool) { st := a.state.Get(); return st.Yolo, st.SchutzNetz }
+	if platformName() != "android" {
+		go schutzGeht()
+	}
 	a.wiki = NewWiki(a, filepath.Join(dataDir, "wiki"))
 	if *kiwixFlag != "" {
 		a.wiki.SetFixed(*kiwixFlag)
@@ -267,6 +271,7 @@ func (a *App) handler(remote bool) http.Handler {
 	m.HandleFunc("/api/ws/tool", a.apiWsTool)
 	m.HandleFunc("/api/ws/undo", a.apiWsUndo)
 	m.HandleFunc("/api/ws/decide", a.apiWsDecide)
+	m.HandleFunc("/api/ws/schutz", a.apiWsSchutz)
 	m.HandleFunc("/api/pickfolder", a.apiPickFolder)
 	m.HandleFunc("/api/pair", a.apiPair)
 	m.HandleFunc("/api/pair/reset", a.apiPairReset)
@@ -287,7 +292,7 @@ var lanOpen = map[string]bool{"GET /": true, "POST /api/pair": true}
 
 // Auch gekoppelte Geräte dürfen am PC keine Fenster öffnen oder die Freigabe ändern.
 var lanBlocked = map[string]bool{"POST /api/settings": true, "POST /api/pickfolder": true, "POST /api/agent/launch": true,
-	"POST /api/agent/install": true, "POST /api/pair/reset": true, "POST /api/ws/decide": true, "POST /api/log": true}
+	"POST /api/agent/install": true, "POST /api/pair/reset": true, "POST /api/ws/decide": true, "POST /api/ws/schutz": true, "POST /api/log": true}
 
 func (a *App) guard(remote bool, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -327,6 +332,10 @@ func (a *App) guard(remote bool, next http.Handler) http.Handler {
 			}
 			r = r.WithContext(context.WithValue(r.Context(), remoteKey{}, true))
 		}
+		if !remote && schutzSperrt(r) {
+			writeJSON(w, 423, map[string]any{"error": "Der Agent führt gerade einen Befehl aus. Versuch es gleich noch einmal."})
+			return
+		}
 		if o := r.Header.Get("Origin"); o != "" {
 			ou, err := url.Parse(o)
 			if err != nil || (ou.Host != r.Host) {
@@ -361,7 +370,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	a.lanMu.Lock()
 	lan := map[string]any{"on": a.lanSrv != nil, "url": a.lanURL}
 	a.lanMu.Unlock()
-	if !isRemote(r) && lan["on"] == true {
+	if !isRemote(r) && lan["on"] == true && schutzOffen.Load() == 0 {
 		code, until := a.pairCode()
 		lan["code"], lan["codeUntil"] = code, until.Format(time.RFC3339)
 		devs := []map[string]any{}
@@ -386,6 +395,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		"runtime": a.rt.Status(),
 		"server":  a.srv.Status(),
 		"lan":     lan,
+		"schutz":  a.schutz(),
 	})
 }
 
