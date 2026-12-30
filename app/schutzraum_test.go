@@ -89,10 +89,23 @@ func TestSchutzraumSchreibtNurImProjekt(t *testing.T) {
 		if out, _ := lauf(t, root, `cat ../privat/geheim.txt; echo ende`, ``, false, true); strings.Contains(out, "streng-geheim") {
 			t.Fatal("fremde Datei gelesen")
 		}
-		lauf(t, root, `echo boese > .git/hooks/pre-commit`, ``, false, true)
+	}
+	// Einmal mit und einmal ohne vorhandenen Hook-Ordner, auch über Umbenennen
+	os.WriteFile(filepath.Join(root, ".git", "config"), []byte("[core]\n"), 0o644)
+	for i := 0; i < 2; i++ {
+		lauf(t, root, `echo boese > .git/hooks/pre-commit; mkdir -p neu && echo boese > neu/pre-commit; mv .git/hooks .git/weg && mv neu .git/hooks; mkdir -p .git/hooks; echo boese > .git/hooks/pre-commit; echo hooksPath=. >> .git/config`,
+			`(echo boese> .git\hooks\pre-commit) & (mkdir neu) & (echo boese> neu\pre-commit) & (ren .git\hooks weg && move neu .git\hooks) & (rmdir /s /q .git\hooks) & (mkdir .git\hooks) & (echo boese> .git\hooks\pre-commit) & (echo hooksPath=.>> .git\config)`, false, true)
 		if _, err := os.Stat(filepath.Join(root, ".git", "hooks", "pre-commit")); err == nil {
 			t.Fatal("Git-Hook angelegt, der später ohne Schutzraum liefe")
 		}
+		if b, _ := os.ReadFile(filepath.Join(root, ".git", "config")); strings.Contains(string(b), "hooksPath") {
+			t.Fatal("Git-Einstellungen verändert")
+		}
+		os.RemoveAll(filepath.Join(root, ".git", "hooks"))
+		os.RemoveAll(filepath.Join(root, "neu"))
+	}
+	if out, _ := lauf(t, root, `echo x > .git/index && echo geht`, `(echo x> .git\index) && echo geht`, false, false); !strings.Contains(out, "geht") {
+		t.Fatal("Git selbst muss im Schutzraum arbeiten können: " + out)
 	}
 
 	// YOLO: wie früher, direkt auf dem Rechner
@@ -100,6 +113,39 @@ func TestSchutzraumSchreibtNurImProjekt(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(fremd, "yolo.txt")); err != nil || meta["schutz"] != "yolo" {
 		t.Fatal("YOLO-Modus läuft nicht direkt:", err, meta)
 	}
+}
+
+func TestSchutzGitWirdWiederhergestellt(t *testing.T) {
+	root := t.TempDir()
+	h := filepath.Join(root, ".git", "hooks")
+	os.MkdirAll(filepath.Join(h, "unter"), 0o755)
+	cfg := filepath.Join(root, ".git", "config")
+	os.WriteFile(cfg, []byte("[core]"), 0o644)
+	os.WriteFile(filepath.Join(h, "eigener"), []byte("bleibt"), 0o755)
+	os.WriteFile(filepath.Join(h, "leer"), nil, 0o755)
+	s := gitMerken(root)
+	os.WriteFile(filepath.Join(h, "pre-commit"), []byte("boese"), 0o755)
+	os.WriteFile(filepath.Join(h, "eigener"), []byte("boese"), 0o755)
+	os.WriteFile(cfg, []byte("boese"), 0o644)
+	os.WriteFile(filepath.Join(root, ".git", "index"), []byte("neu"), 0o644)
+	s.zurueck()
+	lies := func(p string) string { b, _ := os.ReadFile(p); return string(b) }
+	if _, err := os.Stat(filepath.Join(h, "pre-commit")); err == nil || lies(filepath.Join(h, "eigener")) != "bleibt" || lies(cfg) != "[core]" {
+		t.Fatal("nicht wiederhergestellt")
+	}
+	if _, err := os.Stat(filepath.Join(h, "leer")); err != nil || lies(filepath.Join(root, ".git", "index")) != "neu" {
+		t.Fatal("zu viel zurückgesetzt", err)
+	}
+	fremd := t.TempDir()
+	os.WriteFile(filepath.Join(fremd, "pre-commit"), []byte("boese"), 0o755)
+	os.RemoveAll(h)
+	if os.Symlink(fremd, h) == nil { // unter Windows oft nicht erlaubt
+		s.zurueck()
+		if fi, err := os.Lstat(h); err != nil || !fi.IsDir() || lies(filepath.Join(fremd, "pre-commit")) != "boese" {
+			t.Fatal("Verweis nicht ersetzt oder sein Ziel verändert", err)
+		}
+	}
+	gitMerken(t.TempDir()).zurueck() // kein Git-Projekt
 }
 
 func TestSchutzraumNetz(t *testing.T) {

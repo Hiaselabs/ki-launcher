@@ -80,9 +80,9 @@ func bwrapArgs(root, home, pfad string, netz bool) []string {
 		}
 	}
 	a = append(a, "--bind", root, root)
-	// Was hier steht, führt Git später außerhalb des Schutzraums aus
-	ro(filepath.Join(root, ".git", "hooks"))
-	ro(filepath.Join(root, ".git", "config"))
+	for _, p := range gitGeschuetzt(root) {
+		ro(p)
+	}
 	// Alles Übrige ist leer und nur lesbar. Sonst sähe Schreiben daneben erfolgreich aus und wäre danach verschwunden.
 	a = append(a, "--remount-ro", "/")
 	if home != "" && home != "/" && !imOrdner(root, home) {

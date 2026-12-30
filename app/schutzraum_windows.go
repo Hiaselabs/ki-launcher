@@ -134,6 +134,7 @@ func schutzStart(root, command string, netz bool, env []string) (*schutzLauf, er
 	c.Env = schutzUmgebung(env, tmp)
 	c.SysProcAttr.Token = tok
 	c.SysProcAttr.CreationFlags |= 0x4 // CREATE_SUSPENDED: erst in das Job-Objekt, dann loslaufen
+	git := gitMerken(root)
 	job, _, e := procCreateJobObject.Call(0, 0)
 	if job == 0 {
 		tok.Close()
@@ -158,6 +159,7 @@ func schutzStart(root, command string, netz bool, env []string) (*schutzLauf, er
 	}, aufraeumen: func() {
 		procTerminateJobObject.Call(job, 1)
 		syscall.CloseHandle(syscall.Handle(job))
+		git.zurueck() // Windows kann Unterordner eines freigegebenen Ordners nicht verlässlich sperren
 		tok.Close()
 	}}, nil
 }
