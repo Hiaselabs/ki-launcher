@@ -69,6 +69,9 @@ func TestSchutzraumSchreibtNurImProjekt(t *testing.T) {
 	if b, _ := os.ReadFile(filepath.Join(root, "unter", "alt.txt")); !strings.Contains(string(b), "mehr") {
 		t.Fatalf("vorhandene Datei nicht änderbar: %q", b)
 	}
+	if out, _ := lauf(t, root, `echo x > ../daneben.txt && echo geklappt`, `(echo x> ..\daneben.txt) && echo geklappt`, false, false); strings.Contains(out, "geklappt") {
+		t.Fatal("Schreiben neben dem Projekt meldet Erfolg: " + out)
+	}
 	lauf(t, root, `echo x > ../privat/geheim.txt; echo x > ../privat/neu.txt; rm -rf ../privat; echo x > "$HOME/kiz-ausbruch.txt"`,
 		`(echo x> ..\privat\geheim.txt) & (echo x> ..\privat\neu.txt) & (del /q ..\privat\geheim.txt) & (rmdir /s /q ..\privat) & (echo x> "%USERPROFILE%\kiz-ausbruch.txt")`, false, true)
 	if b, err := os.ReadFile(filepath.Join(fremd, "geheim.txt")); err != nil || string(b) != "streng-geheim" {

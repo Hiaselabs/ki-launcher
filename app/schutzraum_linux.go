@@ -44,6 +44,12 @@ func schutzStart(root, command string, netz bool, env []string) (*schutzLauf, er
 	return &schutzLauf{cmd: c}, nil // --die-with-parent und der eigene PID-Raum beenden auch Hintergrundprozesse
 }
 
+// imOrdner sagt, ob p gleich dir ist oder darin liegt.
+func imOrdner(dir, p string) bool {
+	r, err := filepath.Rel(dir, p)
+	return err == nil && r != ".." && !strings.HasPrefix(r, "../")
+}
+
 func bwrapArgs(root, home, pfad string, netz bool) []string {
 	a := []string{"--die-with-parent", "--new-session", "--unshare-all", "--cap-drop", "ALL"}
 	if netz {
@@ -77,5 +83,10 @@ func bwrapArgs(root, home, pfad string, netz bool) []string {
 	// Was hier steht, führt Git später außerhalb des Schutzraums aus
 	ro(filepath.Join(root, ".git", "hooks"))
 	ro(filepath.Join(root, ".git", "config"))
+	// Alles Übrige ist leer und nur lesbar. Sonst sähe Schreiben daneben erfolgreich aus und wäre danach verschwunden.
+	a = append(a, "--remount-ro", "/")
+	if home != "" && home != "/" && !imOrdner(root, home) {
+		a = append(a, "--remount-ro", home)
+	}
 	return append(a, "--chdir", root, "--")
 }
