@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"regexp"
 	"strings"
 	"time"
 )
@@ -84,22 +83,6 @@ func pruefeNPM(file, integrity string) error {
 		return errors.New("die Prüfsumme stimmt nicht, das Paket wurde beschädigt oder verändert")
 	}
 	return nil
-}
-
-var sha256Re = regexp.MustCompile(`(?i)\b[0-9a-f]{64}\b`)
-
-// fremdeSHA256 holt die Prüfsumme, die ein Server als <Adresse>.sha256 anbietet, sonst "".
-func fremdeSHA256(u string) string {
-	resp, err := webClient(15 * time.Second).Get(u + ".sha256")
-	if err != nil {
-		return ""
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != 200 {
-		return ""
-	}
-	b, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-	return sha256Re.FindString(string(b))
 }
 
 // peerURL baut die Adresse eines gefundenen PCs aus dem echten Absender der Antwort. Die Antwort selbst kann
