@@ -15,6 +15,7 @@ func TestWorkspaceTools(t *testing.T) {
 	os.WriteFile(filepath.Join(outside, "geheim.txt"), []byte("geheim"), 0o644)
 	os.Symlink(outside, filepath.Join(root, "link"))
 	ws := NewWorkspace()
+	ws.schutz = func() (bool, bool) { return true, false } // Schutzraum hat eigene Tests
 
 	// Ausbruchsversuche
 	for _, p := range []string{"../x", "/etc/passwd", filepath.Join(outside, "geheim.txt"), "link/geheim.txt", "a/../../x"} {
@@ -101,6 +102,7 @@ func TestRunCommandBothStreams(t *testing.T) {
 		t.Skip("braucht sh")
 	}
 	ws := NewWorkspace()
+	ws.schutz = func() (bool, bool) { return true, false } // Schutzraum hat eigene Tests
 	out, _, err := ws.runCommand(t.TempDir(), "(i=0; while [ $i -lt 400 ]; do echo aus-$i; i=$((i+1)); done) & (i=0; while [ $i -lt 400 ]; do echo fehler-$i >&2; i=$((i+1)); done); wait", 20)
 	if err != nil {
 		t.Fatal(err)
@@ -125,7 +127,7 @@ func TestRunCommandDoesNotSeeParentSecret(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		cmd = "echo wert=%KIZ_PROBE_TOKEN%"
 	}
-	out, _, err := (&Workspace{}).runCommand(t.TempDir(), cmd, 20)
+	out, _, err := (&Workspace{schutz: func() (bool, bool) { return true, false }}).runCommand(t.TempDir(), cmd, 20)
 	if err != nil || strings.Contains(out, "streng-vertraulich") || !strings.Contains(out, "wert=") {
 		t.Fatalf("%q %v", out, err)
 	}

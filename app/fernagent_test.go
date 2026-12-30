@@ -15,7 +15,7 @@ import (
 
 func TestFernAgent(t *testing.T) {
 	a := testApp(t)
-	a.ws = &Workspace{}
+	a.ws = &Workspace{schutz: func() (bool, bool) { return true, false }}
 	proj, fremd := t.TempDir(), t.TempDir()
 	tok := newToken()
 	a.state.Update(func(s *State) {

@@ -498,43 +498,75 @@ func (w *Wiki) Delete(file string) error {
 
 func (w *Wiki) SetFixed(p string) { w.fixed = p }
 
-// kiwixBin liefert kiwix-serve; auf dem PC wird es beim ersten Bedarf von download.kiwix.org geladen.
+// Feste Fassung der kiwix-tools samt SHA-256 je System. Kiwix bietet selbst keine Prüfsummen an, deshalb stehen sie hier.
+// Bestimmt am 30.12.2026 mit einem GitHub-Actions-Lauf (Zweig kiwix-pruefsummen), je Datei zweimal geladen.
+// Neue Fassung: Version und alle fünf Summen zusammen ändern.
+const kiwixVersion = "3.8.1"
+
+type kiwixPaket struct{ datei, sha256 string }
+
+var kiwixPakete = map[string]kiwixPaket{
+	"win-x86_64":         {"kiwix-tools_win-x86_64-3.8.1.zip", "fcd01ed2b93e9a68632c7863c83b9f66bf64406a66357be1df7b8b75596f3e45"},
+	"macos-arm64":        {"kiwix-tools_macos-arm64-3.8.1.tar.gz", "222e8398ca50ac005a7e92cf0116e0c83e3c44c79cab0bb7f6537943d517e8d3"},
+	"macos-x86_64":       {"kiwix-tools_macos-x86_64-3.8.1.tar.gz", "70219e56f7c274e1fc0db8487abdcc91bde9a6f2923958894c0c81ee24b06c01"},
+	"linux-x86_64":       {"kiwix-tools_linux-x86_64-3.8.1.tar.gz", "46557f9a3c3eaada2556a957cf5bc662c07dc6286e8924e04fa3a173f83ff6dd"},
+	"linux-aarch64-musl": {"kiwix-tools_linux-aarch64-musl-3.8.1.tar.gz", "09ba1f65d1e4dc3479f9eec198e6b6aa8992a698a7f4d97ef444ba49352c9220"},
+}
+
+var kiwixSysteme = map[string]string{"windows/amd64": "win-x86_64", "windows/arm64": "win-x86_64", "darwin/arm64": "macos-arm64",
+	"darwin/amd64": "macos-x86_64", "linux/amd64": "linux-x86_64", "linux/arm64": "linux-aarch64-musl"}
+
+var kiwixQuelle = "https://download.kiwix.org/release/kiwix-tools/"
+
+// kiwixBin liefert kiwix-serve; auf dem PC wird es beim ersten Bedarf von download.kiwix.org geladen und geprüft.
 func (w *Wiki) kiwixBin() (string, error) {
 	if w.fixed != "" {
 		return w.fixed, nil
 	}
-	dir := filepath.Join(w.a.dataDir, "kiwix")
-	exe := filepath.Join(dir, exeName("kiwix-serve"))
-	if _, err := os.Stat(exe); err == nil {
-		return exe, nil
-	}
-	if p, err := exec.LookPath(exeName("kiwix-serve")); err == nil {
-		return p, nil
-	}
-	plat := map[string]string{"windows/amd64": "win-x86_64", "windows/arm64": "win-x86_64", "darwin/arm64": "macos-arm64", "darwin/amd64": "macos-x86_64",
-		"linux/amd64": "linux-x86_64", "linux/arm64": "linux-aarch64-musl"}[runtime.GOOS+"/"+runtime.GOARCH]
-	if plat == "" {
-		return "", errors.New("Für dieses System gibt es kein fertiges kiwix-serve.")
-	}
-	ext := ".tar.gz"
-	if strings.HasPrefix(plat, "win") {
-		ext = ".zip"
-	}
-	var lastErr error
-	for _, v := range []string{"", "-3.8.2", "-3.8.1", "-3.8.0", "-3.7.0"} {
-		u := "https://download.kiwix.org/release/kiwix-tools/kiwix-tools_" + plat + v + ext
-		if err := fetchKiwix(u, dir, ext); err == nil {
-			if _, err := os.Stat(exe); err == nil {
-				return exe, nil
-			}
-		} else {
-			lastErr = err
-		}
-	}
-	return "", fmt.Errorf("kiwix-serve ließ sich nicht laden: %v", lastErr)
+	return kiwixHolen(filepath.Join(w.a.dataDir, "kiwix"), kiwixSysteme[runtime.GOOS+"/"+runtime.GOARCH], offline())
 }
 
-func fetchKiwix(u, dir, ext string) error {
+func kiwixHolen(dir, plat string, ohneNetz bool) (string, error) {
+	exe := filepath.Join(dir, exeName("kiwix-serve"))
+	marke := filepath.Join(dir, "geprueft-"+kiwixVersion+".txt")
+	_, err := os.Stat(exe)
+	da := err == nil
+	if _, err := os.Stat(marke); da && err == nil {
+		return exe, nil
+	}
+	if !da {
+		if p, err := exec.LookPath(exeName("kiwix-serve")); err == nil {
+			return p, nil
+		}
+	}
+	pk, ok := kiwixPakete[plat]
+	if !ok {
+		return "", errors.New("Für dieses System gibt es kein fertiges kiwix-serve.")
+	}
+	if da && ohneNetz { // Fassung einer älteren KI-Zentrale: läuft weiter, bis die geprüfte geladen werden kann
+		return exe, nil
+	}
+	err = fetchKiwix(kiwixQuelle+pk.datei, dir, pk.sha256)
+	if err == nil {
+		if _, err = os.Stat(exe); err == nil {
+			os.WriteFile(marke, []byte(pk.sha256+"  "+pk.datei+"\n"), 0o644)
+			return exe, nil
+		}
+	}
+	if da && !errors.Is(err, errKiwixSumme) {
+		return exe, nil
+	}
+	return "", fmt.Errorf("kiwix-serve ließ sich nicht laden: %w", err)
+}
+
+var errKiwixSumme = errors.New("Prüfsumme von Kiwix passt nicht")
+
+// fetchKiwix lädt ein Paket und packt es nur aus, wenn die hinterlegte Prüfsumme stimmt.
+func fetchKiwix(u, dir, sum string) error {
+	ext := ".tar.gz"
+	if strings.HasSuffix(u, ".zip") {
+		ext = ".zip"
+	}
 	cl := webClient(5 * time.Minute)
 	req, _ := http.NewRequest("GET", u, nil)
 	req.Header.Set("User-Agent", "KI-Zentrale/"+version)
@@ -558,11 +590,8 @@ func fetchKiwix(u, dir, ext string) error {
 	if err != nil {
 		return err
 	}
-	// Die Datei kann von einem Spiegelserver kommen, die Prüfsumme kommt von Kiwix selbst (falls angeboten)
-	if sum := fremdeSHA256(u); sum != "" {
-		if err := pruefeSHA256(tmp, sum); err != nil {
-			return err
-		}
+	if err := pruefeSHA256(tmp, sum); err != nil { // Die Datei kommt oft von einem Spiegelserver
+		return fmt.Errorf("%w: %v", errKiwixSumme, err)
 	}
 	want := map[string]bool{exeName("kiwix-serve"): true}
 	write := func(name string, r io.Reader) error {
