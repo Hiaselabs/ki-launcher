@@ -117,6 +117,8 @@ func freigeben(dir string) error {
 
 // sperren stellt einen Ordner oder eine Datei im freigegebenen Projekt wieder auf die normale Stufe.
 func sperren(p string) error {
+	niedrigMu.Lock()
+	defer niedrigMu.Unlock()
 	if !istNiedrig(p) && niedrigOK["zu:"+p] {
 		return nil
 	}
@@ -130,9 +132,7 @@ func sperren(p string) error {
 	if istNiedrig(p) {
 		return fmt.Errorf("%s lässt sich nicht schützen (%v %s).", p, err, strings.TrimSpace(decodeOutput(out)))
 	}
-	niedrigMu.Lock()
 	niedrigOK["zu:"+p] = true
-	niedrigMu.Unlock()
 	return nil
 }
 
