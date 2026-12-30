@@ -1,0 +1,34 @@
+# Einmaliger Lauf: bestimmt die SHA-256-Prüfsummen der festen kiwix-tools-Version.
+name: Kiwix-Prüfsummen (einmalig)
+on:
+  push:
+    branches: ['kiwix-pruefsummen']
+permissions:
+  contents: read
+jobs:
+  summen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - name: Laden und rechnen
+        run: |
+          set -u
+          B=https://download.kiwix.org/release/kiwix-tools
+          curl -fsSL "$B/" | grep -o 'kiwix-tools_[a-z0-9_-]*3\.8\.[0-9]*[-0-9]*\.\(zip\|tar\.gz\)' | sort -u || true
+          mkdir t; cd t
+          for V in 3.8.2; do
+            for f in win-x86_64-$V.zip macos-arm64-$V.tar.gz macos-x86_64-$V.tar.gz linux-x86_64-$V.tar.gz linux-aarch64-musl-$V.tar.gz; do
+              n=kiwix-tools_$f
+              if curl -fsSL --proto '=https' --retry 3 -o "$n" "$B/$n"; then
+                # zweites Mal laden, damit ein Übertragungsfehler oder ein abweichender Spiegel auffällt
+                curl -fsSL --proto '=https' --retry 3 -o "$n.2" "$B/$n"
+                echo "SUMME $(sha256sum < "$n" | cut -c1-64) $(sha256sum < "$n.2" | cut -c1-64) $n $(stat -c %s "$n")"
+                echo "ANGEBOTEN $n $(curl -fsSL "$B/$n.sha256" 2>/dev/null | head -c 200 | tr '\n' ' ')"
+                case "$n" in *.zip) unzip -l "$n" ;; *) tar tzf "$n" ;; esac | grep -i 'serve\|dll' || true
+              else echo "FEHLT $n"; fi
+            done
+          done
+          tar xzf kiwix-tools_linux-aarch64-musl-3.8.2.tar.gz
+          echo "ANDROID-VERGLEICH $(find . -name kiwix-serve -exec sha256sum {} +) soll $(cat "$GITHUB_WORKSPACE/tools/kiwix-android.sha256")"
