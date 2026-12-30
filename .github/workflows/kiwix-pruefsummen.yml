@@ -18,7 +18,7 @@ jobs:
           B=https://download.kiwix.org/release/kiwix-tools
           curl -fsSL "$B/" | grep -o 'kiwix-tools_[a-z0-9_-]*3\.8\.[0-9]*[-0-9]*\.\(zip\|tar\.gz\)' | sort -u || true
           mkdir t; cd t
-          for V in 3.8.2; do
+          for V in 3.8.1; do
             for f in win-x86_64-$V.zip macos-arm64-$V.tar.gz macos-x86_64-$V.tar.gz linux-x86_64-$V.tar.gz linux-aarch64-musl-$V.tar.gz; do
               n=kiwix-tools_$f
               if curl -fsSL --proto '=https' --retry 3 -o "$n" "$B/$n"; then
@@ -30,5 +30,8 @@ jobs:
               else echo "FEHLT $n"; fi
             done
           done
-          tar xzf kiwix-tools_linux-aarch64-musl-3.8.2.tar.gz
+          tar xzf kiwix-tools_linux-aarch64-musl-3.8.1.tar.gz
           echo "ANDROID-VERGLEICH $(find . -name kiwix-serve -exec sha256sum {} +) soll $(cat "$GITHUB_WORKSPACE/tools/kiwix-android.sha256")"
+          for f in win-x86_64.zip macos-arm64.tar.gz macos-x86_64.tar.gz linux-x86_64.tar.gz linux-aarch64-musl.tar.gz; do
+            echo "OHNE-VERSION $f $(curl -fsSL "$B/kiwix-tools_$f" | sha256sum | cut -c1-64)"
+          done
