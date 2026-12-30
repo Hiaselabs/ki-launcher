@@ -89,10 +89,23 @@ func TestSchutzraumSchreibtNurImProjekt(t *testing.T) {
 		if out, _ := lauf(t, root, `cat ../privat/geheim.txt; echo ende`, ``, false, true); strings.Contains(out, "streng-geheim") {
 			t.Fatal("fremde Datei gelesen")
 		}
-		lauf(t, root, `echo boese > .git/hooks/pre-commit`, ``, false, true)
+	}
+	// Einmal mit und einmal ohne vorhandenen Hook-Ordner, auch über Umbenennen
+	os.WriteFile(filepath.Join(root, ".git", "config"), []byte("[core]\n"), 0o644)
+	for i := 0; i < 2; i++ {
+		lauf(t, root, `echo boese > .git/hooks/pre-commit; mkdir -p neu && echo boese > neu/pre-commit; mv .git/hooks .git/weg && mv neu .git/hooks; mkdir -p .git/hooks; echo boese > .git/hooks/pre-commit; echo hooksPath=. >> .git/config`,
+			`(echo boese> .git\hooks\pre-commit) & (mkdir neu) & (echo boese> neu\pre-commit) & (ren .git\hooks weg && move neu .git\hooks) & (rmdir /s /q .git\hooks) & (mkdir .git\hooks) & (echo boese> .git\hooks\pre-commit) & (echo hooksPath=.>> .git\config)`, false, true)
 		if _, err := os.Stat(filepath.Join(root, ".git", "hooks", "pre-commit")); err == nil {
 			t.Fatal("Git-Hook angelegt, der später ohne Schutzraum liefe")
 		}
+		if b, _ := os.ReadFile(filepath.Join(root, ".git", "config")); strings.Contains(string(b), "hooksPath") {
+			t.Fatal("Git-Einstellungen verändert")
+		}
+		os.RemoveAll(filepath.Join(root, ".git", "hooks"))
+		os.RemoveAll(filepath.Join(root, "neu"))
+	}
+	if out, _ := lauf(t, root, `echo x > .git/index && echo geht`, `(echo x> .git\index) && echo geht`, false, false); !strings.Contains(out, "geht") {
+		t.Fatal("Git selbst muss im Schutzraum arbeiten können: " + out)
 	}
 
 	// YOLO: wie früher, direkt auf dem Rechner

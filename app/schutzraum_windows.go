@@ -115,6 +115,27 @@ func freigeben(dir string) error {
 	return nil
 }
 
+// sperren stellt einen Ordner oder eine Datei im freigegebenen Projekt wieder auf die normale Stufe.
+func sperren(p string) error {
+	if !istNiedrig(p) && niedrigOK["zu:"+p] {
+		return nil
+	}
+	stufe := "M"
+	if fi, err := os.Stat(p); err == nil && fi.IsDir() {
+		stufe = "(OI)(CI)M"
+	}
+	c := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "System32", "icacls.exe"), p, "/setintegritylevel", stufe, "/T", "/C", "/Q")
+	hideProc(c)
+	out, err := c.CombinedOutput()
+	if istNiedrig(p) {
+		return fmt.Errorf("%s lässt sich nicht schützen (%v %s).", p, err, strings.TrimSpace(decodeOutput(out)))
+	}
+	niedrigMu.Lock()
+	niedrigOK["zu:"+p] = true
+	niedrigMu.Unlock()
+	return nil
+}
+
 func schutzStart(root, command string, netz bool, env []string) (*schutzLauf, error) {
 	tmp := filepath.Join(os.TempDir(), "kiz-schutzraum")
 	if err := os.MkdirAll(tmp, 0o755); err != nil {
@@ -122,6 +143,11 @@ func schutzStart(root, command string, netz bool, env []string) (*schutzLauf, er
 	}
 	for _, d := range []string{tmp, root} {
 		if err := freigeben(d); err != nil {
+			return nil, err
+		}
+	}
+	for _, p := range gitGeschuetzt(root) {
+		if err := sperren(p); err != nil {
 			return nil, err
 		}
 	}

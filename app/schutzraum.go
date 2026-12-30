@@ -146,6 +146,23 @@ func schutzSperrt(r *http.Request) bool {
 
 // ---------- Ausführen ----------
 
+// gitGeschuetzt nennt, was Git später außerhalb des Schutzraums ausführt. Darin darf ein Befehl nichts ändern.
+// Fehlt der Hook-Ordner in einem Git-Projekt, wird er leer angelegt, sonst könnte ihn der Befehl selbst anlegen.
+func gitGeschuetzt(root string) []string {
+	g := filepath.Join(root, ".git")
+	if fi, err := os.Lstat(g); err != nil || !fi.IsDir() {
+		return nil
+	}
+	os.MkdirAll(filepath.Join(g, "hooks"), 0o755)
+	var out []string
+	for _, n := range []string{"hooks", "config"} {
+		if _, err := os.Lstat(filepath.Join(g, n)); err == nil {
+			out = append(out, filepath.Join(g, n))
+		}
+	}
+	return out
+}
+
 // Zwischenspeicher der Paketverwaltungen liegen im Schutzraum in einem eigenen Ordner, ihr üblicher Platz ist gesperrt.
 func schutzUmgebung(env []string, tmp string) []string {
 	aus := map[string]string{"TMPDIR": tmp, "TEMP": tmp, "TMP": tmp, "npm_config_cache": filepath.Join(tmp, "npm"), "YARN_CACHE_FOLDER": filepath.Join(tmp, "yarn"),
